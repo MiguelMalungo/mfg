@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createWater } from './water.js';
 import { applyStone } from './stone.js';
 import { fbm, noise2, smoothstep, rng, tileNormalMap, moonTexture, glowTexture, textTexture, rockTexture, attentionDiagram, stoneSymbol } from './textures.js';
-import { buildSpire, buildLotus, buildLotusAvenue } from './monuments.js';
+import { buildSpire, buildLotus, buildLotusAvenue, mergeMeshes } from './monuments.js';
 import { buildTree } from './forest.js';
 import { buildInterior, buildCutscene } from './tower-interior.js';
 import { buildLotusInterior } from './lotus-interior.js';
@@ -177,6 +177,19 @@ const hdr = (r, g, b, k) => new THREE.Color(r * k, g * k, b * k);
 export const buildWorld = (scene, renderer) => {
   // phones and tablets get smaller shadow and reflection maps
   const LOW = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  // Graphics chips that sort out hidden surfaces by themselves before shading (every phone's and
+  // tablet's, and Apple's in its computers): drawing the forest's wood once for depth alone gains
+  // them nothing, and costs the same triangles twice (see forest.js).
+  const sortsItself = (() => {
+    if (LOW) return true;
+    try {
+      const gl = renderer.getContext();
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      return /Apple|Mali|Adreno|PowerVR/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+    } catch {
+      return false;
+    }
+  })();
   scene.fog = new THREE.FogExp2(FOG, 0.0046);
   scene.background = FOG.clone();
   const normalMap = tileNormalMap(256, 20, 2.4, 7);
@@ -184,6 +197,15 @@ export const buildWorld = (scene, renderer) => {
   const updaters = [];
   const colliders = [];
   const moonDir = MOON_POS.clone().normalize();
+  /*
+   * The plain and all that stands on it. The tower's hall, the thread scene and the lake inside the
+   * lotus stand far off and are never seen from the plain, nor it from them; so only the place you are
+   * in is drawn, mirrored in its water and lit by its lamps (see `update`). Before, all of them were
+   * drawn all the time: the hall's seventy-two masks were a quarter of every frame on the plain.
+   */
+  const outdoor = new THREE.Group();
+  outdoor.name = 'plain';
+  scene.add(outdoor);
 
   /* ── sky and moon ── */
   const skyMat = new THREE.ShaderMaterial({
@@ -195,7 +217,10 @@ export const buildWorld = (scene, renderer) => {
     fragmentShader: SKY_FRAG,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 24), skyMat);
-  sky.renderOrder = -10;
+  sky.name = 'sky';
+  // Drawn after everything solid (it used to be first): the clouds and stars are worked out only for
+  // the pixels where the sky is really seen, not behind the water, the towers and the trees as well.
+  sky.renderOrder = 30;
   sky.frustumCulled = false;
   scene.add(sky);
 
@@ -226,8 +251,9 @@ export const buildWorld = (scene, renderer) => {
   moon.position.copy(MOON_POS);
   moon.rotation.y = -Math.PI / 2; // the map's centre (the familiar near side) faces the plain
   // NASA's LRO colour mosaic (public domain, assets/moon/SOURCE.txt); the procedural moon is the fallback
+  // (phones and tablets take the half-size copy: a sixth of the download, a quarter of the memory)
   new THREE.TextureLoader().load(
-    './assets/moon/moon.jpg',
+    LOW ? './assets/moon/moon_2k.jpg' : './assets/moon/moon.jpg',
     (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
@@ -238,11 +264,12 @@ export const buildWorld = (scene, renderer) => {
   );
   // pale placeholder until the photo arrives (the procedural map is only built if it fails)
   moonMat.uniforms.map.value = Object.assign(new THREE.DataTexture(new Uint8Array([214, 216, 222, 255]), 1, 1), { needsUpdate: true });
-  scene.add(moon);
+  moon.name = 'moon';
+  outdoor.add(moon);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xc4cfe6, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   halo.position.copy(MOON_POS);
   halo.scale.set(1500, 1500, 1);
-  scene.add(halo);
+  outdoor.add(halo);
 
   // The sky also lights the metal of the lantern through an environment map.
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -292,6 +319,16 @@ export const buildWorld = (scene, renderer) => {
   }
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
+  // The whole basin lies under the water, which lets nothing through: its triangles are left out.
+  // (A margin is kept: anything that comes within a hand of the surface stays.)
+  {
+    const src = terrainGeo.index.array;
+    const keep = [];
+    for (let i = 0; i < src.length; i += 3) {
+      if (pos.getY(src[i]) > -0.06 || pos.getY(src[i + 1]) > -0.06 || pos.getY(src[i + 2]) > -0.06) keep.push(src[i], src[i + 1], src[i + 2]);
+    }
+    terrainGeo.setIndex(keep);
+  }
   const terrainMat = stoneMaterial(normalMap, 0x4a505a, 110);
   terrainMat.vertexColors = true;
   // The flooded temple floor: large paving stones in staggered rows, dark joints, per-stone tone.
@@ -345,8 +382,11 @@ export const buildWorld = (scene, renderer) => {
       );
   };
   const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+  terrain.name = 'terrain';
   terrain.receiveShadow = true;
-  scene.add(terrain);
+  // after the water (and the water after the things that stand in it), so what is hidden is not shaded
+  terrain.renderOrder = 20;
+  outdoor.add(terrain);
 
   /* ── water (see water.js): a still, dark mirror; footsteps send rings across it ── */
   const waterNormals = tileNormalMap(512, 30, 1.5, 23);
@@ -363,21 +403,32 @@ export const buildWorld = (scene, renderer) => {
     rippleSize: 64,
   });
   const water = waterObj.mesh;
-  scene.add(water);
+  water.name = 'water';
+  water.renderOrder = 10;
+  outdoor.add(water);
 
   /* ── the three monuments (see monuments.js) ── */
   // lights that the fog does not touch (rings, halos, the avenue's lamps) are dimmed by hand where the air is thick
   const farDim = { value: 1 };
   // in the ending the other places' own lights (the tower's cold rings, the forest's veins) are hushed
   const hush = { value: 1 };
-  const ctx = { scene, glowTex, stoneMaterial, normalMap, updaters, colliders, farDim, hush };
+  const ctx = { scene: outdoor, glowTex, stoneMaterial, normalMap, updaters, colliders, farDim, hush };
+  // (how long each part took to build: performance.getEntriesByType('mark') in the console)
+  const mark = (name) => performance.mark('fw:built ' + name);
+  mark('sky, land and water');
   const spire = buildSpire({ ...ctx, pos: SPIRE });
+  mark('spire');
   const lotus = buildLotus({ ...ctx, pos: LOTUS });
-  const forest = buildTree({ ...ctx, pos: TREE });
+  mark('lotus');
+  const forest = buildTree({ ...ctx, pos: TREE, depthFirst: !sortsItself });
+  mark('forest');
   const avenue = buildLotusAvenue({ ...ctx, lotusPos: LOTUS });
+  mark('avenue');
   const interior = buildInterior({ scene, glowTex });
   const cutscene = buildCutscene({ scene, glowTex, normalMap });
+  mark('tower hall');
   const lotusIn = buildLotusInterior({ scene, glowTex, normalMap });
+  mark('lotus lake');
 
   /* ── inscriptions: carved stones whose words appear in the lantern's light ── */
   const steles = [];
@@ -432,14 +483,16 @@ export const buildWorld = (scene, renderer) => {
     slab.rotation.x = -0.04; // leaning back a little, as old stones do
     slab.rotation.z = (seed % 1) * 0.06 - 0.03;
     g.add(slab);
-    // a few fallen pieces at its foot
+    // a few fallen pieces at its foot (one mesh)
+    const pieces = [];
     for (let k = 0; k < 3; k++) {
       const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + k * 0.07, 0), steleStone);
       r.position.set(-0.9 + k * 0.85, 0.02, 0.35 + (k % 2) * 0.25);
       r.rotation.set(k, k * 2.1, k * 0.7);
       r.scale.set(1, 0.6, 1.2);
-      g.add(r);
+      pieces.push(r);
     }
+    g.add(mergeMeshes(pieces));
     // three-line teachings get a taller panel
     // a carved symbol above the words, when the stone has one
     const sym = opts.symbol || (opts.diagram ? 'attention' : null);
@@ -450,7 +503,7 @@ export const buildWorld = (scene, renderer) => {
     const text = new THREE.Mesh(new THREE.PlaneGeometry(symImg ? 1.0 : 1.22, symImg ? 0.95 : tall ? 0.81 : 0.61), mat);
     text.position.set(0, symImg ? 1.85 : 1.75, 0.4); // just proud of the front face, in the stone's own frame
     slab.add(text);
-    scene.add(g);
+    outdoor.add(g);
     colliders.push({ x, z, r: 1.1 });
     steles.push({ pos: new THREE.Vector3(x, y + 1.6, z), mat, reveal: 0, seen: false, required: !!opts.required, read: false, lines });
   };
@@ -489,6 +542,8 @@ export const buildWorld = (scene, renderer) => {
     crowdLight: new THREE.Color(0.5, 0.56, 0.66),
     water,
     waterObj,
+    /** The plain and all that stands on it: what belongs to the plain is added here, not to the scene. */
+    outdoor,
     /** Keeps the moon's shadow box centred on the player, snapped to texels so it doesn't shimmer. */
     followShadow(p) {
       const x = Math.round(p.x / shadowTexel) * shadowTexel;
@@ -566,8 +621,11 @@ export const buildWorld = (scene, renderer) => {
         const inAve = inLotus ? 1 : (1 - smoothstep(30, 60, Math.abs(lx))) * smoothstep(-70, -100, lz) * (1 - smoothstep(-200, -215, lz));
         lotusAmt += (inAve - lotusAmt) * (1 - Math.exp(-dt * 1.5));
         lotusInAmt += ((inLotus ? 1 : 0) - lotusInAmt) * (1 - Math.exp(-dt * 2));
-        // each place's own water and sets are only drawn when you are there (each mirror costs a render)
+        // only the place you are in is drawn (and each mirror costs a whole second drawing)
+        const inHall = interior.contains(camera.position);
         lotusIn.group.visible = inLotus;
+        interior.group.visible = inHall;
+        outdoor.visible = !inLotus && !inHall && !cutscene.active;
         water.visible = !inLotus;
         scene.fog.color.copy(FOG).lerp(SPIRE_FOG, spireAmt).lerp(FOREST_FOG, forestAmt).lerp(LOTUS_FOG, lotusAmt);
         scene.fog.color.lerp(LOTUS_IN_FOG, lotusInAmt);
@@ -638,7 +696,7 @@ export const buildWorld = (scene, renderer) => {
       }
       world.crowdLight.copy(hemi.color).multiplyScalar(((2.3 * hemi.intensity) / 1.5) * (1 - 0.4 * vigil));
       sky.position.copy(camera.position);
-      if (!world.noRender) waterObj.update(renderer, t, dt, camera.position.x, camera.position.z);
+      if (!world.noRender && outdoor.visible) waterObj.update(renderer, t, dt, camera.position.x, camera.position.z);
       for (const u of updaters) u(t, dt, camera);
     },
   };

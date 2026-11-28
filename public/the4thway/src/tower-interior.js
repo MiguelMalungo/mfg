@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rng, textTexture } from './textures.js';
+import { mergeMeshes } from './monuments.js';
 
 /*
  * Inside the tower (mind), after the owner's reference: a vast gothic hall. Clustered piers carry
@@ -241,6 +242,7 @@ const tube = (pts, r, mat, seg = 32) => new THREE.Mesh(new THREE.TubeGeometry(ne
 
 export const buildInterior = ({ scene, glowTex }) => {
   const g = new THREE.Group();
+  g.name = 'tower hall';
   g.position.copy(INTERIOR);
   const wallTex = ashlar();
   const stone = new THREE.MeshStandardMaterial({ color: 0x9c8f7e, map: tex(wallTex, 3, 3, true), bumpMap: tex(wallTex, 3, 3, false), bumpScale: 3, roughness: 0.92, side: THREE.DoubleSide });
@@ -273,25 +275,27 @@ export const buildInterior = ({ scene, glowTex }) => {
     }
     return parts;
   })();
+  // (all the shafts are one mesh, and all the bases and capitals another: they were 220 separate ones,
+  // each drawn by a call of its own, and again for the shadows)
+  const pierShafts = [], pierBlocks = [];
   for (let z = Z0 - 2; z >= Z1; z -= BAY) {
     for (const s of [-1, 1]) {
-      const p = new THREE.Group();
-      p.position.set(s * HALF, 0, z);
       for (const pg of pierGeo) {
         const m = new THREE.Mesh(pg, stoneFine);
-        m.position.y = SPRING / 2;
-        p.add(m);
+        m.position.set(s * HALF, SPRING / 2, z);
+        pierShafts.push(m);
       }
       // base and capital
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.7, 0.9, 8), stone);
-      base.position.y = 0.45;
+      base.position.set(s * HALF, 0.45, z);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.25, 0.9, 8), stone);
-      cap.position.y = 9.9;
-      p.add(base, cap);
-      add(p);
+      cap.position.set(s * HALF, 9.9, z);
+      pierBlocks.push(base, cap);
       piers.push({ x: s * HALF, z });
     }
   }
+  add(mergeMeshes(pierShafts)).name = 'pier shafts';
+  add(mergeMeshes(pierBlocks)).name = 'pier bases';
   // spandrel walls between the piers: solid above a pointed arch from 9.5 m to the vault
   {
     const a = 2.3;
@@ -308,12 +312,15 @@ export const buildInterior = ({ scene, glowTex }) => {
     shape.closePath();
     const sg = new THREE.ExtrudeGeometry(shape, { depth: 1.0, bevelEnabled: false, curveSegments: 1 });
     sg.translate(0, 0, -0.5);
+    const spandrels = [];
     for (let z = Z0 - 2; z > Z1; z -= BAY)
       for (const s of [-1, 1]) {
-        const m = add(new THREE.Mesh(sg, stone));
+        const m = new THREE.Mesh(sg, stone);
         m.rotation.y = Math.PI / 2;
         m.position.set(s * HALF, 9.5, z);
+        spandrels.push(m);
       }
+    add(mergeMeshes(spandrels)).name = 'arcade walls';
   }
 
   /* the vault: a pointed barrel, ribs across each bay, diagonal ribs and a ridge rib */
@@ -335,7 +342,8 @@ export const buildInterior = ({ scene, glowTex }) => {
       const x = -HALF + (k / 16) * 2 * HALF;
       return new THREE.Vector3(x, SPRING + pointed(x, HALF) - 0.15, z);
     });
-    for (let z = Z0 - 2; z >= Z1; z -= BAY) add(tube(arch(z), 0.32, rib));
+    const ribs = [];
+    for (let z = Z0 - 2; z >= Z1; z -= BAY) ribs.push(tube(arch(z), 0.32, rib));
     for (let z = Z0 - 2; z - BAY >= Z1 - 0.01; z -= BAY)
       for (const d of [-1, 1]) {
         const pts = Array.from({ length: 17 }, (_, k) => {
@@ -343,9 +351,10 @@ export const buildInterior = ({ scene, glowTex }) => {
           const x = d * (-HALF + s * 2 * HALF);
           return new THREE.Vector3(x, SPRING + pointed(x, HALF) - 0.12, z - s * BAY);
         });
-        add(tube(pts, 0.2, rib));
+        ribs.push(tube(pts, 0.2, rib));
       }
-    add(tube([new THREE.Vector3(0, SPRING + pointed(0, HALF) - 0.1, Z0), new THREE.Vector3(0, SPRING + pointed(0, HALF) - 0.1, Z1)], 0.22, rib, 4));
+    ribs.push(tube([new THREE.Vector3(0, SPRING + pointed(0, HALF) - 0.1, Z0), new THREE.Vector3(0, SPRING + pointed(0, HALF) - 0.1, Z1)], 0.22, rib, 4));
+    add(mergeMeshes(ribs)).name = 'vault ribs';
   }
 
   /* the apse: five tall lancet windows of cold light around the far end */
@@ -522,14 +531,17 @@ export const buildInterior = ({ scene, glowTex }) => {
   winLight.position.set(0, 14, Z1 - 2);
   const candleMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6, emissive: 0x3a2410 });
   const flameDot = new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.4, 1.3, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const candles = [];
   for (let z = Z0 - 4; z > Z1 + 1; z -= 3)
     for (const s of [-1, 1]) {
-      const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.4 + Math.random() * 0.3, 8), candleMat));
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.4 + Math.random() * 0.3, 8), candleMat);
       c.position.set(s * 12.2, 0.25, z + Math.random());
+      candles.push(c);
       const f = add(new THREE.Sprite(flameDot));
       f.position.set(c.position.x, 0.62, c.position.z);
       f.scale.setScalar(0.35);
     }
+  add(mergeMeshes(candles)).name = 'candles';
   for (const s of [-1, 1]) {
     const l = add(new THREE.PointLight(0xffa860, 40, 22, 1.6));
     l.position.set(s * 11.5, 1.2, -4);
@@ -603,6 +615,8 @@ export const buildInterior = ({ scene, glowTex }) => {
   /* the space, for the player */
   const local = new THREE.Vector3();
   const api = {
+    /** Everything of the hall: shown only while you are in it (world.js). */
+    group: g,
     origin: INTERIOR,
     entry: INTERIOR.clone().add(new THREE.Vector3(0, 0, Z0 - 3)),
     fire: INTERIOR.clone().add(FIRE),
@@ -823,6 +837,7 @@ export const buildInterior = ({ scene, glowTex }) => {
 export const buildCutscene = ({ scene, glowTex, normalMap }) => {
   const C = new THREE.Vector3(1500, 0, 420);
   const g = new THREE.Group();
+  g.name = 'thread scene';
   g.position.copy(C);
   g.visible = false;
   // the dark: a black shell so nothing of the world shows
@@ -887,6 +902,8 @@ export const buildCutscene = ({ scene, glowTex, normalMap }) => {
   const headW = new THREE.Vector3();
   return {
     centre: C,
+    /** Everything of the scene: shown from start() to stop(). */
+    group: g,
     setActor(a) {
       actor = a;
       actor.obj.position.set(C.x, 0.0, C.z);

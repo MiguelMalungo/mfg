@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import './atmosphere.js'; // patches fog before any material compiles
 import { buildWorld, heightAt, START } from './world.js';
 import { createSleepers } from './sleepers.js';
-import { loadPeople } from './people.js';
+import { loadPeople, fetchPeople } from './people.js';
 import { buildLantern } from './lantern.js';
 import { glowTexture } from './textures.js';
 import { makePost, Sound } from './fx.js';
 import { NOTES } from './lotus-interior.js';
 import { buildFinale } from './finale.js';
-import { loadArm } from './arm.js';
+import { loadArm, fetchArm } from './arm.js';
 
 /*
  * The Fourth Way, prototype: the plain of sleepers.
@@ -17,29 +17,27 @@ import { loadArm } from './arm.js';
  */
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
+// testing only: ?debug&seed gives every load the same dice, and ?debug&freeze (window.__freeze) stops
+// the clock except for the test's own steps, so two builds can be compared frame for frame (tools/views.js)
+if (DEBUG && new URLSearchParams(location.search).has('freeze')) window.__freeze = true;
+if (DEBUG && new URLSearchParams(location.search).has('seed')) {
+  let s = 20261128;
+  Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+}
 // phones and tablets: touch controls, and a lighter render
 const TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
 if (TOUCH) document.body.classList.add('touch');
 const $ = (id) => document.getElementById(id);
 
-/* ── the studio mark (same geometry as brand/soul-spiral-logo-*.svg) ── */
-const drawMark = (svg) => {
-  const arm = (off) => {
-    let d = '';
-    for (let i = 0; i <= 64; i++) {
-      const t = i / 64;
-      const r = 0.06 + t * 0.94;
-      const a = off + t * Math.PI * 1.25;
-      d += `${i ? 'L' : 'M'}${(Math.cos(a) * r * 46).toFixed(2)},${(Math.sin(a) * r * 46).toFixed(2)} `;
-    }
-    return d;
-  };
-  svg.innerHTML =
-    [0, 1, 2].map((k) => `<path d="${arm(-Math.PI / 2 + (k * 2 * Math.PI) / 3)}" fill="none" stroke="#F2E6CC" stroke-width="5" stroke-linecap="round"/>`).join('') +
-    '<circle r="4.5" fill="#F2E6CC"/>';
-};
-drawMark($('mark'));
-drawMark($('mark2'));
+// (the studio's mark is drawn, and set turning while all this loads, by the small script in index.html)
+
+/* The big files start coming down now, before anything is built, so they travel while the world is
+   being made. (They used to start one after another, each waiting for the one before it.) */
+const peopleFiles = fetchPeople();
+const armFiles = fetchArm();
+// (how long each part of the loading took: performance.getEntriesByType('mark') in the console)
+const mark = (name) => performance.mark('fw:' + name);
+mark('code loaded');
 
 /* ── renderer ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -60,16 +58,20 @@ await document.fonts.load('500 64px "Cormorant Garamond"').catch(() => {});
 
 const glowTex = glowTexture();
 const world = buildWorld(scene, renderer);
-const sleepers = createSleepers(scene, glowTex);
-const finale = buildFinale({ scene, glowTex, sleepers });
-const people = await loadPeople(scene, glowTex, renderer, sleepers).catch((e) => {
+mark('world built');
+// (the crowd, the ending and the scanned people belong to the plain: see world.outdoor)
+const sleepers = createSleepers(world.outdoor, glowTex);
+const finale = buildFinale({ scene: world.outdoor, glowTex, sleepers });
+const people = await loadPeople(world.outdoor, glowTex, renderer, sleepers, peopleFiles).catch((e) => {
   console.warn('scanned people unavailable, using simple figures', e);
   return null;
 });
+mark('people ready');
 const lantern = buildLantern(glowTex);
 camera.add(lantern.group);
 // the arm modelled in Blender; if it can't be loaded, the hand built from the scan in code stands in
-const armModel = await loadArm().catch((e) => {
+// (its skin is Nathan's: the same maps the scanned people wear, not a second copy of them)
+const armModel = await loadArm(armFiles, people?.maps.nathan).catch((e) => {
   console.warn('modelled arm unavailable, using the scan-built hand', e);
   return null;
 });
@@ -90,9 +92,14 @@ const hand = armModel ? null : people?.buildHand();
   world.addStele(-8, -44, Math.atan2(8, 78), ['Three ways: of body, heart, mind.', 'The fourth works on all three', 'at once, in the midst of life.'], { symbol: 'ways' });
 }
 // the Lantern-Bearer herself, for the end of the tower's trial (Sophia, grey-haired)
-if (people) world.cutscene.setActor(people.makeActor(2));
+if (people) {
+  const actor = people.makeActor(2);
+  scene.add(actor.obj); // she stands in the thread scene, not on the plain
+  world.cutscene.setActor(actor);
+}
 if (armModel) lantern.attachArm(armModel);
 if (hand) lantern.attachHand(hand);
+mark('arm ready');
 const post = makePost(renderer, scene, camera);
 // on a phone the depth of field costs more than it gives
 if (TOUCH) post.dof.enabled = false;
@@ -122,6 +129,11 @@ let mouseDown = false;
    so they stay in order when the tab is hidden, the frame rate drops, or a test steps the game. */
 const pending = [];
 const later = (sec, fn) => pending.push({ at: state.t + sec, fn });
+/* Things that wait for the picture to catch up: they run once n more frames have gone by. A place just
+   arrived at may have shaders to build on its first frame, and that frame can take a second or more
+   on a phone; the dark is lifted only after it, not over a picture of the place just left. */
+const waiting = [];
+const afterFrames = (n, fn) => waiting.push({ n, fn });
 
 const begin = () => {
   if (state.started) return;
@@ -136,7 +148,10 @@ const lock = () => {
     renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
   } catch {}
 };
+// (not before the first picture is up: until then the mark is still turning)
+let ready = DEBUG;
 $('start').addEventListener('click', () => {
+  if (!ready) return;
   lock();
   begin();
 });
@@ -409,8 +424,10 @@ const travel = (to, yaw) => {
     player.pitch = 0.02;
     state.prevAlong = null;
     shadowTick = 0;
-    $('fade').style.opacity = '0';
-    later(0.9, () => (state.fading = false));
+    afterFrames(2, () => {
+      $('fade').style.opacity = '0';
+      later(0.9, () => (state.fading = false));
+    });
   });
 };
 
@@ -658,8 +675,10 @@ const tick = (now) => {
         later(0.9, () => {
           world.cutscene.start();
           lantern.group.visible = false;
-          $('fade').style.opacity = '0';
-          later(0.9, () => ($('fade').style.background = '#000'));
+          afterFrames(2, () => {
+            $('fade').style.opacity = '0';
+            later(0.9, () => ($('fade').style.background = '#000'));
+          });
           state.walk = null;
           world.interior.passing = false;
         });
@@ -912,7 +931,8 @@ const tick = (now) => {
     renderer.shadowMap.needsUpdate = true;
   }
   sleepers.update(t, dt, player.pos);
-  for (const st of sleepers.steps) world.waterObj.drop(st[0], st[1], 0.22, 1);
+  const onPlain = world.outdoor.visible;
+  if (onPlain) for (const st of sleepers.steps) world.waterObj.drop(st[0], st[1], 0.22, 1);
   // the far crowd's pictures take the air's light (and the spiral's, in the ending)
   _crowdCol.copy(world.crowdLight);
   if (finale.phase >= 3) _crowdCol.r += 0.5 * finale.glow, _crowdCol.g += 0.4 * finale.glow, _crowdCol.b += 0.27 * finale.glow;
@@ -927,7 +947,8 @@ const tick = (now) => {
     (inLotus ? world.lotusIn.waterObj : world.waterObj).setLamp(_lp, _lampCol);
     world.forest.setLamp(_lp, k * (0.55 + 0.45 * state.raise));
   }
-  people?.update(t, dt, sleepers, player.pos);
+  // (the scanned figures walk only while the plain is in sight: in the hall or on the lake nobody sees them)
+  if (onPlain) people?.update(t, dt, sleepers, player.pos, camera);
   lantern.update(t, state.presence * (1 - state.sleep * 0.7), state.raise, player.stride, moving, camera.aspect);
   sound.update(state.breathing, state.sleep);
   post.finish.uniforms.time.value = t;
@@ -1183,6 +1204,7 @@ const tick = (now) => {
   }
   if (world.cutscene.active) post.dof.uniforms.focus.value = camera.position.distanceTo(world.cutscene.centre) - 0.2;
   if (!state.noRender) post.composer.render(dt);
+  for (let i = waiting.length - 1; i >= 0; i--) if (--waiting[i].n <= 0) waiting.splice(i, 1)[0].fn();
 };
 /*
  * Resolution that follows the machine: if frames take too long the picture is drawn a little
@@ -1216,8 +1238,10 @@ const adapt = (now) => {
   }
 };
 const frame = (now) => {
-  adapt(now);
-  tick(now);
+  if (!(DEBUG && window.__freeze)) {
+    adapt(now);
+    tick(now);
+  }
   requestAnimationFrame(frame);
 };
 
@@ -1275,12 +1299,43 @@ function jumpTo(level) {
 for (const b of document.querySelectorAll('#levels button')) {
   b.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (!ready) return;
     jumpTo(b.dataset.level);
     lock();
     begin();
   });
 }
 
+/*
+ * Shaders, built ahead. A shader is built for the lamps it is drawn among, and each place has its own
+ * lamps: so each place's shaders are built once. Left to the moment they are first needed, that
+ * stopped the game there: on first turning toward the forest, on stepping into the tower or the
+ * lotus, as the ending began (a second or two on a computer, several on a phone). Here the plain's
+ * are built before the first picture, behind the turning mark, and the other places' just after it,
+ * while the first screen is being read; the graphics card finishes them in the background.
+ */
+const PLACES = [world.outdoor, world.interior.group, world.lotusIn.group, world.cutscene.group];
+const prepare = (place) => {
+  const all = scene.children;
+  const seen = PLACES.map((p) => p.visible);
+  const lanternSeen = lantern.group.visible;
+  const target = renderer.getRenderTarget();
+  try {
+    // as it will be drawn: this place alone, with the lantern (not in the thread scene), into a buffer
+    PLACES.forEach((p) => (p.visible = p === place));
+    lantern.group.visible = place !== world.cutscene.group;
+    scene.children = all.filter((o) => o === place || !PLACES.includes(o));
+    renderer.setRenderTarget(post.composer.renderTarget1);
+    renderer.compile(scene, camera);
+  } catch (e) {
+    console.warn('shaders could not be built ahead; they will be built when first needed', e);
+  } finally {
+    scene.children = all;
+    PLACES.forEach((p, i) => (p.visible = seen[i]));
+    lantern.group.visible = lanternSeen;
+    renderer.setRenderTarget(target);
+  }
+};
 if (DEBUG) {
   begin();
   $('hints').style.opacity = '0';
@@ -1297,6 +1352,9 @@ if (DEBUG) {
     keys,
     finale,
     camera,
+    scene,
+    prepare,
+    places: PLACES,
     // testing: advance the game by n frames even when the page is hidden (requestAnimationFrame pauses then)
     step(n = 1, render = true) {
       let now = last;
@@ -1335,4 +1393,16 @@ if (DEBUG) {
     }
   }
 }
+
+if (!DEBUG || new URLSearchParams(location.search).has('warm')) {
+  prepare(world.outdoor);
+  mark('shaders prepared');
+  // the first pictures; then the game can be woken, and the other places are made ready one frame apart
+  afterFrames(2, () => {
+    ready = true;
+    mark('ready');
+    window.__loaded?.();
+    PLACES.slice(1).forEach((p, i) => afterFrames(2 + i * 2, () => prepare(p)));
+  });
+} else window.__loaded?.();
 requestAnimationFrame(frame);

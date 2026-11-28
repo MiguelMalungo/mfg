@@ -17,27 +17,39 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  * the flame, a forearm's length below the fist, and the air's light on the side turned to the eye.
  */
 
-export const loadArm = async () => {
+/** Starts the arm's own downloads (the model and the cloth's two maps); main.js calls it first of all. */
+export const fetchArm = () => {
   const tl = new THREE.TextureLoader();
-  const [gltf, tweed, tweedN, dif, norm, rough] = await Promise.all([
-    new GLTFLoader().loadAsync('./assets/arm/arm.glb'),
-    tl.loadAsync('./assets/arm/tweed.png'),
-    tl.loadAsync('./assets/arm/tweed_n.png'),
-    tl.loadAsync('./assets/people/nathan/dif.jpg'),
-    tl.loadAsync('./assets/people/nathan/norm.jpg'),
-    tl.loadAsync('./assets/people/nathan/rough.jpg'),
-  ]);
+  const all = Promise.all([new GLTFLoader().loadAsync('./assets/arm/arm.glb'), tl.loadAsync('./assets/arm/tweed.png'), tl.loadAsync('./assets/arm/tweed_n.png')]);
+  all.catch(() => {}); // (loadArm hears of a failure; this only keeps the browser from reporting it twice)
+  return all;
+};
+
+/**
+ * @param files    what fetchArm() returned
+ * @param skinMaps Nathan's maps as the scanned people wear them ({ dif, norm, rough }). The hand is his,
+ *                 so it uses those very textures; without them (the people failed to load) it loads its own.
+ */
+export const loadArm = async (files = fetchArm(), skinMaps = null) => {
+  const [gltf, tweed, tweedN] = await files;
   for (const t of [tweed, tweedN]) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
   }
   tweed.colorSpace = THREE.SRGBColorSpace;
-  // the scan's maps on a glTF mesh: its uvs run top-down, so the images are not flipped
-  for (const t of [dif, norm, rough]) {
-    t.flipY = false;
-    t.anisotropy = 8;
+  const shared = !!skinMaps;
+  let dif, norm, rough;
+  if (shared) ({ dif, norm, rough } = skinMaps);
+  else {
+    const tl = new THREE.TextureLoader();
+    [dif, norm, rough] = await Promise.all(['dif', 'norm', 'rough'].map((n) => tl.loadAsync(`./assets/people/nathan/${n}.jpg`)));
+    // the scan's maps on a glTF mesh: its uvs run top-down, so the images are not flipped
+    for (const t of [dif, norm, rough]) {
+      t.flipY = false;
+      t.anisotropy = 8;
+    }
+    dif.colorSpace = THREE.SRGBColorSpace;
   }
-  dif.colorSpace = THREE.SRGBColorSpace;
 
   // shared by both materials; lantern.js and main.js keep them current
   const uniforms = {
@@ -75,7 +87,9 @@ export const loadArm = async () => {
       );
   };
 
-  const skin = new THREE.MeshStandardMaterial({ map: dif, normalMap: norm, normalScale: new THREE.Vector2(0.9, -0.9), roughnessMap: rough, roughness: 1, metalness: 0 });
+  // (the people's copies of the maps lie the other way up, as three stores pictures: with them the
+  // hand's uvs are turned over below, and so is the sense of the normal map's "up")
+  const skin = new THREE.MeshStandardMaterial({ map: dif, normalMap: norm, normalScale: new THREE.Vector2(0.9, shared ? 0.9 : -0.9), roughnessMap: rough, roughness: 1, metalness: 0 });
   skin.onBeforeCompile = (sh) => {
     light(sh, { lamp: 1, fill: 1.6, skin: true });
     sh.fragmentShader = sh.fragmentShader.replace(
@@ -107,7 +121,13 @@ export const loadArm = async () => {
   const meshes = [];
   root.traverse((o) => {
     if (!o.isMesh) return;
-    o.material = /sleeve/i.test(o.name) ? cloth : skin;
+    const sleeve = /sleeve/i.test(o.name);
+    o.material = sleeve ? cloth : skin;
+    if (shared && !sleeve) {
+      const uv = o.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+      uv.needsUpdate = true;
+    }
     o.frustumCulled = false;
     o.castShadow = o.receiveShadow = false;
     if (o.morphTargetInfluences) meshes.push(o);

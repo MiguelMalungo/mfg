@@ -488,30 +488,34 @@ export const createSleepers = (scene, glowTex) => {
           imp.iTone.setXY(i, 0.86 + 0.28 * ((i * 0.618) % 1), hide * (0.95 + 0.1 * ((i * 0.377) % 1)));
         }
         dummy.rotation.order = 'YXZ';
-        dummy.scale.set(hide, hide, hide);
-        dummy.position.set(x, y + bob, z);
-        dummy.rotation.set(lean, face, 0);
-        dummy.updateMatrix();
-        bodies.setMatrixAt(i, dummy.matrix);
-
-        const bow = 0.55 * (1 - awake) - 0.12 * awake - 0.35 * st.lookUp;
         const hx = x + fx * (0.07 + 0.09 * (1 - awake));
         const hz = z + fz * (0.07 + 0.09 * (1 - awake));
         const hy = y + bob + 1.665 - 0.03 * (1 - awake);
-        dummy.position.set(hx, hy, hz);
-        dummy.scale.set(hide, hide, hide);
-        dummy.rotation.set(bow, face, 0);
-        dummy.updateMatrix();
-        heads.setMatrixAt(i, dummy.matrix);
-        hairs.setMatrixAt(i, dummy.matrix);
-
-        for (let s = 0; s < 2; s++) {
-          const side = s ? 1 : -1;
-          dummy.position.set(x + fz * side * 0.235 + fx * 0.04, y + bob + 1.37, z - fx * side * 0.235 + fz * 0.04);
-          dummy.rotation.set(Math.sin(stride + (s ? Math.PI : 0)) * 0.16 * strideOn - 0.05, face, side * 0.07);
+        // (the simple turned figures are only posed when they are the ones on show: with the scans'
+        // pictures in their place this was a thousand matrices a frame for nobody)
+        if (!imp) {
           dummy.scale.set(hide, hide, hide);
+          dummy.position.set(x, y + bob, z);
+          dummy.rotation.set(lean, face, 0);
           dummy.updateMatrix();
-          arms.setMatrixAt(i * 2 + s, dummy.matrix);
+          bodies.setMatrixAt(i, dummy.matrix);
+
+          const bow = 0.55 * (1 - awake) - 0.12 * awake - 0.35 * st.lookUp;
+          dummy.position.set(hx, hy, hz);
+          dummy.scale.set(hide, hide, hide);
+          dummy.rotation.set(bow, face, 0);
+          dummy.updateMatrix();
+          heads.setMatrixAt(i, dummy.matrix);
+          hairs.setMatrixAt(i, dummy.matrix);
+
+          for (let s = 0; s < 2; s++) {
+            const side = s ? 1 : -1;
+            dummy.position.set(x + fz * side * 0.235 + fx * 0.04, y + bob + 1.37, z - fx * side * 0.235 + fz * 0.04);
+            dummy.rotation.set(Math.sin(stride + (s ? Math.PI : 0)) * 0.16 * strideOn - 0.05, face, side * 0.07);
+            dummy.scale.set(hide, hide, hide);
+            dummy.updateMatrix();
+            arms.setMatrixAt(i * 2 + s, dummy.matrix);
+          }
         }
 
         const pulse = 0.5 + 0.5 * Math.sin(stride * 2);
@@ -533,10 +537,7 @@ export const createSleepers = (scene, glowTex) => {
         }
       }
       if (imp) imp.iPos.needsUpdate = imp.iAnim.needsUpdate = imp.iTone.needsUpdate = true;
-      bodies.instanceMatrix.needsUpdate = true;
-      heads.instanceMatrix.needsUpdate = true;
-      hairs.instanceMatrix.needsUpdate = true;
-      arms.instanceMatrix.needsUpdate = true;
+      else bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = hairs.instanceMatrix.needsUpdate = arms.instanceMatrix.needsUpdate = true;
       rings.instanceMatrix.needsUpdate = true;
       headAttr.needsUpdate = true;
       alphaAttr.needsUpdate = true;

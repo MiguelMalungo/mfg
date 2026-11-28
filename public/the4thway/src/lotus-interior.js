@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createWater } from './water.js';
-import { petalGeometry, needleTower, mergeGeos } from './monuments.js';
+import { petalGeometry, needleTower, mergeGeos, mergeMeshes } from './monuments.js';
 import { rng } from './textures.js';
 import { buildPillar } from './pillar.js';
 
@@ -89,6 +89,7 @@ const pointsFrom = (pts, mat) => {
 
 export const buildLotusInterior = ({ scene, glowTex, normalMap }) => {
   const g = new THREE.Group();
+  g.name = 'lotus lake';
   g.position.copy(LOTUS_IN);
   const add = (m) => (g.add(m), m);
   const r = rng(4242);
@@ -242,7 +243,7 @@ export const buildLotusInterior = ({ scene, glowTex, normalMap }) => {
     L.position.set(Math.sin(a) * R_LAMPS, 0, Math.cos(a) * R_LAMPS);
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.16, 12), bronze);
     cup.position.y = 0.11;
-    L.add(cup);
+    const bowl = [cup];
     for (let k = 0; k < 9; k++) {
       const pa = (k / 9) * Math.PI * 2;
       const pt = new THREE.Mesh(lampPetal, bronze);
@@ -250,8 +251,10 @@ export const buildLotusInterior = ({ scene, glowTex, normalMap }) => {
       pt.rotation.set(0.75, pa, 0);
       pt.position.set(Math.sin(pa) * 0.16, 0.12, Math.cos(pa) * 0.16);
       pt.scale.setScalar(0.62);
-      L.add(pt);
+      bowl.push(pt);
     }
+    // (cup and petals as one mesh: seven lamps were seventy things to draw, three times a frame)
+    L.add(mergeMeshes(bowl));
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.4, 1.3, 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     flame.position.y = 0.55;
     flame.scale.set(0.5, 0.75, 1);

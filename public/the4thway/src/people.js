@@ -11,7 +11,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
  * - A grey aura (cool rim light plus a soft haze) marks them as asleep; it turns gold and fades on waking.
  */
 
-const NEAR = 14; // scanned figures shown at once (beyond them the crowd is drawn as pictures: see bakeImpostors)
+// phones and tablets: fewer scanned figures at once, and smaller pictures on them
+const LOW = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+const NEAR = LOW ? 8 : 14; // scanned figures shown at once (beyond them the crowd is drawn as pictures: see bakeImpostors)
+// ...and none further off than this: from there the far crowd's picture is the same to the eye, and a
+// scanned body is twenty thousand triangles (where the crowd is thin, the nearest fourteen used to
+// include walkers a hundred metres away)
+const LIVE_WITHIN = LOW ? 32 : 48;
 const SWAP_EVERY = 0.4; // seconds between re-picking the nearest sleepers
 const WALK_SPEED = 1.26; // metres per second the source walk clip covers at timeScale 1
 const AURA = new THREE.Color(0.62, 0.68, 0.78);
@@ -37,11 +43,41 @@ const loadFBX = async (url) => {
 };
 
 const texLoader = new THREE.TextureLoader();
+const ANISO = LOW ? 4 : 8;
 const tex = (url, srgb) => {
   const t = texLoader.load(url);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = ANISO;
   return t;
+};
+const texAsync = async (url, srgb) => {
+  const t = await texLoader.loadAsync(url);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = ANISO;
+  return t;
+};
+
+/**
+ * Starts the downloads (the two scans and their maps) and returns them as one promise. main.js calls
+ * this first of all, so the files come down while the world is being built; loadPeople waits for them.
+ * On a phone the maps are the 1024-pixel copies (a quarter of the memory; the figures are small there).
+ */
+export const fetchPeople = () => {
+  const K = LOW ? '_1k' : '';
+  const maps = {};
+  const all = Promise.all([
+    loadFBX('./assets/people/nathan/model.fbx'),
+    loadFBX('./assets/people/sophia/model.fbx'),
+    ...['nathan', 'sophia'].map(async (n) => {
+      // (the grey-haired faces are not waited for: they come when they come)
+      const old = tex(`./assets/people/${n}/dif_old${K}.jpg`, true);
+      const [dif, norm, rough] = await Promise.all([texAsync(`./assets/people/${n}/dif${K}.jpg`, true), texAsync(`./assets/people/${n}/norm${K}.jpg`), texAsync(`./assets/people/${n}/rough.jpg`)]);
+      maps[n] = { dif, norm, rough };
+      maps[`${n}_old`] = { dif: old, norm, rough };
+    }),
+  ]).then(([nathanFBX, sophiaFBX]) => ({ nathanFBX, sophiaFBX, maps }));
+  all.catch(() => {}); // (whoever waits for it hears of a failure; this only keeps the browser from reporting it twice)
+  return all;
 };
 
 /** Removes root motion and, for another body, the source's bone lengths (keeps rotations). */
@@ -310,8 +346,8 @@ const robeMaterial = (u) => {
 const IMP = { ANG: 8, PH: 12, VAR: 2, CW: 72, CH: 152, W: 1.14, H: 2.0 };
 IMP.ROWS = IMP.PH * 2 + 1;
 
-export const loadPeople = async (scene, glowTex, renderer = null, crowd = null) => {
-  const [nathanFBX, sophiaFBX] = await Promise.all([loadFBX('./assets/people/nathan/model.fbx'), loadFBX('./assets/people/sophia/model.fbx')]);
+export const loadPeople = async (scene, glowTex, renderer = null, crowd = null, files = fetchPeople()) => {
+  const { nathanFBX, sophiaFBX, maps } = await files;
   // The walk clip's first frame is the scan's rest pose, arms straight out. It is cut off: with it every
   // walker flashed that pose once a cycle, and the far crowd's standing picture (taken "where the feet
   // are closest together") was that very frame, so the woken men of the ending stood with their arms out.
@@ -323,16 +359,6 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null) 
   // a door, and half the woken crowd in the ending. Only the first 6.8 s are kept: a person standing.
   const idleSophia = THREE.AnimationUtils.subclip(inPlace(sophiaFBX.animations[0], 1), 'idle', 0, 205, 30);
 
-  const maps = {};
-  for (const n of ['nathan', 'sophia']) {
-    const base = { norm: tex(`./assets/people/${n}/norm.jpg`), rough: tex(`./assets/people/${n}/rough.jpg`) };
-    // the young faces are waited for: the far crowd's pictures are baked from them at load
-    const dif = await texLoader.loadAsync(`./assets/people/${n}/dif.jpg`);
-    dif.colorSpace = THREE.SRGBColorSpace;
-    dif.anisotropy = 4;
-    maps[n] = { ...base, dif };
-    maps[`${n}_old`] = { ...base, dif: tex(`./assets/people/${n}/dif_old.jpg`, true) };
-  }
   const variants = [
     { src: sophiaFBX, maps: maps.sophia, walk: walkSophia, idle: idleSophia },
     { src: nathanFBX, maps: maps.nathan, walk: walkNathan, idle: null },
@@ -401,8 +427,28 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null) 
     bone.updateMatrixWorld(true);
   };
 
-  const place = (fig, s, dt, t) => {
+  /* Whether a walker can be seen: in the view itself, or in the water's mirror (someone above the top
+     edge of the view still shows in the water at your feet: their image is tested too). */
+  const _frustum = new THREE.Frustum();
+  const _pv = new THREE.Matrix4();
+  const _inv = new THREE.Matrix4();
+  const _sph = new THREE.Sphere();
+  const inSight = (s) => {
+    _sph.radius = 1.6;
+    _sph.center.set(s.x, s.y + 1.0, s.z);
+    if (_frustum.intersectsSphere(_sph)) return true;
+    _sph.center.y = -_sph.center.y;
+    return _frustum.intersectsSphere(_sph);
+  };
+
+  const place = (fig, s, dt, t, cull = false) => {
     const { obj, mat, mixer, walk, idle, bones, halo } = fig;
+    // out of sight: not drawn, and not moved either (it takes up its walk where it left it).
+    // Before, all fifteen bodies were drawn in every frame, and again in the water, wherever you looked.
+    if (cull && !inSight(s)) {
+      obj.visible = halo.visible = false;
+      return;
+    }
     obj.visible = true;
     halo.visible = true;
     const awake = s.awake;
@@ -766,13 +812,21 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null) 
 
   return {
     _debug: { companionFig, active, variants },
+    /** The scans' maps ({ nathan, sophia, nathan_old, sophia_old }, each { dif, norm, rough }): the player's arm shares Nathan's. */
+    maps,
     makeActor,
     buildHand,
     /**
      * @param sleepers  the procedural crowd from sleepers.js (positions and state per index)
      * @param playerPos player position
+     * @param camera    the eye: figures it cannot see (nor the water's mirror) are not drawn
      */
-    update(t, dt, sleepers, playerPos) {
+    update(t, dt, sleepers, playerPos, camera = null) {
+      if (camera) {
+        camera.updateWorldMatrix(true, false);
+        _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, _inv.copy(camera.matrixWorld).invert()));
+      }
+      const cull = !!camera;
       swapTimer -= dt;
       if (swapTimer <= 0) {
         swapTimer = SWAP_EVERY;
@@ -783,7 +837,9 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null) 
           order.push([(s.x - playerPos.x) ** 2 + (s.z - playerPos.z) ** 2, i]);
         }
         order.sort((a, b) => a[0] - b[0]);
-        const want = new Set(order.slice(0, NEAR).map((o) => o[1]));
+        // (one already walking as a scan keeps it a little further out, so nobody flickers at the edge)
+        const want = new Set();
+        for (const [d2, i] of order.slice(0, NEAR)) if (d2 < (active.has(i) ? (LIVE_WITHIN + 6) ** 2 : LIVE_WITHIN ** 2)) want.add(i);
         for (const [i, fig] of active) {
           if (!want.has(i)) {
             fig.obj.visible = fig.halo.visible = false;
@@ -802,9 +858,9 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null) 
           sleepers.setHidden(i, true);
         }
       }
-      for (const [i, fig] of active) place(fig, sleepers.state[i], dt, t);
+      for (const [i, fig] of active) place(fig, sleepers.state[i], dt, t, cull);
       sleepers.setHidden(0, true);
-      place(companionFig, sleepers.state[0], dt, t);
+      place(companionFig, sleepers.state[0], dt, t, cull);
     },
   };
 };

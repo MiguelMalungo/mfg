@@ -227,6 +227,20 @@ export const mergeGeos = (geos) => {
   return out;
 };
 
+/**
+ * One mesh in place of many that share a material: each one's own place and turn is put into its
+ * vertices. (The picture is the same; it is one call to the graphics card instead of one for each.)
+ */
+export const mergeMeshes = (meshes, material = meshes[0].material) => {
+  const geos = meshes.map((m) => {
+    m.updateMatrix();
+    return m.geometry.clone().applyMatrix4(m.matrix);
+  });
+  const out = new THREE.Mesh(mergeGeos(geos), material);
+  for (const geo of geos) geo.dispose();
+  return out;
+};
+
 /** A carved wall as a height map: rows of framed cells, each with a glyph, between bands of ornament. */
 const glyphWallCanvas = (seed) => {
   const S = 512;
@@ -311,6 +325,7 @@ const monolithGeometry = (w0, w1, H, seed, seg = 40) => {
  */
 export const buildSpire = ({ scene, pos, glowTex, stoneMaterial, normalMap, updaters, colliders, farDim = { value: 1 }, hush = { value: 1 } }) => {
   const g = new THREE.Group();
+  g.name = 'spire';
   g.position.copy(pos);
   g.rotation.y = Math.atan2(PLAIN.x - pos.x, PLAIN.z - pos.z); // local +z faces the plain
   const wall = glyphWallCanvas(5);
@@ -404,11 +419,12 @@ export const buildSpire = ({ scene, pos, glowTex, stoneMaterial, normalMap, upda
     colliders.push({ x: wp.x, z: wp.z, r: w * 0.75 });
   }
   const r = rng(91);
+  const slabs = [];
   const slab = (x, z, sx, sz, y = 0.08, rot = 0) => {
     const m = new THREE.Mesh(flat(new THREE.BoxGeometry(sx, 0.45, sz, 2, 1, 2)), plain);
     m.position.set(x, y - 0.2, z);
     m.rotation.set((r() - 0.5) * 0.04, rot, (r() - 0.5) * 0.04);
-    g.add(m);
+    slabs.push(m);
   };
   // the dais: broken flagstones around the foot
   for (let i = 0; i < 26; i++) {
@@ -420,6 +436,10 @@ export const buildSpire = ({ scene, pos, glowTex, stoneMaterial, normalMap, upda
     const z = 16 + i * 3.1;
     slab((r() - 0.5) * 1.6 + Math.sin(i * 0.5) * 1.5, z, 2.6 + r() * 1.4, 1.8 + r() * 0.7, 0.12, (r() - 0.5) * 0.4);
   }
+  // (the forty-two flagstones as one mesh)
+  const flags = mergeMeshes(slabs);
+  flags.name = 'flagstones';
+  g.add(flags);
 
   const blue = new THREE.PointLight(0x7aa6ff, 160, 120, 1.6);
   blue.position.set(0, 26, 14);
@@ -488,6 +508,7 @@ export const buildLotus = ({ scene, pos, glowTex, stoneMaterial, normalMap, upda
   state.setLit = (k) => (state.lit = k);
   const lit = { value: 0 };
   const g = new THREE.Group();
+  g.name = 'lotus';
   g.position.copy(pos);
   const stone = stoneMaterial(normalMap, 0x77726e, 6, { scale: 0.26, bump: 0.06 });
   // the dais: three worn steps
@@ -721,6 +742,7 @@ export const needleTower = (r, geos, lightPts, x, z, h, w, keep = 1, detail = fa
 
 export const buildLotusAvenue = ({ scene, glowTex, stoneMaterial, normalMap, updaters, colliders, lotusPos, farDim = { value: 1 } }) => {
   const g = new THREE.Group();
+  g.name = 'avenue';
   const r = rng(808);
   const stone = stoneMaterial(normalMap, 0x3a332e, 4, { scale: 0.3, bump: 0.05 });
   stone.roughness = 0.85;

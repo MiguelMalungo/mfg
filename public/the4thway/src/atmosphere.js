@@ -11,6 +11,27 @@ import * as THREE from 'three';
  * Patched into ShaderChunk, so every material with fog enabled gets it. Import before anything compiles.
  */
 
+/*
+ * A lamp lights nothing beyond its reach (three fades it to exactly zero there), yet every lit pixel
+ * did the whole sum for every lamp in the world: the lotus's, the tower's, the avenue's, wherever it
+ * was (fifteen of them, for a pixel that one or two could reach). Now a pixel out of a lamp's reach,
+ * or a lamp that is turned down to nothing, skips that sum. The picture is the same to the last bit.
+ */
+{
+  const chunk = THREE.ShaderChunk.lights_fragment_begin;
+  const from = chunk.indexOf('getPointLightInfo( pointLight, geometryPosition, directLight );');
+  const call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+  const to = chunk.indexOf(call, from) + call.length;
+  if (from > 0 && to > from) {
+    THREE.ShaderChunk.lights_fragment_begin =
+      chunk.slice(0, from) +
+      'if ( dot( pointLight.color, vec3( 1.0 ) ) > 0.0 && ( pointLight.distance <= 0.0 || distance( pointLight.position, geometryPosition ) < pointLight.distance ) ) {\n\t\t' +
+      chunk.slice(from, to) +
+      '\n\t\t}' +
+      chunk.slice(to);
+  } else console.warn('atmosphere: the lamp loop was not found; lamps are summed the slow way');
+}
+
 // monument positions (keep in sync with world.js) and their colours
 const LIGHTS = /* glsl */ `
   const vec3 L_POS[3] = vec3[3](vec3(0.0, 14.0, -175.0), vec3(-78.0, 20.0, -150.0), vec3(82.0, 10.0, -150.0));

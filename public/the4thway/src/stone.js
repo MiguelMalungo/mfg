@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm, noise2, rng } from './textures.js';
+import { noise2, rng } from './textures.js';
 
 /*
  * Weathered stone, for everything carved or built in this world (the lotus and its steps, the needle
@@ -12,6 +12,43 @@ import { fbm, noise2, rng } from './textures.js';
  * (stoneMaterial in world.js does it for plain stone). Options live in uniforms, not in the shader
  * text, so every stone material shares one compiled program per variant.
  */
+
+/**
+ * fbm exactly as in textures.js (the same sums in the same order), for points known to lie in the
+ * rectangle x0..x1, y0..y1: every lattice value it can need is worked out once, into a table for each
+ * octave, instead of four sines for each octave of each pixel.
+ */
+const fbmOver = (x0, x1, y0, y1, octaves) => {
+  const tabs = [];
+  let f = 1;
+  for (let o = 0; o < octaves; o++) {
+    const ix0 = Math.floor(x0 * f) - 1, iy0 = Math.floor(y0 * f) - 1;
+    const w = Math.floor(x1 * f) + 3 - ix0, h = Math.floor(y1 * f) + 3 - iy0;
+    const t = new Float64Array(w * h);
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const n = Math.sin((ix0 + i) * 127.1 + (iy0 + j) * 311.7) * 43758.5453;
+        t[j * w + i] = n - Math.floor(n);
+      }
+    tabs.push({ f, ix0, iy0, w, t });
+    f *= 2.03;
+  }
+  return (x, y) => {
+    let v = 0, amp = 0.5;
+    for (let o = 0; o < octaves; o++) {
+      const T = tabs[o];
+      const X = x * T.f, Y = y * T.f;
+      const ix = Math.floor(X), iy = Math.floor(Y);
+      const fx = X - ix, fy = Y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const k = (iy - T.iy0) * T.w + (ix - T.ix0);
+      const a = T.t[k], b = T.t[k + 1], c = T.t[k + T.w], d = T.t[k + T.w + 1];
+      v += amp * (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy);
+      amp *= 0.5;
+    }
+    return v;
+  };
+};
 
 let map = null;
 export const stoneMap = () => {
@@ -64,14 +101,17 @@ export const stoneMap = () => {
     });
   }
   const marks = g.getImageData(0, 0, S, S).data;
+  // (the circle's sines and cosines once for each column, and the two broad noises from tables of
+  // their lattice values: the same numbers to the last bit, without fifty sines for every pixel)
+  const ring = Array.from({ length: S }, (_, i) => [Math.cos((i / S) * Math.PI * 2), Math.sin((i / S) * Math.PI * 2)]);
+  const broadAt = fbmOver(10 - 2.2, 10 + 2.2, 4 - 2.2, 4 + 2.2, 5);
+  const midAt = fbmOver(31 - 9.4, 31 + 9.4, 17 - 9.4, 17 + 9.4, 5);
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
-      const u = x / S, v = y / S;
       // tileable noise: sampled on a torus
-      const a = u * Math.PI * 2, b = v * Math.PI * 2;
-      const tx = Math.cos(a), ty = Math.sin(a), tz = Math.cos(b), tw = Math.sin(b);
-      const broad = fbm(tx * 1.3 + tz * 0.9 + 10, ty * 1.3 + tw * 0.9 + 4, 5); // mottling, stains
-      const mid = fbm(tx * 5.1 + tw * 4.3 + 31, ty * 5.1 + tz * 4.3 + 17, 5);
+      const tx = ring[x][0], ty = ring[x][1], tz = ring[y][0], tw = ring[y][1];
+      const broad = broadAt(tx * 1.3 + tz * 0.9 + 10, ty * 1.3 + tw * 0.9 + 4); // mottling, stains
+      const mid = midAt(tx * 5.1 + tw * 4.3 + 31, ty * 5.1 + tz * 4.3 + 17);
       const fine = noise2(x * 0.71, y * 0.71) * 0.6 + noise2(x * 1.9 + 40, y * 1.9) * 0.4;
       const mark = marks[(y * S + x) * 4] / 255;
       let tone = 0.5 + (broad - 0.5) * 0.7 + (mid - 0.5) * 0.42 + (fine - 0.5) * 0.2;

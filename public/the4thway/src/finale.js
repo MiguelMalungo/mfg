@@ -138,6 +138,7 @@ const ringsMaterial = (radius) =>
 
 export const buildFinale = ({ scene, glowTex, sleepers }) => {
   const g = new THREE.Group();
+  g.name = 'ending';
   g.visible = false;
   scene.add(g);
   const add = (m) => (g.add(m), m);
@@ -304,7 +305,10 @@ export const buildFinale = ({ scene, glowTex, sleepers }) => {
   // its head: the nine lights, now one
   const head = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: hdr(1.0, 0.82, 0.6, 2.6), ...additive, depthTest: true, opacity: 0 })));
   head.scale.setScalar(26);
-  const headLight = add(new THREE.PointLight(0xffc890, 0, 300, 1.4));
+  // (the lamp is not in the hidden group: a lamp appearing would make every shader on the plain be
+  // rebuilt at the moment the ending begins. It waits here, turned down to nothing, which costs nothing.)
+  const headLight = new THREE.PointLight(0xffc890, 0, 300, 1.4);
+  scene.add(headLight);
 
   /* ── the fields of rings on the water ── */
   const fields = FIELDS.map(([x, z, R]) => {

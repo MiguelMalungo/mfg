@@ -73,22 +73,26 @@ const voronoi = (S, nx, ny, r, jitter = 1, drop = 0) => {
   // one place would make a whole cell count as a border.)
   for (let k = 0; k < nx * ny; k++) if (r() < drop) px[k] = 1e6;
   const out = new Float32Array(S * S);
+  // (The two nearest seeds are found by their squared distances, and only those two have their root
+  // taken: twenty-five roots for every pixel of a 1024-pixel map was most of a second when the game
+  // loads. The order is the same, so the picture is.)
   for (let y = 0; y < S; y++) {
     const v = (y / S) * ny, cj = Math.floor(v);
     for (let x = 0; x < S; x++) {
       const u = (x / S) * nx, ci = Math.floor(u);
-      let d1 = 9, d2 = 9;
+      let q1 = 81, q2 = 81;
       for (let dj = -2; dj <= 2; dj++)
         for (let di = -2; di <= 2; di++) {
           const ii = (ci + di + nx * 2) % nx, jj = (cj + dj + ny * 2) % ny;
           const k = jj * nx + ii;
-          const d = Math.hypot(px[k] + (ci + di - ii) - u, py[k] + (cj + dj - jj) - v);
-          if (d < d1) {
-            d2 = d1;
-            d1 = d;
-          } else if (d < d2) d2 = d;
+          const dx = px[k] + (ci + di - ii) - u, dy = py[k] + (cj + dj - jj) - v;
+          const q = dx * dx + dy * dy;
+          if (q < q1) {
+            q2 = q1;
+            q1 = q;
+          } else if (q < q2) q2 = q;
         }
-      out[y * S + x] = d2 - d1;
+      out[y * S + x] = Math.sqrt(q2) - Math.sqrt(q1);
     }
   }
   return out;
@@ -406,7 +410,38 @@ const tube = (pts, rad, radial, around = 1, shape = null, u0 = 0) => {
     nn.setXYZ(a, x / l, y / l, z / l);
     nn.setXYZ(b, x / l, y / l, z / l);
   }
+  // its vertices lie in a grid (n rings of `ring`): coarseIndex draws a lighter tube from the same ones
+  geo.userData.grid = { rows: n, cols: ring, flip: false };
   return geo;
+};
+
+/**
+ * Triangles for the same merged vertices as mergeGeos(geos), but from every second ring and every
+ * second side of each tube: a quarter of the triangles, for wood seen from far off. (No new vertices:
+ * the two versions share one set on the graphics card.)
+ */
+const coarseIndex = (geos) => {
+  const idx = [];
+  let ov = 0;
+  const pick = (n) => {
+    const out = [];
+    for (let i = 0; i < n; i += 2) out.push(i);
+    if (out[out.length - 1] !== n - 1) out.push(n - 1);
+    return out;
+  };
+  for (const geo of geos) {
+    const G = geo.userData.grid;
+    const R = pick(G.rows), C = pick(G.cols);
+    for (let i = 0; i < R.length - 1; i++)
+      for (let j = 0; j < C.length - 1; j++) {
+        const a = ov + R[i] * G.cols + C[j], a1 = ov + R[i] * G.cols + C[j + 1];
+        const b = ov + R[i + 1] * G.cols + C[j], b1 = ov + R[i + 1] * G.cols + C[j + 1];
+        if (G.flip) idx.push(a, b, a1, b, b1, a1);
+        else idx.push(a, a1, b, b, a1, b1);
+      }
+    ov += geo.attributes.position.count;
+  }
+  return idx;
 };
 
 /** A smooth tube through a few control points, the radius set by taper(u). */
@@ -622,13 +657,17 @@ const forestGround = (stoneMaterial, normalMap) => {
 
 /* ───────────────────────── the forest ───────────────────────── */
 
-export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updaters, colliders, hush = { value: 1 } }) => {
+export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updaters, colliders, hush = { value: 1 }, depthFirst = true }) => {
   const g = new THREE.Group();
+  g.name = 'forest';
   g.position.copy(pos);
   const r = rng(23);
   const shared = { breath: { value: 0.5 }, time: { value: 0 }, veins: { value: veinTexture() }, ridges: barkTexture(), centre: pos };
   const bark = forestBark(shared, 0.75, 'tree');
-  const geos = [];
+  // the wood, tree by tree: { a, o: where it stands (along and across the channel), geos }
+  const woods = [];
+  let geos = null;
+  const tree = (a, o, own = false) => woods.push({ a, o, own, geos: (geos = []) });
   // The channel runs from the tree out to the plain: `out` along it, `across` to its right as you leave.
   // It runs almost due south. (It used to aim at the player's starting point, which laid its west bank
   // across the lotus avenue's outer towers and its mouth across the sleepers' outer circles.)
@@ -712,6 +751,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
   };
   /* ── the great trees of the banks ── */
   for (const T of heroes) {
+    tree(T.a, T.o);
     const base = at(T.a, T.o, groundLocal(T.a, T.o));
     const leanDir = across.clone().multiplyScalar(-T.side).addScaledVector(out, (r() - 0.5) * 0.5).normalize();
     const N = Math.round(T.H / 0.45);
@@ -794,6 +834,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
 
   /* ── the trees behind them: simpler, fainter in the mist ── */
   for (const T of backs) {
+    tree(T.a, T.o);
     const base = at(T.a, T.o, Math.max(groundLocal(T.a, T.o), -0.2));
     const leanDir = new THREE.Vector3(r() - 0.5, 0, r() - 0.5).normalize();
     const N = Math.round(T.H / 0.7);
@@ -843,7 +884,9 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
   /* ── the root tree itself: flared buttresses, twisting ridges, a hollow broken crown ── */
   const H = 46;
   {
+    tree(0, 0, true);
     const trunkGeo = new THREE.CylinderGeometry(1, 1, 1, 96, 72, true);
+    trunkGeo.userData.grid = { rows: 73, cols: 97, flip: true };
     const pp = trunkGeo.attributes.position;
     for (let i = 0; i < pp.count; i++) {
       const a = Math.atan2(pp.getX(i), pp.getZ(i));
@@ -899,17 +942,49 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
       );
     }
   }
-  const forest = new THREE.Mesh(mergeGeos(geos), bark);
-  forest.userData.noShadow = true; // the mist hides the moon in here
-  g.add(forest);
+  /*
+   * The wood is drawn in stands: the trees of one stretch of one bank together (and the root tree by
+   * itself). A stand that is out of sight is not drawn; the near ones are drawn first, so they hide
+   * the far ones before those are shaded; and a stand far off is drawn from a quarter of its
+   * triangles. As one block the whole forest (267,000 triangles) was drawn twice over in every
+   * frame, and twice again in the water, from anywhere on the plain.
+   */
+  const STAND = 24; // metres of bank to a stand
+  const stands = [];
   {
-    // The bark's shader is costly and the wood hides itself many times over (limb behind limb behind
-    // trunk). A plain copy that writes only depth is drawn first; after it the bark is shaded once
-    // for each pixel, on the surface that shows. (Measured: the forest drew a third faster.)
-    const pre = new THREE.Mesh(forest.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
-    pre.renderOrder = -1;
-    pre.userData.noShadow = true;
-    g.add(pre);
+    const groups = new Map();
+    for (const W of woods) {
+      const key = W.own ? 'root' : `${Math.floor(W.a / STAND)}${W.o < 0 ? 'w' : 'e'}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(...W.geos);
+    }
+    // A plain copy of a near stand that writes only depth is drawn before any bark: after it the
+    // costly bark is shaded once for each pixel, on the surface that shows (limb behind limb behind
+    // trunk otherwise). Where the graphics chip does that sorting by itself (phones, tablets, Apple's
+    // computers: world.js tells) it is left out: there it would only be the same triangles twice.
+    const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+    for (const [key, list] of groups) {
+      const fine = mergeGeos(list);
+      const coarse = new THREE.BufferGeometry();
+      for (const n of ['position', 'normal', 'uv']) coarse.setAttribute(n, fine.attributes[n]);
+      coarse.setIndex(coarseIndex(list));
+      fine.computeBoundingSphere();
+      coarse.boundingSphere = fine.boundingSphere.clone();
+      const mesh = new THREE.Mesh(fine, bark);
+      mesh.name = 'wood ' + key;
+      mesh.userData.noShadow = true; // the mist hides the moon in here
+      g.add(mesh);
+      let pre = null;
+      if (depthFirst) {
+        pre = new THREE.Mesh(fine, depthOnly);
+        pre.name = 'wood depth ' + key;
+        pre.renderOrder = -1;
+        pre.userData.noShadow = true;
+        pre.visible = false;
+        g.add(pre);
+      }
+      stands.push({ mesh, pre, fine, coarse, centre: fine.boundingSphere.center.clone().add(pos), radius: fine.boundingSphere.radius, far: false });
+    }
   }
 
   /* ── the fine ends of the branches: sprays of twigs on flat cards, high in the canopy ── */
@@ -929,7 +1004,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
         d.updateMatrix();
         mesh.setMatrixAt(i, d.matrix);
       });
-      mesh.frustumCulled = false;
+      mesh.name = 'twigs';
       mesh.userData.noShadow = true;
       g.add(mesh);
     }
@@ -1014,6 +1089,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
       lamps.push({ p: at(a, o, R.top), seed: r() });
     }
     const land = new THREE.Mesh(mergeGeos(parts), ground);
+    land.name = 'banks';
     land.userData.noShadow = true;
     g.add(land);
   }
@@ -1083,7 +1159,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
         moss.setMatrixAt(k++, d.matrix);
       }
     }
-    moss.frustumCulled = false;
+    moss.name = 'moss';
     moss.userData.noShadow = true;
     g.add(moss);
     updaters.push((t) => (sway.value = t * 0.6));
@@ -1176,7 +1252,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
     leaves.count = k;
     quad.setAttribute('seed', new THREE.InstancedBufferAttribute(seeds, 1));
     quad.setAttribute('bake', new THREE.InstancedBufferAttribute(bake, 1));
-    leaves.frustumCulled = false;
+    leaves.name = 'leaves';
     g.add(leaves);
   }
 
@@ -1307,6 +1383,9 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
     gateHalfWidth: 8.5,
     /** Testing: keep the root gates sunk (for pictures of the channel). */
     hold: false,
+    /** Testing: the stands of trees ({ mesh, fine, coarse, far, ... }); `lod` = 'fine' | 'coarse' overrides the distance rule. */
+    stands,
+    lod: null,
     /** The height of the forest's own ground at a point of the world (its banks); below zero where it is water. */
     groundAt(x, z) {
       _l.set(x - pos.x, 0, z - pos.z);
@@ -1336,8 +1415,23 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
   scene.add(g);
   // (the buttresses reach about 13 m from the heart of the trunk at the waterline)
   colliders.push({ x: pos.x, z: pos.z, r: 13.2 });
+  // (measured: from 94 m the coarse wood differs from the fine in one pixel in a thousand, along the limbs' edges)
+  const FAR_ON = 112, FAR_OFF = 100, DEPTH_WITHIN = 46;
   updaters.push((t, dt = 0.016, camera = null) => {
     shared.time.value = t;
+    // each stand by how far its near edge is: the coarse wood beyond about a hundred metres, the depth
+    // copy only for the stands round you (they are what hides the rest)
+    if (camera) {
+      for (const S of stands) {
+        const d = Math.hypot(camera.position.x - S.centre.x, camera.position.z - S.centre.z) - S.radius;
+        const far = api.lod ? api.lod === 'coarse' : S.far ? d >= FAR_OFF : d > FAR_ON;
+        if (far !== S.far) {
+          S.far = far;
+          S.mesh.geometry = far ? S.coarse : S.fine;
+        }
+        if (S.pre) S.pre.visible = d < DEPTH_WITHIN;
+      }
+    }
     // (in the ending the forest's light is hushed: world.js)
     for (const m of [bark, gateBark]) m.userData.veinPower.value = m.userData.veinBase * hush.value;
     leafU.time.value = t;
@@ -1346,6 +1440,7 @@ export const buildTree = ({ scene, pos, glowTex, stoneMaterial, normalMap, updat
       const target = gatesActive && !solved && !api.hold ? smooth01((Math.sin(0.9 * (t - G.k * 1.6)) + 0.3) / 0.6) : 0;
       G.up += (target - G.up) * (1 - Math.exp(-dt * 3));
       G.g.position.y = -SUNK * (1 - G.up);
+      G.g.visible = G.up > 0.004; // sunk, a gate lies four metres under the water
       G.glowMat.opacity = G.up * (0.5 + 0.5 * Math.sin(t * 3 + G.k));
     }
     surge = Math.max(0, surge - dt * 0.25);

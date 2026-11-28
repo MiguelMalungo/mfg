@@ -58,19 +58,31 @@ export const tileNormalMap = (size = 256, waves = 18, strength = 2.2, seed = 7) 
     const k = Math.hypot(kx, ky) || 1;
     comps.push({ kx, ky, amp: 1 / k, ph: r() * Math.PI * 2 });
   }
-  const height = (u, v) => {
-    let h = 0;
-    for (const c of comps) h += c.amp * Math.sin(2 * Math.PI * (c.kx * u + c.ky * v) + c.ph);
-    return h;
-  };
+  // The height at each pixel, once. Every wave runs a whole number of times across the tile, so its
+  // value at a pixel depends only on (kx·x + ky·y) modulo the size: one table of sines for each wave,
+  // instead of a sine for every wave at four points round every pixel (thirty-six million of them
+  // for the two maps the game makes at load; this is the same picture in a twentieth of the time).
+  const H = new Float64Array(size * size);
+  const table = new Float64Array(size);
+  for (const c of comps) {
+    for (let n = 0; n < size; n++) table[n] = c.amp * Math.sin((2 * Math.PI * n) / size + c.ph);
+    const kx = ((c.kx % size) + size) % size, ky = ((c.ky % size) + size) % size;
+    for (let y = 0; y < size; y++) {
+      let n = (ky * y) % size;
+      const row = y * size;
+      for (let x = 0; x < size; x++) {
+        H[row + x] += table[n];
+        n += kx;
+        if (n >= size) n -= size;
+      }
+    }
+  }
   const data = new Uint8Array(size * size * 4);
-  const e = 1 / size;
   for (let y = 0; y < size; y++) {
+    const up = ((y + 1) % size) * size, down = ((y + size - 1) % size) * size, row = y * size;
     for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const v = y / size;
-      const dx = (height(u + e, v) - height(u - e, v)) * strength;
-      const dy = (height(u, v + e) - height(u, v - e)) * strength;
+      const dx = (H[row + ((x + 1) % size)] - H[row + ((x + size - 1) % size)]) * strength;
+      const dy = (H[up + x] - H[down + x]) * strength;
       const len = Math.hypot(dx, dy, 1);
       const i = (y * size + x) * 4;
       data[i] = (-dx / len * 0.5 + 0.5) * 255;
