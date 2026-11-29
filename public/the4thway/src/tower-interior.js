@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rng, textTexture } from './textures.js';
+import { rng, textTexture, painted } from './textures.js';
 import { mergeMeshes } from './monuments.js';
 
 /*
@@ -34,7 +34,7 @@ const canvas = (w, h, draw) => {
   return c;
 };
 const tex = (c, rx, ry, srgb) => {
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
   t.anisotropy = 8;
@@ -549,7 +549,7 @@ export const buildInterior = ({ scene, glowTex }) => {
 
   /* masks: the many "I"s, drifting round the fire */
   const NM = 72;
-  const maskTex = new THREE.CanvasTexture(maskCanvas());
+  const maskTex = painted(maskCanvas());
   maskTex.colorSpace = THREE.SRGBColorSpace;
   maskTex.anisotropy = 8;
   const maskGeo = maskGeometry(); // a sculpted face (facing +z)

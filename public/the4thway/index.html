@@ -46,9 +46,20 @@
       #start > svg { flex-shrink: 0; }
       /* and a start screen too tall for the window scrolls from its top, instead of losing both ends
          (touch screens already do) */
-      body:not(.touch) #start { overflow-y: auto; justify-content: flex-start; padding-top: 12px; padding-bottom: 12px; }
+      body:not(.touch) #start { overflow-y: auto; justify-content: flex-start; padding-top: 12px; }
       body:not(.touch) #start > :first-child { margin-top: auto; }
-      body:not(.touch) #start > :last-child { margin-bottom: auto; }
+      body:not(.touch) #start > :last-child { margin-bottom: auto; padding-bottom: 12px; }
+      /* (the space below belongs to the last row, not to the screen's padding, so that the line below
+         can hold to the very foot) */
+      body.touch #start { padding-bottom: 0; }
+      body.touch #start > :last-child { margin-bottom: 40px; }
+      /* "Loading" and "Tap to wake" are always on the first screen: where the column is longer than the
+         screen (any phone), the line holds to the screen's foot and the rest scrolls past under it; where
+         everything fits, it sits in its place as before */
+      #start .prompt { position: sticky; bottom: 0; z-index: 1; align-self: stretch; text-align: center; margin: -10px 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)) 0.45em; background: #000; animation: none; opacity: 1; }
+      #start .prompt > span { animation: breathe 3.2s ease-in-out infinite; }
+      #start .prompt::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; background: linear-gradient(rgba(0, 0, 0, 0), #000); pointer-events: none; }
+      body.touch #start .prompt::before { height: 22px; }
       /* while the game loads: the mark turns (see the script under it), the prompt says so, nothing can be started */
       #mark { will-change: transform; }
       .prompt .wait { display: none; }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { painted } from './textures.js';
 
 /* The bronze lantern the player carries. Its flame is the player's attention. */
 
@@ -25,7 +26,7 @@ const patinaTexture = () => {
   blob((a) => `rgba(20,13,7,${a})`, 120, 6, 40); // soot and age
   blob((a) => `rgba(74,128,108,${a})`, 150, 3, 22); // verdigris
   blob((a) => `rgba(196,152,88,${a * 0.7})`, 90, 2, 12); // worn, bright metal
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -61,7 +62,7 @@ const piercedTexture = () => {
     g.arc(x, y, 4.5, 0, Math.PI * 2);
     g.fill();
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.wrapS = THREE.RepeatWrapping;
   t.repeat.set(6, 1);
   return t;
@@ -142,7 +143,7 @@ const filigreeTexture = () => {
   // the frame's edges
   g.fillRect(0, 0, 7, H);
   g.fillRect(W - 7, 0, 7, H);
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.anisotropy = 8;
   return t;
 };

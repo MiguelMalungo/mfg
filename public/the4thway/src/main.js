@@ -49,6 +49,27 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 
+/*
+ * A phone may take the graphics away from a game left in the background, and give them back when you
+ * return. three.js sends the shapes and pictures up again by itself; what was drawn once into a buffer
+ * (the far crowd's pictures, the sky's reflection in the lantern) has to be drawn again. (three.js's
+ * own listener was added first, so by now it has set itself up anew.) If it happens while the game is
+ * still loading, it is done once everything is built.
+ */
+let built = false, redrawDue = false;
+const redraw = () => {
+  world.restore();
+  people?.restore();
+  shadowTick = 0;
+  // every shader went with the old graphics: all are built again now, as at load, instead of one by
+  // one as things come into view (each of those is a stutter)
+  for (const p of PLACES) prepare(p);
+};
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  if (built) redraw();
+  else redrawDue = true;
+});
+
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 4000);
 camera.layers.enable(1); // the threads: drawn for the eye, not in the water's mirror
@@ -1405,4 +1426,6 @@ if (!DEBUG || new URLSearchParams(location.search).has('warm')) {
     PLACES.slice(1).forEach((p, i) => afterFrames(2 + i * 2, () => prepare(p)));
   });
 } else window.__loaded?.();
+built = true;
+if (redrawDue) redraw();
 requestAnimationFrame(frame);

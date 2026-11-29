@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm, noise2, rng } from './textures.js';
+import { fbm, noise2, rng, painted } from './textures.js';
 import { mergeGeos } from './monuments.js';
 import { applyStone } from './stone.js';
 
@@ -295,7 +295,7 @@ const mossTexture = () => {
       g.stroke();
     }
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.anisotropy = 4;
   return t;
 };
@@ -334,7 +334,7 @@ const sprayTexture = (seed) => {
     for (const k of kids) twig(k[0], k[1], k[2], k[3], k[4], depth - 1);
   };
   for (let k = 0; k < 3; k++) twig(S / 2 + (r() - 0.5) * 30, S - 4, Math.PI / 2 + (k - 1) * 0.55 + (r() - 0.5) * 0.3, 300 + r() * 120, 11, 3);
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.anisotropy = 4;
   return t;
 };

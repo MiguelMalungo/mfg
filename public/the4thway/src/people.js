@@ -493,9 +493,10 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null, 
    * sleepwalk + 12 steps of the upright, awake walk + 1 standing, looking up), drawn once here into
    * one atlas. sleepers.js draws all of them in a single call and picks the picture per sleeper.
    */
-  const bakeImpostors = () => {
+  // (`into`: draw them again into the same buffer, after the graphics were taken away and given back)
+  const bakeImpostors = (into = null) => {
     const { ANG, PH, VAR, CW, CH, W, H, ROWS } = IMP;
-    const rt = new THREE.WebGLRenderTarget(ANG * VAR * CW, ROWS * CH, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const rt = into || new THREE.WebGLRenderTarget(ANG * VAR * CW, ROWS * CH, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const bscene = new THREE.Scene();
     bscene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0aa, 2.4));
     const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0.1, 20);
@@ -556,11 +557,14 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null, 
     renderer.setScissor(save.scissor);
     renderer.setScissorTest(save.scissorTest);
     renderer.setClearColor(save.clear, save.alpha);
-    return { texture: rt.texture, ...IMP };
+    return { texture: rt.texture, target: rt, ...IMP };
   };
+  let farPictures = null;
   if (renderer && crowd?.useImpostors) {
     try {
-      crowd.useImpostors(bakeImpostors());
+      const baked = bakeImpostors();
+      crowd.useImpostors(baked);
+      farPictures = baked.target;
     } catch (e) {
       console.warn('far crowd pictures unavailable, keeping the simple figures', e);
     }
@@ -812,6 +816,10 @@ export const loadPeople = async (scene, glowTex, renderer = null, crowd = null, 
 
   return {
     _debug: { companionFig, active, variants },
+    /** The graphics were lost and given back: what was drawn once is drawn again (the far crowd's pictures). */
+    restore() {
+      if (farPictures) bakeImpostors(farPictures);
+    },
     /** The scans' maps ({ nathan, sophia, nathan_old, sophia_old }, each { dif, norm, rough }): the player's arm shares Nathan's. */
     maps,
     makeActor,

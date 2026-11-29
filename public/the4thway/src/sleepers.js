@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rng } from './textures.js';
+import { rng, painted } from './textures.js';
 import { heightAt, MOON_POS, START } from './world.js';
 
 /*
@@ -238,7 +238,7 @@ export const createSleepers = (scene, glowTex) => {
     grad.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = grad;
     g.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(c);
+    return painted(c);
   })();
   const ringGeo = new THREE.PlaneGeometry(1, 1);
   ringGeo.rotateX(-Math.PI / 2);

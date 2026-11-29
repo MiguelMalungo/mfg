@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm, noise2, rng } from './textures.js';
+import { fbm, noise2, rng, painted } from './textures.js';
 import { applyStone } from './stone.js';
 
 /*
@@ -143,7 +143,7 @@ const carvedCanvas = (seed) => {
 };
 
 const canvasTex = (canvas, repX, repY, srgb) => {
-  const t = new THREE.CanvasTexture(canvas);
+  const t = painted(canvas);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repX, repY);
   t.anisotropy = 8;
@@ -167,7 +167,7 @@ const glyphTexture = (seed) => {
   g.lineWidth = 7;
   drawGlyph(g, r, 64, 70, 78);
   drawGlyph(g, r, 64, 138, 46);
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };

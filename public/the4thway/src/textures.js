@@ -100,6 +100,22 @@ export const tileNormalMap = (size = 256, waves = 18, strength = 2.2, seed = 7) 
   return tex;
 };
 
+/**
+ * A texture from a finished drawing that keeps its own copy of the pixels, in ordinary memory.
+ * A canvas lives with the graphics: when a phone takes the graphics away from a game left in the
+ * background and gives them back, a canvas can come back empty (the standing stones turned black,
+ * the lantern lost its pierced metal). These pixels stay, and three.js sends them up again by itself.
+ * Use it in place of THREE.CanvasTexture, once the drawing is complete.
+ */
+const taken = new WeakMap(); // (a drawing used as colour and as relief is copied once, not twice)
+export const painted = (canvas) => {
+  let pixels = taken.get(canvas);
+  if (!pixels) taken.set(canvas, (pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)));
+  const t = new THREE.Texture(pixels);
+  t.needsUpdate = true;
+  return t;
+};
+
 /** Soft round glow for sprites. */
 export const glowTexture = () => {
   const c = document.createElement('canvas');
@@ -112,7 +128,7 @@ export const glowTexture = () => {
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
+  return painted(c);
 };
 
 /* 3D value noise, so the moon's map has no seam and no pinching at the poles. */
@@ -248,7 +264,7 @@ export const moonTexture = () => {
     crater(r() * W, r() * H, rad, 0.5 + r() * 0.5);
   }
   for (const [x, y, rad] of rayed) crater(x, y, rad, 1);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = painted(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
@@ -284,7 +300,7 @@ export const textTexture = (lines, { width = 1024, height = 512, size = 64, imag
   lines.forEach((line, i) => {
     g.fillText(line, width / 2, y0 + i * lh);
   });
-  const tex = new THREE.CanvasTexture(c);
+  const tex = painted(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;

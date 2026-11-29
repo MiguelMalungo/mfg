@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createWater } from './water.js';
 import { applyStone } from './stone.js';
-import { fbm, noise2, smoothstep, rng, tileNormalMap, moonTexture, glowTexture, textTexture, rockTexture, attentionDiagram, stoneSymbol } from './textures.js';
+import { fbm, noise2, smoothstep, rng, tileNormalMap, moonTexture, glowTexture, textTexture, rockTexture, attentionDiagram, stoneSymbol, painted } from './textures.js';
 import { buildSpire, buildLotus, buildLotusAvenue, mergeMeshes } from './monuments.js';
 import { buildTree } from './forest.js';
 import { buildInterior, buildCutscene } from './tower-interior.js';
@@ -271,11 +271,23 @@ export const buildWorld = (scene, renderer) => {
   halo.scale.set(1500, 1500, 1);
   outdoor.add(halo);
 
-  // The sky also lights the metal of the lantern through an environment map.
+  // The sky also lights the metal of the lantern through an environment map. The map is made from
+  // copies of the sky and the moon that keep their own settings, so that it can be made again just as
+  // it was if the graphics are lost and given back (see `restore`).
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.add(sky.clone(), moon.clone());
-  scene.environment = pmrem.fromScene(envScene, 0, 1, 4000).texture;
+  const envCopies = [sky, moon].map((m) => {
+    const copy = m.clone();
+    copy.material = m.material.clone();
+    envScene.add(copy);
+    return { copy, of: m };
+  });
+  const bakeEnv = () => {
+    const old = scene.environment;
+    scene.environment = pmrem.fromScene(envScene, 0, 1, 4000).texture;
+    old?.dispose();
+  };
+  bakeEnv();
   scene.environmentIntensity = 0.7;
 
   /* ── light ── */
@@ -434,12 +446,12 @@ export const buildWorld = (scene, renderer) => {
   const steles = [];
   // one weathered-granite surface for all the standing stones (colour and bump)
   const rockCanvas = rockTexture();
-  const rockMap = new THREE.CanvasTexture(rockCanvas);
+  const rockMap = painted(rockCanvas);
   rockMap.colorSpace = THREE.SRGBColorSpace;
   rockMap.wrapS = rockMap.wrapT = THREE.RepeatWrapping;
   rockMap.repeat.set(1.2, 2.4);
   rockMap.anisotropy = 8;
-  const rockBump = new THREE.CanvasTexture(rockCanvas);
+  const rockBump = painted(rockCanvas);
   rockBump.wrapS = rockBump.wrapT = THREE.RepeatWrapping;
   rockBump.repeat.copy(rockMap.repeat);
   const symbols = {};
@@ -590,9 +602,19 @@ export const buildWorld = (scene, renderer) => {
     },
     /** Re-render the environment map from the sky as it is now (a brief hitch: call it rarely). */
     refreshEnv() {
-      const old = scene.environment;
-      scene.environment = pmrem.fromScene(envScene, 0, 1, 4000).texture;
-      old?.dispose();
+      for (const { copy, of } of envCopies) {
+        for (const [name, u] of Object.entries(of.material.uniforms)) {
+          const to = copy.material.uniforms[name];
+          if (u.value?.isVector3 || u.value?.isColor) to.value.copy(u.value);
+          else to.value = u.value;
+        }
+      }
+      bakeEnv();
+    },
+    /** The graphics were lost and given back: make again what was made once (the environment map). */
+    restore() {
+      scene.environment = null; // (what it held is gone with the old graphics)
+      bakeEnv();
     },
     update(t, dt, camera) {
       skyMat.uniforms.time.value = t;
