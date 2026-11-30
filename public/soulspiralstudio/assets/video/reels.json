@@ -1,0 +1,69 @@
+{
+ "wp": {
+  "marks": [
+   {
+    "t": 0.0,
+    "name": "The chamber"
+   },
+   {
+    "t": 8.5,
+    "name": "The sounding plain"
+   },
+   {
+    "t": 17.0,
+    "name": "The still pond"
+   },
+   {
+    "t": 25.5,
+    "name": "The descent"
+   },
+   {
+    "t": 34.0,
+    "name": "The ending"
+   }
+  ],
+  "duration": 42.5
+ },
+ "fw": {
+  "marks": [
+   {
+    "t": 0.0,
+    "name": "The plain"
+   },
+   {
+    "t": 8.5,
+    "name": "The forest"
+   },
+   {
+    "t": 17.0,
+    "name": "The tower"
+   },
+   {
+    "t": 25.5,
+    "name": "The ending"
+   }
+  ],
+  "duration": 33.4
+ },
+ "stg": {
+  "marks": [
+   {
+    "t": 0.0,
+    "name": "The corridor"
+   },
+   {
+    "t": 8.2,
+    "name": "The masks"
+   },
+   {
+    "t": 16.7,
+    "name": "The shadow"
+   },
+   {
+    "t": 21.2,
+    "name": "The vessel"
+   }
+  ],
+  "duration": 29.6
+ }
+}

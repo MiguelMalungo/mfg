@@ -1,0 +1,48 @@
+{
+  "file": "lantern.glb",
+  "triangles": 69042,
+  "draco": true,
+  "units": "metres, glTF space (Y up)",
+  "bbox_min": [
+    -0.0963,
+    0.0,
+    -0.084
+  ],
+  "bbox_max": [
+    0.0963,
+    0.42,
+    0.084
+  ],
+  "size": [
+    0.1926,
+    0.42,
+    0.168
+  ],
+  "FlamePoint": [
+    0.00049,
+    0.1291,
+    -0.0003
+  ],
+  "RingTop": [
+    0.0,
+    0.413,
+    -0.0
+  ],
+  "root": "Lantern",
+  "meshes": [
+    "Lantern_Bronze",
+    "Lantern_Glass",
+    "Lantern_Brass",
+    "Lantern_Wick"
+  ],
+  "materials": [
+    "LanternBronze",
+    "LanternGlass",
+    "LanternBrass",
+    "LanternWick"
+  ],
+  "textures": [
+    "lantern_basecolor.jpg",
+    "lantern_orm.jpg (R occlusion, G roughness, B metallic)"
+  ]
+}

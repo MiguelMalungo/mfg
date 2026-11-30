@@ -67,6 +67,14 @@ const nextConfig: NextConfig = {
       // The Wild Pendulum, the third browser game, published the same way by its
       // own publish.sh (public/thewildpendulum, base href pinned in the page).
       { source: "/thewildpendulum", destination: "/thewildpendulum/index.html" },
+      // Soul Spiral Studio, the studio's own page, published the same way by
+      // its publish.sh (public/soulspiralstudio, base href pinned in the page).
+      { source: "/soulspiralstudio", destination: "/soulspiralstudio/index.html" },
+      // Its second page, "Other projects" (the museum and the art game).
+      {
+        source: "/soulspiralstudio/other-projects",
+        destination: "/soulspiralstudio/other-projects.html",
+      },
     ];
   },
   async headers() {
