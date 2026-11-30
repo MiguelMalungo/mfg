@@ -21,8 +21,8 @@ const BEAM_FRAG = /* glsl */ `
   float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
   void main() {
     float x = (vUv.x - 0.5) * 2.0;
-    // drawing finer than usual (main.js's ?sharp): the core is thinner than a pixel, so catch it where
-    // the usual picture's pixels would, or it and its glow would come out brighter or fainter
+    // a phone drawing finer than one pixel to a point (main.js): the core is thinner than a pixel, so
+    // catch it where those pixels would, or it and its glow would come out brighter or fainter
     if (drawScale > 1.0) {
       vec2 d = (floor(gl_FragCoord.xy / drawScale) + 0.5) * drawScale - gl_FragCoord.xy;
       x += dFdx(x) * d.x + dFdy(x) * d.y;

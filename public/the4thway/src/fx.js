@@ -162,8 +162,8 @@ class DofPass extends ShaderPass {
   }
 }
 
-/* For the glow under a finer drawing: one linear sample of the usual picture (a pixel to each point
-   of the screen), each of its pixels averaged from the finer one. */
+/* For the glow when a phone draws finer than one pixel to a point: one linear sample of that coarser
+   picture, each of its pixels averaged from the finer one. */
 const COARSE = /* glsl */ `
   uniform sampler2D tDiffuse; uniform vec2 point;
   vec4 usual( vec2 c ) {
@@ -190,13 +190,13 @@ export const makePost = (renderer, scene, camera, glowRatio = Infinity) => {
   composer.addPass(shaft);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.36, 0.5, 0.92);
   // the glow is soft by nature: three quarters of the size costs about half as much. Its reach is
-  // counted in its own pixels, so past glowRatio it is held back (main.js's ?sharp), or it would shrink.
+  // counted in its own pixels, so past glowRatio it is held back (phones, main.js), or it would shrink.
   const bloomSetSize = bloom.setSize.bind(bloom);
   bloom.setSize = (w, h) => {
     const k = 0.75 * Math.min(1, glowRatio / renderer.getPixelRatio());
     bloomSetSize(Math.round(w * k), Math.round(h * k));
   };
-  // ...and, finer than usual, it first makes the usual picture's samples out of the finer one, so
+  // ...and, finer than that, it first makes the coarser picture's samples out of the finer one, so
   // that the same things count as bright (thin words and rings would otherwise glow much more).
   const point = { value: new THREE.Vector2() }; // one point of the screen, in uv; 0 when not finer
   if (glowRatio !== Infinity) {

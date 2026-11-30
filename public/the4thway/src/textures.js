@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 /**
- * Drawn pixels for each pixel of the usual picture: 1, except under main.js's sharper test link. What
- * is sized by drawn pixels (point sprites, hair-thin threads, the pillar's thin core) uses it to look
- * as it does in the usual picture. The water's mirror, which has its own size, sets it back to 1.
+ * On phones, drawn pixels for each pixel of a one-to-a-point picture, where the look was made (main.js
+ * draws finer than that); 1 on computers. What is sized by drawn pixels (point sprites, hair-thin
+ * threads, the pillar's thin core) uses it to look as it did there. The water's mirror, which has a
+ * size of its own, sets it to 1 while it draws.
  */
 export const drawScale = { value: 1 };
 

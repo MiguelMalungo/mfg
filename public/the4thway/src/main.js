@@ -42,14 +42,15 @@ mark('code loaded');
 /* ── renderer ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 /*
- * A test link for phones: ?sharp draws 1.5 pixels to each point of the screen instead of 1 (?sharp=2
- * draws 2), to compare on a real phone. A small readout in the corner says what is being held, since
- * adapt() below still steps down when frames are slow. Without the link nothing changes.
+ * Phones draw 1.5 pixels to each point of the screen. (They drew 1 until 2026-11-30, and the look was
+ * made there: drawScale and the glow's glowRatio keep it.) adapt() below steps down when frames are
+ * slow. To compare on a phone: ?sharp=1 draws as before, ?sharp=2 finer still, and any ?sharp shows a
+ * small readout of what is being held.
  */
 const ASKED = new URLSearchParams(location.search).get('sharp');
-const SHARP = TOUCH && ASKED !== null ? Math.min(devicePixelRatio, 2, Math.max(1, +ASKED || 1.5)) : 0;
-renderer.setPixelRatio(SHARP || Math.min(devicePixelRatio, TOUCH ? 1 : 1.5));
-// (drawn pixels per usual one: a phone's usual picture has one to each point of the screen)
+const SHARP = TOUCH ? Math.min(devicePixelRatio, 2, Math.max(1, +ASKED || 1.5)) : 0; // 0: a computer
+renderer.setPixelRatio(SHARP || Math.min(devicePixelRatio, 1.5));
+// (on a phone, drawn pixels for each pixel of a one-to-a-point picture)
 const rescale = () => (drawScale.value = SHARP ? Math.floor(innerWidth * renderer.getPixelRatio()) / innerWidth : 1);
 rescale();
 renderer.setSize(innerWidth, innerHeight);
@@ -1270,10 +1271,10 @@ const adapt = (now) => {
     DR.ema = 16;
   }
 };
-// the test link's readout (see ?sharp above)
-const readout = SHARP ? document.createElement('div') : null;
+// the readout for comparing (see ?sharp above)
+const readout = SHARP && ASKED !== null ? document.createElement('div') : null;
 let drawn = 0, toldAt = 0;
-const tell = (fps) => (readout.textContent = `sharper test · ×${renderer.getPixelRatio().toFixed(2)}${fps ? ` · ${fps} fps` : ''}`);
+const tell = (fps) => (readout.textContent = `×${renderer.getPixelRatio().toFixed(2)}${fps ? ` · ${fps} fps` : ''}`);
 if (readout) {
   readout.id = 'sharp';
   readout.style.cssText = 'position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(6px + env(safe-area-inset-top));z-index:30;pointer-events:none;font:11px/1.4 ui-monospace,Menlo,monospace;color:rgba(242,230,204,0.75);text-shadow:0 0 3px #000';
