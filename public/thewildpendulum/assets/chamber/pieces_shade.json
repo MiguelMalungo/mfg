@@ -1,0 +1,69 @@
+{
+ "note": "The shade each piece lays on its ledge (blender/build_home.py): a cell of pieces_shade.png each, [u0, v0, du, dv]; a cell covers the ledge top.",
+ "ledge": [
+  0.9,
+  0.34
+ ],
+ "cells": {
+  "book": [
+   0.0,
+   0.0,
+   0.5,
+   0.2
+  ],
+  "cup": [
+   0.5,
+   0.0,
+   0.5,
+   0.2
+  ],
+  "egg": [
+   0.0,
+   0.2,
+   0.5,
+   0.2
+  ],
+  "jar": [
+   0.5,
+   0.2,
+   0.5,
+   0.2
+  ],
+  "ladder": [
+   0.0,
+   0.4,
+   0.5,
+   0.2
+  ],
+  "lens": [
+   0.5,
+   0.4,
+   0.5,
+   0.2
+  ],
+  "plain": [
+   0.0,
+   0.6,
+   0.5,
+   0.2
+  ],
+  "pond": [
+   0.5,
+   0.6,
+   0.5,
+   0.2
+  ],
+  "receiver": [
+   0.0,
+   0.8,
+   0.5,
+   0.2
+  ],
+  "watch": [
+   0.5,
+   0.8,
+   0.5,
+   0.2
+  ]
+ }
+}

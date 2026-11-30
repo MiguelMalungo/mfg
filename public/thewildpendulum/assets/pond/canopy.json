@@ -1,0 +1,10 @@
+{
+ "ref": 6.0,
+ "encode": "v = sqrt(I / ref)",
+ "eye": [
+  -1.0,
+  1.7,
+  -9.0
+ ],
+ "note": "all-round picture, its middle looking along the game's +x; see blender/build_pond_canopy.py"
+}

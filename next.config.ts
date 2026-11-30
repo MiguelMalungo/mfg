@@ -64,6 +64,9 @@ const nextConfig: NextConfig = {
       // Shadow to Gold, the second browser game, published the same way by its
       // own publish.sh (public/shadow2gold, base href pinned in the page).
       { source: "/shadow2gold", destination: "/shadow2gold/index.html" },
+      // The Wild Pendulum, the third browser game, published the same way by its
+      // own publish.sh (public/thewildpendulum, base href pinned in the page).
+      { source: "/thewildpendulum", destination: "/thewildpendulum/index.html" },
     ];
   },
   async headers() {

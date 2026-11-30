@@ -1,0 +1,415 @@
+{
+ "loop": 64.0,
+ "pre": 0.25,
+ "level": 1,
+ "songs": {
+  "chamber": {
+   "title": "Chrysalis Room",
+   "suno": "b56e1cc9-27c6-405a-aacf-885d8c3bae4b",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "B minor / E minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 122,
+    "start": 102.4488,
+    "seconds": 62.951
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "chamber/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -22.5,
+     "kb": 512
+    },
+    "pad": {
+     "file": "chamber/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -25.4,
+     "kb": 892
+    },
+    "bells": {
+     "file": "chamber/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -29.0,
+     "kb": 1022
+    },
+    "beat": {
+     "file": "chamber/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -19.9,
+     "kb": 1021
+    },
+    "air": {
+     "file": "chamber/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -36.5,
+     "kb": 766
+    }
+   }
+  },
+  "plain": {
+   "title": "Sounding Plain",
+   "suno": "4b1b4cea-60f5-4124-9cb0-3dc7c5e63e37",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "E minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 120,
+    "start": 74.0417,
+    "seconds": 64.0
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "plain/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -24.6,
+     "kb": 512
+    },
+    "pad": {
+     "file": "plain/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -24.3,
+     "kb": 892
+    },
+    "bells": {
+     "file": "plain/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -29.2,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "plain/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -25.4,
+     "kb": 1021
+    },
+    "air": {
+     "file": "plain/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -36.1,
+     "kb": 766
+    }
+   }
+  },
+  "watch": {
+   "title": "The Watch That Stops",
+   "suno": "5b62a662-c81c-4696-b98a-4bff3d1ae10e",
+   "bpm": 90.0,
+   "beats": 96,
+   "key": "B minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 92,
+    "start": 56.1141,
+    "seconds": 62.609
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "watch/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -24.5,
+     "kb": 512
+    },
+    "pad": {
+     "file": "watch/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -25.7,
+     "kb": 892
+    },
+    "bells": {
+     "file": "watch/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -28.7,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "watch/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -20.4,
+     "kb": 1022
+    },
+    "air": {
+     "file": "watch/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -35.3,
+     "kb": 766
+    }
+   }
+  },
+  "egg": {
+   "title": "Cosmic Egg",
+   "suno": "ce17b731-ae0b-484b-bc9a-b2e8de44980e",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "C minor, moved down to B minor",
+   "moved_semitones": -1,
+   "from": {
+    "bpm": 125,
+    "start": 71.66,
+    "seconds": 61.44
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "egg/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -27.5,
+     "kb": 512
+    },
+    "pad": {
+     "file": "egg/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -23.8,
+     "kb": 892
+    },
+    "bells": {
+     "file": "egg/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -33.5,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "egg/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -20.0,
+     "kb": 1022
+    },
+    "air": {
+     "file": "egg/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -33.1,
+     "kb": 766
+    }
+   }
+  },
+  "descent": {
+   "title": "The Descent (first version)",
+   "suno": "4342c206-19d6-4cc2-97f9-2ffc6295133f",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "B minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 120,
+    "start": 66.4271,
+    "seconds": 64.0
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "descent/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -26.0,
+     "kb": 512
+    },
+    "pad": {
+     "file": "descent/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -25.7,
+     "kb": 892
+    },
+    "bells": {
+     "file": "descent/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -32.3,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "descent/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -23.0,
+     "kb": 1021
+    },
+    "air": {
+     "file": "descent/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -30.3,
+     "kb": 766
+    }
+   }
+  },
+  "descent2": {
+   "title": "The Descent (second version)",
+   "suno": "56995e25-b4e7-4b80-895c-f5155483f59d",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "B minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 118,
+    "start": 65.1801,
+    "seconds": 65.085
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "descent2/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -24.3,
+     "kb": 512
+    },
+    "pad": {
+     "file": "descent2/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -27.2,
+     "kb": 892
+    },
+    "bells": {
+     "file": "descent2/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -32.3,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "descent2/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -22.3,
+     "kb": 1021
+    },
+    "air": {
+     "file": "descent2/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -27.7,
+     "kb": 766
+    }
+   }
+  },
+  "ladder": {
+   "title": "The Ladder (second version)",
+   "suno": "af8a219f-d911-483a-aeb3-4f9a56bf0394",
+   "bpm": 60.0,
+   "beats": 64,
+   "key": "G major (the same notes as E minor)",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 61,
+    "start": 69.8566,
+    "seconds": 62.951
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "ladder/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -22.4,
+     "kb": 512
+    },
+    "pad": {
+     "file": "ladder/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -26.1,
+     "kb": 892
+    },
+    "bells": {
+     "file": "ladder/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -27.1,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "ladder/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -21.6,
+     "kb": 1021
+    },
+    "air": {
+     "file": "ladder/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -32.8,
+     "kb": 766
+    }
+   }
+  },
+  "receiver": {
+   "title": "The Receiver (second version)",
+   "suno": "9056ecaf-54c9-4c00-8515-85da6ff65948",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "B minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 120,
+    "start": 30.0521,
+    "seconds": 64.0
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "receiver/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -22.0,
+     "kb": 512
+    },
+    "pad": {
+     "file": "receiver/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -26.0,
+     "kb": 892
+    },
+    "bells": {
+     "file": "receiver/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -27.7,
+     "kb": 1022
+    },
+    "beat": {
+     "file": "receiver/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -25.1,
+     "kb": 1021
+    },
+    "air": {
+     "file": "receiver/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -31.8,
+     "kb": 766
+    }
+   }
+  }
+ }
+}

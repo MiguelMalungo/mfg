@@ -1,0 +1,24 @@
+{
+ "masks": [
+  {
+   "name": "pale",
+   "points": 11656,
+   "triangles": 22550
+  },
+  {
+   "name": "long",
+   "points": 11648,
+   "triangles": 22550
+  },
+  {
+   "name": "red",
+   "points": 11648,
+   "triangles": 22550
+  },
+  {
+   "name": "horned",
+   "points": 11648,
+   "triangles": 22550
+  }
+ ]
+}
