@@ -236,7 +236,7 @@ async function start() {
         // the slit: shut until the place is drawn, then as wide as you are still
         const born = state.intro < 1 ? smooth(0.04, 0.5, state.intro) : 1;
         g.stage.style.setProperty('--shut', (1 - born).toFixed(3));
-        g.stage.style.setProperty('--gape', (born * calm * innerWidth * 0.022).toFixed(1) + 'px');
+        g.stage.style.setProperty('--gape', (born * calm * Math.min(innerWidth * 0.012, 18)).toFixed(1) + 'px');      // (less than the doors' own margin)
         state.heroOpen = open;
       } else if (g.video) {
         const want = y + vh > top && y < top + h && !g.paused && !document.hidden;

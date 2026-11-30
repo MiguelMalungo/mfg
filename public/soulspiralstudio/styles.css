@@ -136,6 +136,9 @@ html.plain .gate--hero .gate__stage::before { content: none; }
 .js .hero__you { opacity: 0; transition: opacity 0.8s linear 1.6s; }
 .js.is-ready .hero__you { opacity: 1; }
 .hero__you i { display: block; width: clamp(28px, 4vw, 64px); height: 2px; background: currentColor; }
+/* the studio's door draws wider while you hold still: the paper's edge moves, the words stay where they are */
+.gate--hero .door--a > :is(.hero__title, .hero__who) { translate: var(--gape) 0; }
+.gate--hero .door--z > :is(.hero__who, .hero__sub) { translate: calc(var(--gape) * -1) 0; }
 
 /* the reel's bar: plain chips of paper laid on the picture */
 .reel__bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(22px, 4.5svh, 48px); display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; font-weight: 600; font-size: var(--t-s); opacity: calc((var(--open) - 0.72) * 4); pointer-events: none; }
