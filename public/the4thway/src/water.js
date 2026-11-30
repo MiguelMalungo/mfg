@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawScale } from './textures.js';
 
 /*
  * Still water, written for this game (it replaces three's stock Water):
@@ -245,7 +246,11 @@ export const createWater = (o) => {
     renderer.setRenderTarget(renderTarget);
     renderer.state.buffers.depth.setMask(true);
     if (renderer.autoClear === false) renderer.clear();
+    // (the mirror has a size of its own: nothing in it is sized by the screen's drawing)
+    const scale = drawScale.value;
+    drawScale.value = 1;
     renderer.render(scene, mirrorCamera);
+    drawScale.value = scale;
     mesh.visible = true;
     renderer.shadowMap.autoUpdate = currentShadowAutoUpdate;
     renderer.setRenderTarget(currentRenderTarget);

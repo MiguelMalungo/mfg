@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 
+/**
+ * Drawn pixels for each pixel of the usual picture: 1, except under main.js's sharper test link. What
+ * is sized by drawn pixels (point sprites, hair-thin threads, the pillar's thin core) uses it to look
+ * as it does in the usual picture. The water's mirror, which has its own size, sets it back to 1.
+ */
+export const drawScale = { value: 1 };
+
 /* Procedural textures and noise. Nothing is loaded from disk. */
 
 const hash = (x, y) => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawScale } from './textures.js';
 
 /*
  * The pillar of light (after refs/lotus-beam.webp): a white-hot core rising to the top of the sky,
@@ -14,13 +15,19 @@ const BEAM_VERT = /* glsl */ `
   void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 const BEAM_FRAG = /* glsl */ `
-  uniform vec3 color; uniform float power; uniform float width; uniform float broken; uniform float time; uniform float topFade;
+  uniform vec3 color; uniform float power; uniform float width; uniform float broken; uniform float time; uniform float topFade; uniform float drawScale;
   varying vec2 vUv;
   float h1(float x) { return fract(sin(x * 91.7) * 43758.5453); }
   float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
   void main() {
     float x = (vUv.x - 0.5) * 2.0;
-    float prof = exp(-x * x * width);
+    // drawing finer than usual (main.js's ?sharp): the core is thinner than a pixel, so catch it where
+    // the usual picture's pixels would, or it and its glow would come out brighter or fainter
+    if (drawScale > 1.0) {
+      vec2 d = (floor(gl_FragCoord.xy / drawScale) + 0.5) * drawScale - gl_FragCoord.xy;
+      x += dFdx(x) * d.x + dFdy(x) * d.y;
+    }
+    float prof = abs(x) <= 1.0 ? exp(-x * x * width) : 0.0;
     // brightest at the foot, fading toward the top of the sky
     float along = smoothstep(0.0, 0.004, vUv.y) * pow(1.0 - vUv.y, topFade);
     // when the heart falters, the line breaks into pieces
@@ -67,7 +74,7 @@ export const buildPillar = ({ height = 700, coreWidth = 0.5, sheathWidth = 7, fa
       new THREE.ShaderMaterial({
         ...additive,
         side: THREE.DoubleSide,
-        uniforms: { color: { value: color }, power: { value: 0 }, width: { value: width }, broken: { value: 0 }, time: { value: 0 }, topFade: { value: topFade } },
+        uniforms: { color: { value: color }, power: { value: 0 }, width: { value: width }, broken: { value: 0 }, time: { value: 0 }, topFade: { value: topFade }, drawScale },
         vertexShader: BEAM_VERT,
         fragmentShader: BEAM_FRAG,
       }),

@@ -162,7 +162,21 @@ class DofPass extends ShaderPass {
   }
 }
 
-export const makePost = (renderer, scene, camera) => {
+/* For the glow under a finer drawing: one linear sample of the usual picture (a pixel to each point
+   of the screen), each of its pixels averaged from the finer one. */
+const COARSE = /* glsl */ `
+  uniform sampler2D tDiffuse; uniform vec2 point;
+  vec4 usual( vec2 c ) {
+    vec2 q = 0.25 * point;
+    return 0.25 * ( texture2D( tDiffuse, c - q ) + texture2D( tDiffuse, c + q ) + texture2D( tDiffuse, c + vec2( q.x, -q.y ) ) + texture2D( tDiffuse, c - vec2( q.x, -q.y ) ) );
+  }
+  vec4 coarse( vec2 uv ) {
+    vec2 g = uv / point - 0.5, f = fract( g ), a = ( floor( g ) + 0.5 ) * point;
+    return mix( mix( usual( a ), usual( a + vec2( point.x, 0.0 ) ), f.x ), mix( usual( a + vec2( 0.0, point.y ) ), usual( a + point ), f.x ), f.y );
+  }
+`;
+
+export const makePost = (renderer, scene, camera, glowRatio = Infinity) => {
   const composer = new EffectComposer(renderer);
   // keep the main render's depth for the depth of field
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height);
@@ -175,9 +189,23 @@ export const makePost = (renderer, scene, camera) => {
   shaft.enabled = false; // only in the finale
   composer.addPass(shaft);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.36, 0.5, 0.92);
-  // the glow is soft by nature: three quarters of the size costs about half as much
+  // the glow is soft by nature: three quarters of the size costs about half as much. Its reach is
+  // counted in its own pixels, so past glowRatio it is held back (main.js's ?sharp), or it would shrink.
   const bloomSetSize = bloom.setSize.bind(bloom);
-  bloom.setSize = (w, h) => bloomSetSize(Math.round(w * 0.75), Math.round(h * 0.75));
+  bloom.setSize = (w, h) => {
+    const k = 0.75 * Math.min(1, glowRatio / renderer.getPixelRatio());
+    bloomSetSize(Math.round(w * k), Math.round(h * k));
+  };
+  // ...and, finer than usual, it first makes the usual picture's samples out of the finer one, so
+  // that the same things count as bright (thin words and rings would otherwise glow much more).
+  const point = { value: new THREE.Vector2() }; // one point of the screen, in uv; 0 when not finer
+  if (glowRatio !== Infinity) {
+    const high = bloom.materialHighPassFilter;
+    high.uniforms.point = point;
+    high.fragmentShader = high.fragmentShader
+      .replace('uniform sampler2D tDiffuse;', COARSE)
+      .replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = point.x > 0.0 ? coarse( vUv ) : texture2D( tDiffuse, vUv );');
+  }
   composer.addPass(bloom);
   const finish = new ShaderPass(FinishShader);
   composer.addPass(finish);
@@ -190,6 +218,8 @@ export const makePost = (renderer, scene, camera) => {
     composer.setSize(innerWidth, innerHeight);
     finish.uniforms.aspect.value = innerWidth / innerHeight;
     const pr = renderer.getPixelRatio();
+    if (pr > glowRatio) point.value.set(1 / innerWidth, 1 / innerHeight);
+    else point.value.set(0, 0);
     dof.uniforms.resolution.value.set(innerWidth * pr, innerHeight * pr);
     // blur sizes are in pixels: scale them with the height of the image
     const k = (innerHeight * pr) / 1080;

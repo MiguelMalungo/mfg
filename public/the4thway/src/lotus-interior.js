@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createWater } from './water.js';
 import { petalGeometry, needleTower, mergeGeos, mergeMeshes } from './monuments.js';
-import { rng } from './textures.js';
+import { rng, drawScale } from './textures.js';
 import { buildPillar } from './pillar.js';
 
 /*
@@ -52,16 +52,16 @@ const pointsMaterial = (glowTex, color, size, minPx, maxPx, fade = 0.0) =>
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     fog: false,
-    uniforms: { time: { value: 0 }, tex: { value: glowTex }, scale: { value: 600 }, color: { value: color } },
+    uniforms: { time: { value: 0 }, tex: { value: glowTex }, scale: { value: 600 }, color: { value: color }, drawScale },
     vertexShader: /* glsl */ `
-      attribute float seed; uniform float time; uniform float scale; varying float vA;
+      attribute float seed; uniform float time; uniform float scale; uniform float drawScale; varying float vA;
       void main() {
         vec3 p = position;
         p.y += sin(time * 0.8 + seed * 30.0) * 0.03 * step(p.y, 0.5);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float d = -mv.z;
         vA = (0.6 + 0.4 * sin(time * (1.2 + seed * 3.0) + seed * 40.0)) * exp(-d * ${fade.toFixed(5)});
-        gl_PointSize = clamp(scale * ${size.toFixed(3)} * (0.7 + seed * 0.6) / d, ${minPx.toFixed(1)}, ${maxPx.toFixed(1)});
+        gl_PointSize = clamp(scale * ${size.toFixed(3)} * (0.7 + seed * 0.6) / d, ${minPx.toFixed(1)}, ${maxPx.toFixed(1)}) * drawScale;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `

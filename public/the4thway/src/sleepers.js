@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rng, painted } from './textures.js';
+import { rng, painted, drawScale } from './textures.js';
 import { heightAt, MOON_POS, START } from './world.js';
 
 /*
@@ -145,7 +145,7 @@ export const createSleepers = (scene, glowTex) => {
     transparent: true,
     depthWrite: true, // keeps their own depth for the depth of field
     blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, quiet: { value: 0 } },
+    uniforms: { time: { value: 0 }, quiet: { value: 0 }, drawScale },
     vertexShader: /* glsl */ `
       attribute float u; uniform float quiet; varying float vA; varying float vGold;
       ${CURVE}
@@ -159,9 +159,10 @@ export const createSleepers = (scene, glowTex) => {
         vA = talpha * cutFade() * pow(1.0 - u, 2.2) * smoothstep(0.0, 0.01, u) * shimmer * (0.25 + 0.75 * far) * (1.0 + vGold * 2.0) * mix(1.0, 0.3 + 0.7 * vGold, quiet);
         gl_Position = projectionMatrix * mv;
       }`,
+    // (a thread is one drawn pixel wide: where those are finer, it is drawn that much stronger)
     fragmentShader: /* glsl */ `
-      varying float vA; varying float vGold;
-      void main() { gl_FragColor = vec4(mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.8, 0.4), vGold), vA * 0.5); }`,
+      uniform float drawScale; varying float vA; varying float vGold;
+      void main() { gl_FragColor = vec4(mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.8, 0.4), vGold), vA * 0.5 * drawScale); }`,
   });
   const threads = new THREE.LineSegments(threadGeo, threadMat);
   threads.frustumCulled = false;
@@ -184,9 +185,9 @@ export const createSleepers = (scene, glowTex) => {
     transparent: true,
     depthWrite: true, // keeps their own depth for the depth of field
     blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, scale: { value: 600 }, quiet: { value: 0 } },
+    uniforms: { time: { value: 0 }, scale: { value: 600 }, quiet: { value: 0 }, drawScale },
     vertexShader: /* glsl */ `
-      attribute float u; uniform float scale; uniform float quiet; varying float vA; varying float vGold;
+      attribute float u; uniform float scale; uniform float quiet; uniform float drawScale; varying float vA; varying float vGold;
       ${CURVE}
       void main() {
         vGold = cutGold();
@@ -197,7 +198,7 @@ export const createSleepers = (scene, glowTex) => {
         float glint = pow(0.5 + 0.5 * sin(time * 2.6 + u * 40.0 + tseed.x * 5.0), 6.0);
         float far = 1.0 - smoothstep(25.0, 110.0, length(head - cameraPosition));
         vA = talpha * cutFade() * pow(1.0 - uu, 1.6) * smoothstep(0.0, 0.02, uu) * (0.6 + 1.6 * glint + vGold * 3.0) * (0.2 + 0.8 * far) * mix(1.0, 0.3 + 0.7 * vGold, quiet);
-        gl_PointSize = clamp(scale * (0.09 + 0.06 * glint) / -mv.z, 1.5, 11.0);
+        gl_PointSize = clamp(scale * (0.09 + 0.06 * glint) / -mv.z, 1.5, 11.0) * drawScale;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `

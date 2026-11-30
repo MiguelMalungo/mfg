@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm, noise2, rng, painted } from './textures.js';
+import { fbm, noise2, rng, painted, drawScale } from './textures.js';
 import { applyStone } from './stone.js';
 
 /*
@@ -767,14 +767,14 @@ export const buildLotusAvenue = ({ scene, glowTex, stoneMaterial, normalMap, upd
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, tex: { value: glowTex }, scale: { value: 600 }, dim: farDim, low: { value: 0 }, quiet: { value: 0 } },
+    uniforms: { time: { value: 0 }, tex: { value: glowTex }, scale: { value: 600 }, dim: farDim, low: { value: 0 }, quiet: { value: 0 }, drawScale },
     vertexShader: /* glsl */ `
-      attribute float seed; uniform float time; uniform float scale; uniform float dim; uniform float low; uniform float quiet; varying float vA;
+      attribute float seed; uniform float time; uniform float scale; uniform float dim; uniform float low; uniform float quiet; uniform float drawScale; varying float vA;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         // (low: in the ending only the lamps near the water burn, as in the owner's film)
         vA = (0.65 + 0.35 * sin(time * (1.5 + seed * 3.0) + seed * 40.0)) * dim * mix(1.0, 0.02 + 0.98 * smoothstep(16.0, 3.0, position.y), low) * (1.0 - quiet);
-        gl_PointSize = clamp(scale * (0.9 + seed * 0.6) / -mv.z, 2.0, 30.0);
+        gl_PointSize = clamp(scale * (0.9 + seed * 0.6) / -mv.z, 2.0, 30.0) * drawScale;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -814,6 +814,7 @@ export const buildLotusAvenue = ({ scene, glowTex, stoneMaterial, normalMap, upd
   const candleMat = lightMat.clone();
   candleMat.uniforms.tex.value = glowTex;
   candleMat.uniforms.dim = farDim;
+  candleMat.uniforms.drawScale = drawScale; // (clone() copies it)
   candleMat.vertexShader = candleMat.vertexShader.replace('gl_PointSize = clamp(scale * (0.55 + seed * 0.35) / -mv.z, 1.5, 22.0);', 'gl_PointSize = clamp(scale * (0.45 + seed * 0.3) / -mv.z, 1.6, 20.0);');
   candleMat.vertexShader = candleMat.vertexShader.replace('vec4 mv = modelViewMatrix * vec4(position, 1.0);', 'vec3 p = position; p.y += sin(time * 0.8 + seed * 30.0) * 0.03; p.x += sin(time * 0.1 + seed * 9.0) * 0.4;\n        vec4 mv = modelViewMatrix * vec4(p, 1.0);');
   const candles = new THREE.Points(candleGeo, candleMat);

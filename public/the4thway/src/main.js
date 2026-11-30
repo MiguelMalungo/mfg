@@ -4,7 +4,7 @@ import { buildWorld, heightAt, START } from './world.js';
 import { createSleepers } from './sleepers.js';
 import { loadPeople, fetchPeople } from './people.js';
 import { buildLantern } from './lantern.js';
-import { glowTexture } from './textures.js';
+import { glowTexture, drawScale } from './textures.js';
 import { makePost, Sound } from './fx.js';
 import { NOTES } from './lotus-interior.js';
 import { buildFinale } from './finale.js';
@@ -41,7 +41,17 @@ mark('code loaded');
 
 /* ── renderer ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1 : 1.5));
+/*
+ * A test link for phones: ?sharp draws 1.5 pixels to each point of the screen instead of 1 (?sharp=2
+ * draws 2), to compare on a real phone. A small readout in the corner says what is being held, since
+ * adapt() below still steps down when frames are slow. Without the link nothing changes.
+ */
+const ASKED = new URLSearchParams(location.search).get('sharp');
+const SHARP = TOUCH && ASKED !== null ? Math.min(devicePixelRatio, 2, Math.max(1, +ASKED || 1.5)) : 0;
+renderer.setPixelRatio(SHARP || Math.min(devicePixelRatio, TOUCH ? 1 : 1.5));
+// (drawn pixels per usual one: a phone's usual picture has one to each point of the screen)
+const rescale = () => (drawScale.value = SHARP ? Math.floor(innerWidth * renderer.getPixelRatio()) / innerWidth : 1);
+rescale();
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
@@ -121,7 +131,7 @@ if (people) {
 if (armModel) lantern.attachArm(armModel);
 if (hand) lantern.attachHand(hand);
 mark('arm ready');
-const post = makePost(renderer, scene, camera);
+const post = makePost(renderer, scene, camera, SHARP ? 1 : Infinity);
 // on a phone the depth of field costs more than it gives
 if (TOUCH) post.dof.enabled = false;
 const sound = new Sound();
@@ -369,6 +379,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  rescale();
   post.resize();
 });
 
@@ -1254,15 +1265,34 @@ const adapt = (now) => {
   } else DR.good = 0;
   if (next !== pr) {
     renderer.setPixelRatio(next);
+    rescale();
     post.resize();
     DR.ema = 16;
   }
+};
+// the test link's readout (see ?sharp above)
+const readout = SHARP ? document.createElement('div') : null;
+let drawn = 0, toldAt = 0;
+const tell = (fps) => (readout.textContent = `sharper test · ×${renderer.getPixelRatio().toFixed(2)}${fps ? ` · ${fps} fps` : ''}`);
+if (readout) {
+  readout.id = 'sharp';
+  readout.style.cssText = 'position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(6px + env(safe-area-inset-top));z-index:30;pointer-events:none;font:11px/1.4 ui-monospace,Menlo,monospace;color:rgba(242,230,204,0.75);text-shadow:0 0 3px #000';
+  document.body.append(readout);
+  tell();
+}
+const count = (now) => {
+  drawn++;
+  if (toldAt && now - toldAt < 1000) return;
+  if (toldAt) tell(Math.round((drawn * 1000) / (now - toldAt)));
+  toldAt = now;
+  drawn = 0;
 };
 const frame = (now) => {
   if (!(DEBUG && window.__freeze)) {
     adapt(now);
     tick(now);
   }
+  if (readout) count(now);
   requestAnimationFrame(frame);
 };
 
