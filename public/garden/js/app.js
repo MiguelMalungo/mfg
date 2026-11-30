@@ -402,6 +402,12 @@
       .map((b) => `<a data-note="${b.slug}"><strong>${b.shortTitle || b.title}</strong><span>— ${b.desc}</span></a>`)
       .join("");
 
+    // The buttons under the lead: the note's `href` first, then any `links`.
+    const visits = [n.href ? { href: n.href, label: n.hrefLabel } : null, ...(n.links || [])]
+      .filter(Boolean)
+      .map((v) => `<a class="note__visit" href="${v.href}" target="_blank" rel="noopener noreferrer" data-magnetic data-cursor="">${v.label || "Visit site"} ↗&#xFE0E;</a>`)
+      .join("");
+
     return `
       <div class="note__meta" data-in>
         ${glyphs[n.stage]}<span>${stages[n.stage].label}</span>
@@ -410,7 +416,7 @@
       </div>
       <h1 class="note__title" data-in>${n.shortTitle || n.title}</h1>
       <p class="note__lead" data-in>${n.desc}</p>
-      ${n.href ? `<a class="note__visit" data-in href="${n.href}" target="_blank" rel="noopener noreferrer" data-magnetic data-cursor="">${n.hrefLabel || "Visit site"} ↗&#xFE0E;</a>` : ""}
+      ${visits ? `<div class="note__visits" data-in>${visits}</div>` : ""}
       <div class="note__body" data-in>${n.body}${gallery}</div>
       ${backs ? `<div class="note__backs" data-in><div class="note__backs-label">Referenced by</div>${backs}</div>` : ""}`;
   }

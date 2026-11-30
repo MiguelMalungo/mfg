@@ -21,33 +21,12 @@ window.GARDEN = {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-3"/><path d="M6 18h12L13.5 9.8h2L12 3 8.5 9.8h2L6 18Z"/></svg>',
   },
 
+  // The field shows the notes that have an `order` first (1, 2, 3 …), then
+  // the rest by stage — evergreen, budding, seedling — in the order they are
+  // written here. The previous / next arrows of an open note follow the same
+  // order. The notes below are kept in that order, so the file reads like
+  // the page.
   notes: [
-    {
-      slug: "life-on-the-road",
-      cover: "/garden/assets/cover-life-on-the-road.webp",
-      title: "Life on the Road",
-      stage: "budding",
-      topics: ["Travel", "Life"],
-      desc: "Converting a truck into a home on wheels — the moving project.",
-      planted: "2026",
-      tended: "2026",
-      order: 1,
-      body: `
-        <p>The current chapter: I'm converting a truck into a home on wheels. Bed, kitchen, a place to work from, water and electricity that behave. The plan is to live in it for a while, move slowly, and let the road decide the rest.</p>
-        <p>This isn't the first time — the <a class="wl" data-note="bus">bus</a> came before, and I lived in it. That one is done; this one is in motion.</p>
-        <h2>What's in this plot</h2>
-        <ul>
-          <li>The truck build — sketches, decisions, the bits that broke, the bits that worked</li>
-          <li>Routes and places — added as they happen</li>
-          <li>What I'm learning about living small, again</li>
-        </ul>
-        <p>I'll update this as the build progresses. Frame and insulation first.</p>
-        <h2>From the road</h2>
-        <div class="tiktoks">
-          <iframe class="tiktok-player" src="https://www.tiktok.com/player/v1/7647083445293763862?autoplay=0&music_info=1&description=1" allow="fullscreen" title="TikTok — @1gato100vidas"></iframe>
-          <iframe class="tiktok-player" src="https://www.tiktok.com/player/v1/7649322248792198422?autoplay=0&music_info=1&description=1" allow="fullscreen" title="TikTok — @1gato100vidas"></iframe>
-        </div>`,
-    },
     {
       slug: "pieces-of-eden",
       cover: "/garden/assets/cover-pieces-of-eden.webp",
@@ -57,7 +36,7 @@ window.GARDEN = {
       desc: "Land to build on — wood houses, off grid, surrounded by nature. Three of the four are done deals.",
       planted: "2026",
       tended: "2026",
-      order: 2,
+      order: 1,
       media: ["/garden/assets/eden-coast-cabin.webp", "/garden/assets/eden-dome.webp"],
       body: `
         <p>I'm looking for land. Pieces of it, in different places, for a way of living that mostly takes care of itself: wood houses, off grid, solar for the electricity, biological systems for the waste, filters for the water. Nothing exotic — just the old arrangement where the house doesn't need a pipeline to stay alive.</p>
@@ -152,7 +131,7 @@ window.GARDEN = {
       desc: "A museum you walk through, an art game, and two games in the making — about dreams, self-discovery and soul alchemy.",
       planted: "2024",
       tended: "2026",
-      order: 3,
+      order: 2,
       href: "https://influc.my.canva.site/mfg",
       hrefLabel: "Open the museum",
       media: ["/garden/assets/games-peek-1.webp", "/garden/assets/games-peek-2.webp"],
@@ -225,6 +204,59 @@ window.GARDEN = {
         <p>Seeds coming up out of the ground. Stay tuned.</p>`,
     },
     {
+      slug: "digisol",
+      cover: "/garden/assets/cover-digisol.webp",
+      title: "DigiSol",
+      stage: "evergreen",
+      topics: ["Code", "AI"],
+      desc: "My digital studio in Porto — websites, WebGL, apps and AI.",
+      tended: "2026",
+      order: 3,
+      href: "https://www.digisol.pt",
+      hrefLabel: "digisol.pt",
+      body: `
+        <p>DigiSol is my digital studio, in Porto. It designs and builds websites, apps and platforms where the technology serves the people using it, and every detail counts. If you need something on the web that feels considered, this is the door: <a class="ext" href="https://www.digisol.pt" target="_blank" rel="noopener noreferrer">digisol.pt ↗&#xFE0E;</a></p>
+        <figure>
+          <a class="fig__link" href="https://www.digisol.pt" target="_blank" rel="noopener noreferrer"><img src="/garden/assets/digisol.webp" alt="The DigiSol home page: the words Soluções digitais inovadoras beside a round yellow drawing of birds over a hillside city, ringed like a sun" loading="lazy" /></a>
+          <figcaption>The front door, as it opens today. It speaks Portuguese: <em>soluções digitais inovadoras</em>, innovative digital solutions.</figcaption>
+        </figure>
+        <h2>What it does</h2>
+        <ul>
+          <li><strong>Websites &amp; WebGL</strong> — sites that tell a story, from the sober institutional page to the immersive one in 3D</li>
+          <li><strong>Mobile apps</strong> — for iOS and Android, made for whoever uses them every day</li>
+          <li><strong>Platforms &amp; product</strong> — marketplaces, back offices and management systems</li>
+          <li><strong>Applied AI</strong> — assistants and interfaces that answer in plain language, always for a real problem</li>
+        </ul>
+        <p>From concept to launch, under the same roof — for brands, artists, cities, and ideas that didn't exist yet. There's also a page for artists and small businesses who just need a site made to measure, without complications.</p>
+        <p>It's the companion to the more experimental things in this garden: DigiSol is craft for clients, those are craft for themselves. Some of them sit in its portfolio all the same — <a class="wl" data-note="blocks">BLOCKS</a>, <a class="wl" data-note="blend">Serenity</a> and <a class="wl" data-note="miks">MiKS</a>.</p>`,
+    },
+    {
+      slug: "life-on-the-road",
+      cover: "/garden/assets/cover-life-on-the-road.webp",
+      title: "Life on the Road",
+      stage: "budding",
+      topics: ["Travel", "Life"],
+      desc: "Converting a truck into a home on wheels — the moving project.",
+      planted: "2026",
+      tended: "2026",
+      order: 4,
+      body: `
+        <p>The current chapter: I'm converting a truck into a home on wheels. Bed, kitchen, a place to work from, water and electricity that behave. The plan is to live in it for a while, move slowly, and let the road decide the rest.</p>
+        <p>This isn't the first time — the <a class="wl" data-note="bus">bus</a> came before, and I lived in it. That one is done; this one is in motion.</p>
+        <h2>What's in this plot</h2>
+        <ul>
+          <li>The truck build — sketches, decisions, the bits that broke, the bits that worked</li>
+          <li>Routes and places — added as they happen</li>
+          <li>What I'm learning about living small, again</li>
+        </ul>
+        <p>I'll update this as the build progresses. Frame and insulation first.</p>
+        <h2>From the road</h2>
+        <div class="tiktoks">
+          <iframe class="tiktok-player" src="https://www.tiktok.com/player/v1/7647083445293763862?autoplay=0&music_info=1&description=1" allow="fullscreen" title="TikTok — @1gato100vidas"></iframe>
+          <iframe class="tiktok-player" src="https://www.tiktok.com/player/v1/7649322248792198422?autoplay=0&music_info=1&description=1" allow="fullscreen" title="TikTok — @1gato100vidas"></iframe>
+        </div>`,
+    },
+    {
       slug: "blend",
       cover: "/garden/assets/cover-blend.webp",
       title: "Serenity by KaleidoKonscious",
@@ -233,7 +265,7 @@ window.GARDEN = {
       topics: ["Words", "AI"],
       desc: "An interactive book of poems with AI-generated art and media. A book that listens back.",
       tended: "2024",
-      order: 4,
+      order: 5,
       href: "https://miguelmalungo.github.io/kept/",
       hrefLabel: "Open the book",
       body: `
@@ -251,9 +283,13 @@ window.GARDEN = {
       tended: "2024",
       href: "/blocks",
       hrefLabel: "Open BLOCKS",
+      links: [
+        { href: "https://miguelmalungo.github.io/BlocksExpanded/", label: "Open BLOCKS Expanded" },
+      ],
       body: `
         <p>An interactive poetry book — small typographic worlds you can move through. Each block is a fragment; the navigation is part of the poem.</p>
-        <p>Made in the same season as <a class="wl" data-note="blend">Serenity</a>, with a more mechanical, code-first attitude. Type as architecture.</p>`,
+        <p>Made in the same season as <a class="wl" data-note="blend">Serenity</a>, with a more mechanical, code-first attitude. Type as architecture.</p>
+        <p>There is also <a class="ext" href="https://miguelmalungo.github.io/BlocksExpanded/" target="_blank" rel="noopener noreferrer">BLOCKS Expanded ↗&#xFE0E;</a> — sixty-seven poems, each distilled to a single sentence and set in grains of ink that are cut, scattered and gathered into a face.</p>`,
     },
     {
       slug: "bus",
@@ -281,23 +317,6 @@ window.GARDEN = {
           <li>What I learned, what I'd do differently</li>
         </ul>
         <p>This page will fill in slowly as I sort the archive.</p>`,
-    },
-    {
-      slug: "digisol",
-      cover: "/garden/assets/cover-digisol.webp",
-      title: "DigiSol",
-      stage: "evergreen",
-      topics: ["Code", "AI"],
-      desc: "My web work — sites and apps I build.",
-      tended: "2026",
-      href: "https://www.digisol.pt",
-      hrefLabel: "digisol.pt",
-      body: `
-        <p>My web work — sites and apps I build for other people. If you need something on the web that feels considered, this is the door.</p>
-        <p>The companion to the more experimental things like <a class="wl" data-note="blocks">BLOCKS</a> and <a class="wl" data-note="blend">Serenity</a>: this one is craft for clients, those ones are craft for themselves.</p>
-        <h2>Selected work</h2>
-        <p><a class="ext" href="https://sotkis.com/" target="_blank" rel="noopener noreferrer">Sotkis ↗&#xFE0E;</a> — the website, mobile app and management platform for an intelligent waste system: underground containers with fill-level sensors and Pay-As-You-Throw access, all reporting to one dashboard.</p>
-        <figure><img src="/garden/assets/sotkis.webp" alt="The Sotkis website" loading="lazy" /></figure>`,
     },
     {
       slug: "capoeira",
