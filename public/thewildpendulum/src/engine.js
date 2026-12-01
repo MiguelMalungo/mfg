@@ -254,6 +254,119 @@ export async function makeEngine({ audioModes }) {
   };
   canvas.addEventListener('click', () => state.started && !DEBUG && document.pointerLockElement !== canvas && lock());
 
+  /* ───────── a phone: fingers ─────────
+     The owner, 2026-12-01: "it doesnt work to play in the iphone". Until then no touch was read at all: a phone could
+     press "begin" and nothing more. Now, as in the Fourth Way game (whose phone controls the owner played): the left
+     thumb, wherever it lands, is a stick that walks (pushed a little, slowly); a finger on the right drags the place
+     along to look; two fingers set down together and moved up and down are Tune, as two fingers on a trackpad; a tap is
+     the act (enter, go on); standing still is Rest, as ever; the word "leave" is tapped. */
+  const TOUCH = document.body.classList.contains('touch');
+  const touchWalk = { x: 0, y: 0 };
+  let touchWord = false; // "left thumb walks · drag to look" at the foot of the view until both have been done
+  if (TOUCH) {
+    const stick = $('stick');
+    const nub = $('nub');
+    const R = 46; // px of thumb travel for full speed
+    const fingers = new Map(); // id -> { kind: 'stick' | 'look' | 'tune', x0, y0, x, y, t0, moved }
+    let walked = 0;
+    let looked = 0;
+    const ours = (e) => e.target === canvas;
+    const startTune = (a, b) => {
+      a.kind = b.kind = 'tune';
+      touchWalk.x = touchWalk.y = 0;
+      stick?.classList.remove('on');
+    };
+    addEventListener(
+      'touchstart',
+      (e) => {
+        if (!ours(e)) return;
+        e.preventDefault(); // (no mouse events after it, no zoom, no page dragged about)
+        audio?.ctx.state === 'suspended' && audio.ctx.resume();
+        if (!state.started) return;
+        const now = performance.now();
+        for (const t of e.changedTouches) {
+          const f = { kind: 'look', x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, t0: now, moved: 0 };
+          // a second finger set down with the first, before either has gone anywhere: the two are Tune
+          const other = [...fingers.values()].find((o) => o.kind !== 'tune' && now - o.t0 < 300 && o.moved < 14);
+          if (other && fingers.size === 1) startTune(f, other);
+          else if (t.clientX < innerWidth * 0.45 && ![...fingers.values()].some((o) => o.kind === 'stick')) {
+            f.kind = 'stick';
+            if (stick) {
+              stick.style.left = `${t.clientX}px`;
+              stick.style.top = `${t.clientY}px`;
+              nub.style.transform = '';
+              stick.classList.add('on');
+            }
+          }
+          fingers.set(t.identifier, f);
+        }
+      },
+      { passive: false },
+    );
+    addEventListener(
+      'touchmove',
+      (e) => {
+        let tuneDy = 0;
+        let tuners = 0;
+        for (const t of e.changedTouches) {
+          const f = fingers.get(t.identifier);
+          if (!f) continue;
+          const dx = t.clientX - f.x;
+          const dy = t.clientY - f.y;
+          f.x = t.clientX;
+          f.y = t.clientY;
+          f.moved += Math.abs(dx) + Math.abs(dy);
+          if (f.kind === 'stick') {
+            let sx = f.x - f.x0;
+            let sy = f.y - f.y0;
+            const l = Math.hypot(sx, sy);
+            if (l > R) (sx *= R / l), (sy *= R / l);
+            if (nub) nub.style.transform = `translate(${sx}px, ${sy}px)`;
+            // (a small dead zone, so a resting thumb does not creep)
+            const k = l < 6 ? 0 : 1;
+            touchWalk.x = (k * sx) / R;
+            touchWalk.y = (k * sy) / R;
+            if (k) walked += Math.abs(dx) + Math.abs(dy);
+          } else if (f.kind === 'look') {
+            // the place comes with your finger, as with a press and drag of the mouse
+            look(-dx * 0.0052, -dy * 0.0052);
+            looked += Math.abs(dx) + Math.abs(dy);
+          } else if (f.kind === 'tune') {
+            tuneDy += dy;
+            tuners++;
+          }
+        }
+        // two fingers up raise Tune, as two fingers up a trackpad do (the mean of what the two moved)
+        if (tuners) retune(-(tuneDy / tuners) * 0.0004);
+        if (touchWord && walked > 20 && looked > 80) touchWord = false;
+        if (ours(e) || fingers.size) e.preventDefault();
+      },
+      { passive: false },
+    );
+    const end = (e) => {
+      const now = performance.now();
+      for (const t of e.changedTouches) {
+        const f = fingers.get(t.identifier);
+        if (!f) continue;
+        fingers.delete(t.identifier);
+        if (f.kind === 'stick') {
+          touchWalk.x = touchWalk.y = 0;
+          stick?.classList.remove('on');
+        }
+        // a tap: the act
+        if (f.kind !== 'tune' && f.moved < 12 && now - f.t0 < 400 && e.type === 'touchend') act();
+      }
+      // one finger of the two lifted: the other is done with too
+      if (![...fingers.values()].some((o) => o.kind === 'tune')) return;
+      if (fingers.size < 2) for (const o of fingers.values()) o.kind = 'done';
+    };
+    addEventListener('touchend', end);
+    addEventListener('touchcancel', end);
+    // (the field note's last line, and the title, speak of taps)
+    const goOn = document.querySelector('#fieldnote .go');
+    if (goOn) goOn.textContent = 'Tap to go on';
+  }
+
   /* ───────── sound ───────── */
   let audio = null;
   const begin = () => {
@@ -266,7 +379,8 @@ export async function makeEngine({ audioModes }) {
     } catch (e) {
       showErr(e);
     }
-    if (!DEBUG) lock();
+    if (!DEBUG && !TOUCH) lock();
+    if (TOUCH) touchWord = true;
     rest.lastActive = state.t;
     world?.began?.();
   };
@@ -509,15 +623,18 @@ export async function makeEngine({ audioModes }) {
 
     // walking
     const free = state.started && !state.auto && !state.busy && !noteOpen;
-    const ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-    const iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+    // (keys give -1, 0 or 1; a thumb on the stick anything between)
+    const clamp1 = (v) => Math.max(-1, Math.min(1, v));
+    const ix = clamp1((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touchWalk.x);
+    const iz = clamp1((keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touchWalk.y);
     const moving = free && (ix || iz);
     if (moving) active();
     const wk = world.walk || {};
     const sp = keys.ShiftLeft || keys.ShiftRight ? wk.run ?? 6.5 : wk.speed ?? 3.3;
     const sn = Math.sin(player.yaw);
     const cs = Math.cos(player.yaw);
-    const il = Math.hypot(ix, iz) || 1;
+    // (two keys at once are no faster than one; a stick pushed a little is slower)
+    const il = Math.max(1, Math.hypot(ix, iz));
     tmp.set(((ix * cs + iz * sn) / il) * sp, 0, ((-ix * sn + iz * cs) / il) * sp);
     if (!moving) tmp.set(0, 0, 0);
     let gy = 0;
@@ -595,7 +712,7 @@ export async function makeEngine({ audioModes }) {
     focus.bokeh.value = (world.bokeh ? world.bokeh(focus.dist.value) : world.post?.bokeh ?? 0.5) * (canvas.height / 1080);
 
     // what you could act on
-    const h = (free && world.reach?.()) || (free && dragWord ? 'click and drag to look' : '');
+    const h = (free && world.reach?.()) || (free && dragWord ? 'click and drag to look' : '') || (free && touchWord ? 'left thumb walks · drag to look' : '');
     if (h !== hintNow) {
       hintNow = h;
       hintEl.textContent = h;
@@ -837,7 +954,7 @@ export async function makeEngine({ audioModes }) {
     await go(worlds[at] ? at : first, { instant: true });
     fx.fade.value = 1;
     renderer.setAnimationLoop(frame);
-    $('prompt').textContent = 'Click to begin';
+    $('prompt').textContent = TOUCH ? 'Tap to begin' : 'Click to begin';
     if (DEBUG) begin();
   };
   return E;
