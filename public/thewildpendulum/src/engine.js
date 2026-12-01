@@ -565,7 +565,14 @@ export async function makeEngine({ audioModes }) {
     if (!next || state.busy) return false;
     state.busy = true;
     const from = world?.name ?? null;
+    // (the studio's mark turns in the dark between two places, while the next one is made ready: index.html, "#loading".
+    //  The owner, 2026-12-01: "It should have the logo circling when the game or levels are loading")
+    const wait = world && !opt.instant ? $('loading') : null;
+    clearTimeout(go.rest);
+    wait?.classList.add('on');
+    wait?.firstElementChild?.classList.add('turn');
     if (world) await fadeTo(0, opt.instant ? 0 : opt.out ?? 1.4);
+    const darkAt = performance.now();
     world?.leave?.(name);
     sayQueue = [];
     sayEl.classList.remove('on');
@@ -583,8 +590,17 @@ export async function makeEngine({ audioModes }) {
     // (the first frames of a place build its shaders: let them pass under black)
     tick(0, true);
     tick(0, true);
+    if (wait) {
+      // (a place that was ready at once still gives the mark a moment in the dark: it is seen whole, not as a flicker)
+      const more = 800 - (performance.now() - darkAt);
+      if (more > 0) await new Promise((r) => setTimeout(r, more));
+    }
     state.busy = false;
     last = performance.now();
+    if (wait) {
+      wait.classList.remove('on');
+      go.rest = setTimeout(() => wait.firstElementChild?.classList.remove('turn'), 900); // (it turns until it is gone)
+    }
     await fadeTo(1, opt.instant ? 0 : opt.in ?? 2.4);
     return true;
   }
@@ -955,6 +971,7 @@ export async function makeEngine({ audioModes }) {
     fx.fade.value = 1;
     renderer.setAnimationLoop(frame);
     $('prompt').textContent = TOUCH ? 'Tap to begin' : 'Click to begin';
+    $('mark')?.classList.remove('turn'); // (the mark over the word turned while the game was made ready: now it rests)
     if (DEBUG) begin();
   };
   return E;
