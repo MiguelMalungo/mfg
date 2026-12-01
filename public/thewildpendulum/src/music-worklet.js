@@ -20,7 +20,7 @@
  *               { t: 'detune', i, cents }   { t: 'loop', sec }   { t: 'seek', pos }
  * Messages out: { t: 'pos', pos, rate, at }  about ten times a second.
  */
-const SLOTS = 12;
+const SLOTS = 14;
 const GRAINS = 4;
 const S16 = 1 / 32768;
 const HALF_PI = Math.PI / 2;

@@ -410,6 +410,108 @@
      "kb": 766
     }
    }
+  },
+  "pond": {
+   "title": "The Still Pond (2026-12-01, first version)",
+   "suno": "3c778ab5-7408-4559-9d4d-46ca3910b1dd",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "B minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 120,
+    "start": 60.0417,
+    "seconds": 64.0
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "pond/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -23.3,
+     "kb": 512
+    },
+    "pad": {
+     "file": "pond/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -25.8,
+     "kb": 892
+    },
+    "bells": {
+     "file": "pond/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -28.6,
+     "kb": 1021
+    },
+    "beat": {
+     "file": "pond/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -25.2,
+     "kb": 1021
+    },
+    "air": {
+     "file": "pond/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -28.7,
+     "kb": 766
+    }
+   }
+  },
+  "tide": {
+   "title": "The Tide (2026-12-01, first version)",
+   "suno": "4b59ddad-504a-4233-972e-14f80e515335",
+   "bpm": 120.0,
+   "beats": 128,
+   "key": "E minor",
+   "moved_semitones": 0,
+   "from": {
+    "bpm": 121,
+    "start": 95.5062,
+    "seconds": 63.471
+   },
+   "gather": "bells",
+   "layers": {
+    "deep": {
+     "file": "tide/deep.m4a",
+     "sr": 24000,
+     "ch": 1,
+     "db": -22.3,
+     "kb": 512
+    },
+    "pad": {
+     "file": "tide/pad.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -24.8,
+     "kb": 892
+    },
+    "bells": {
+     "file": "tide/bells.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -26.9,
+     "kb": 1022
+    },
+    "beat": {
+     "file": "tide/beat.m4a",
+     "sr": 48000,
+     "ch": 2,
+     "db": -20.6,
+     "kb": 1022
+    },
+    "air": {
+     "file": "tide/air.m4a",
+     "sr": 32000,
+     "ch": 2,
+     "db": -39.1,
+     "kb": 766
+    }
+   }
   }
  }
 }

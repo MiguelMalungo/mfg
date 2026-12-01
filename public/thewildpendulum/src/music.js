@@ -27,7 +27,7 @@
  * Nothing here is needed for the game to run: with no index, or a browser without worklets, it stays silent.
  * The engine is not changed for it: makeMusic(E) wraps E.add, so each place's update() is followed by frame().
  */
-const SLOTS = 12; // (the same number as in music-worklet.js)
+const SLOTS = 14; // (the same number as in music-worklet.js: the home room's five layers and a melody for each of eight worlds, and one to spare)
 const DIR = 'assets/music/';
 const BASE = 0.8; // the music's loudness against the game's own sounds
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -39,7 +39,7 @@ const DRIVE = {
   chamber(E, w) {
     const burst = w.u?.burst?.value ?? 0;
     const also = [];
-    for (const [flag, song] of [['plain', 'plain'], ['block', 'watch'], ['egg', 'egg'], ['pond', 'pond'], ['descent', 'descent'], ['receiver', 'receiver'], ['ladder', 'ladder']]) if (E.save.get(flag)) also.push([song, 0.5]);
+    for (const [flag, song] of [['plain', 'plain'], ['block', 'watch'], ['egg', 'egg'], ['pond', 'pond'], ['descent', 'descent'], ['tide', 'tide'], ['receiver', 'receiver'], ['ladder', 'ladder']]) if (E.save.get(flag)) also.push([song, 0.5]);
     return { song: 'chamber', mix: { deep: 0.9, pad: 0.8 + 0.2 * burst, bells: 0.6 + 0.4 * burst, beat: 0.5, air: 0.6 }, also, echo: 0.35 + 0.4 * burst };
   },
 
@@ -97,6 +97,26 @@ const DRIVE = {
       echo: 0.35 + 0.3 * s.shat + (glass ? 0.15 * s.frozen : 0),
     };
     if (glass) d.rest = false;
+    return d;
+  },
+
+  // the Tide: the song is in tune only when your beat is on the place's own time. Off it the long tones waver (up to
+  // 24 cents) and the beat is thin; in step the beat comes in whole and the tone is true. Then you are asked to
+  // stand still, so Rest does not hold the song here: stillness lets the bells in, and as the Earth rises the
+  // beat draws off and the rest of it opens. (The song was made on 2026-12-01.)
+  tide(E, w) {
+    const s = w.s;
+    const step = w.u.step.value;
+    const calm = w.u.smooth.value;
+    const open = w.u.open.value;
+    const sour = s.stage >= 3 ? 0 : clamp((s.period - w.TURN) / 0.5, -1, 1) * 24 * (1 - step);
+    const d = {
+      song: 'tide',
+      mix: { deep: 0.7 + 0.2 * step, pad: 0.45 + 0.3 * step + 0.25 * open, bells: 0.08 + 0.25 * step + 1.1 * Math.max(0, calm - 0.5), beat: (0.2 + 0.6 * step) * (1 - 0.6 * open), air: 0.5 + 0.3 * open },
+      detune: { pad: sour, bells: sour * 0.5 },
+      echo: 0.35 + 0.3 * open,
+    };
+    if (s.stage >= 3) d.rest = false;
     return d;
   },
 
@@ -258,7 +278,7 @@ const DRIVE = {
     const dawn = w.u.dawn.value;
     const seen = w.u.seen.value;
     const also = [];
-    for (const [flag, song] of [['plain', 'plain'], ['block', 'watch'], ['egg', 'egg'], ['descent', 'descent'], ['receiver', 'receiver'], ['ladder', 'ladder']]) if (E.save.get(flag)) also.push([song, 0.5 * smooth((g - 0.3) / 0.6)]);
+    for (const [flag, song] of [['plain', 'plain'], ['block', 'watch'], ['egg', 'egg'], ['pond', 'pond'], ['descent', 'descent'], ['tide', 'tide'], ['receiver', 'receiver'], ['ladder', 'ladder']]) if (E.save.get(flag)) also.push([song, 0.5 * smooth((g - 0.3) / 0.6)]);
     const d = {
       song: 'chamber',
       mix: { deep: 0.5 + 0.4 * seen, pad: 0.3 + 0.6 * dawn, bells: 0.2 + 0.7 * g, beat: s.phase === 'currents' ? 0.5 : 0.15 * dawn, air: 0.5 },
