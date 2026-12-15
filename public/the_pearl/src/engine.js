@@ -286,6 +286,8 @@ export async function makeEngine() {
       const reg = chapters[name] ?? (await placeOf(name));
       if (!reg) return false;
       if (ch && !o.instant) await fadeTo(0, 0.5);
+      // (the studio's mark turns while a new place is fetched, on the paper between rooms or in the dark: index.html, #pp-wait)
+      if (ch) document.body.dataset.wait = ui.veiled ? 'paper' : 'dark';
       const from = o.from ?? ch?.name ?? null;
       // (a direction held across the change keeps its meaning until every direction is let go: tick)
       if (ch && input.move().k > 0.05) heldYaw = heldYaw ?? (shot ? shotCam.yaw : cam.yaw);
@@ -338,6 +340,7 @@ export async function makeEngine() {
         lensUp();
       }
       await ch.enter?.(from);
+      delete document.body.dataset.wait;
       save.set('chapter', name);
       if (o.instant) {
         fade.done = null;
@@ -349,6 +352,7 @@ export async function makeEngine() {
       }
     } finally {
       state.busy = false;
+      delete document.body.dataset.wait;
     }
     return true;
   }

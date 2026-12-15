@@ -50,6 +50,57 @@
 
       #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: #cfd3d8; pointer-events: none; z-index: 5; }
       #loading.off { display: none; }
+
+      /* the opening (the plain address): the title's own picture and name at once, and a line that fills while the
+         game comes; title.js's title then takes its place in one frame (the script at the foot of the page). It is
+         laid out as #pp-title is, so the name does not move when the real one comes. Owner, 12-15: "yes" to an
+         opening picture for the first load, which showed only the word "loading" on grey for many seconds. */
+      #loading.op, #loading.op.off { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; z-index: 7; font-size: 16px; letter-spacing: normal; text-transform: none; color: #1e1712;
+        padding: calc(24px + env(safe-area-inset-top)) max(20px, 2vw) calc(24px + env(safe-area-inset-bottom)) max(20px, 50vw);
+        background: radial-gradient(ellipse 30% 40% at 76% 52%, rgba(241, 233, 214, .78), rgba(241, 233, 214, .45) 55%, rgba(241, 233, 214, 0) 100%), url(assets/paintings/title.jpg) 30% center / cover no-repeat, url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAWACgDASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAAYCAwUEB//EACUQAAEDBAEDBQEAAAAAAAAAAAEAAgMEERIhMQUTQRRRUmGBof/EABgBAQADAQAAAAAAAAAAAAAAAAMBAgQA/8QAGhEBAQACAwAAAAAAAAAAAAAAAAERIQIDMf/aAAwDAQACEQMRAD8AQ3bkDQbgnwtKJssBjMEmDgOeLLlEIdMHDjlXmTOUNHjlVcZOjdSZHSmKrmsW7BLdW/NkrYgkZVx9yAiVl7XCTaOQwVLJA3LdiHcEFO9DU07IA5sXbLgMgDrSDsmNw3C59XwxuDBogoVvr4sbY/1CHZcx5cDjHcfigx+EjXD339oQtjKYYaVrlpsHbAOTnX+RuhCK1eJ5gbcwFCEKEv/Z) 30% center / cover no-repeat, rgb(241, 233, 214); }
+      @media (max-aspect-ratio: 4/5) {
+        #loading.op, #loading.op.off { justify-content: flex-end; padding-left: 20px; padding-right: 20px; padding-bottom: calc(6vh + env(safe-area-inset-bottom));
+          background: linear-gradient(to bottom, rgba(241, 233, 214, 0) 44%, rgba(241, 233, 214, .92) 60%, rgb(241, 233, 214) 70%), url(assets/paintings/title.jpg) 37% top / auto 64vh no-repeat, url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAWACgDASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAAYCAwUEB//EACUQAAEDBAEDBQEAAAAAAAAAAAEAAgMEERIhMQUTQRRRUmGBof/EABgBAQADAQAAAAAAAAAAAAAAAAMBAgQA/8QAGhEBAQACAwAAAAAAAAAAAAAAAAERIQIDMf/aAAwDAQACEQMRAD8AQ3bkDQbgnwtKJssBjMEmDgOeLLlEIdMHDjlXmTOUNHjlVcZOjdSZHSmKrmsW7BLdW/NkrYgkZVx9yAiVl7XCTaOQwVLJA3LdiHcEFO9DU07IA5sXbLgMgDrSDsmNw3C59XwxuDBogoVvr4sbY/1CHZcx5cDjHcfigx+EjXD339oQtjKYYaVrlpsHbAOTnX+RuhCK1eJ5gbcwFCEKEv/Z) 37% top / auto 64vh no-repeat, rgb(241, 233, 214); }
+      }
+      #loading.op.gone { display: none; }
+      #loading.op .name { position: relative; margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(50px, 11vw, 104px); line-height: 1; letter-spacing: .015em; color: #1e1712; text-shadow: 0 0 1px rgba(30, 23, 18, .5); white-space: nowrap; }
+      #loading.op .seal { position: absolute; right: -.34em; top: .04em; width: .24em; height: .24em; min-width: 16px; min-height: 16px; transform: rotate(-4deg); opacity: .82; }
+      #loading.op .stroke { display: block; width: min(330px, 66vw); height: 16px; margin: clamp(14px, 2.6vh, 22px) 0 clamp(10px, 2vh, 16px); color: #1e1712; opacity: .78; }
+      /* (our own words are set as ui.js sets them in the ink look: the poem's serif, slanted, lower case) */
+      #loading.op .sub, #loading.op nav button, #loading.op .word { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; text-transform: lowercase; letter-spacing: .05em; }
+      #loading.op .sub { font-size: clamp(10.5px, calc(9px + .3vw), 12.5px); padding-left: .3em; color: #5d5247; text-align: center; text-shadow: 0 0 6px rgb(241, 233, 214), 0 0 12px rgb(241, 233, 214); }
+      /* (the buttons to come, unseen, so the lettering above stands where the title's will) */
+      #loading.op nav { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: clamp(26px, 6vh, 54px); gap: 2px; }
+      #loading.op nav button { visibility: hidden; appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; padding: .7em 1.2em .8em calc(1.2em + .26em); font-size: clamp(14px, calc(11px + .35vw), 16px); }
+      #loading.op nav button.small { font-size: clamp(11px, calc(9.5px + .2vw), 12.5px); }
+      #loading.op nav button.sound { margin-top: clamp(14px, 3vh, 26px); font-size: 10.5px; }
+      body.touch #loading.op nav button.small, body.touch #loading.op nav button.sound { font-size: 13px; }
+      /* the studio's mark (Soul Spiral Studio: the geometry of its brand file, drawn by the script at the foot of the
+         page), turning while the game comes: over the line on the opening, and alone on the paper between two places
+         while the new one is fetched (engine.js, go). A transform on its own layer, so it goes on turning while the
+         page is busy; its arms trail, as in The Wild Pendulum. Owner, 12-15: "i want the studios logo to be spinning
+         while the game is loading". */
+      @keyframes pp-turn { to { transform: rotate(-360deg); } }
+      .pp-studio { display: block; flex: none; animation: pp-turn 4s linear infinite; will-change: transform; }
+      #loading.op .load { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; transition: opacity .4s ease; }
+      #loading.op .pp-studio { --m: clamp(54px, calc(50px + 1.1vw), 64px); width: var(--m); height: var(--m); color: #1e1712; opacity: .8; }
+      #loading.op .bar { flex: none; width: min(190px, 46vw); height: 2px; margin-top: 15px; background: rgba(30, 23, 18, .16); border-radius: 1px; overflow: hidden; }
+      #loading.op .bar u { display: block; width: 100%; height: 100%; background: #1e1712; opacity: .72; transform: scaleX(.02); transform-origin: left center; transition: transform .5s ease-out; }
+      #loading.op .word { margin-top: 10px; text-align: center; white-space: nowrap; font-size: 12px; color: #5d5247; }
+      /* (the handover: the title's own picture and name stand under this one; the mark and its line fade where they are) */
+      #loading.op.leave { background: none !important; }
+      #loading.op.leave > :not(nav) { visibility: hidden; }
+      #loading.op.leave .load { opacity: 0; }
+      /* (between two places: in ink on the paper that covers the old room, pale where the picture went dark instead;
+         it comes only when the wait is longer than a blink) */
+      #pp-wait { position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; color: #1e1712; opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: 4; }
+      #pp-wait .pp-studio { width: 100%; height: 100%; animation-play-state: paused; }
+      body[data-wait] #pp-wait { opacity: .72; transition: opacity .6s ease .7s; }
+      body[data-wait] #pp-wait .pp-studio { animation-play-state: running; }
+      body[data-wait="dark"] #pp-wait { color: #f2e6cc; }
+      /* (the title's buttons come in softly where the line was) */
+      @keyframes op-in { from { opacity: 0; } }
+      #pp-title.op-take nav .pp-btn { animation: op-in .7s ease both; }
       #dbg { position: fixed; left: 10px; top: calc(40px + env(safe-area-inset-top)); max-width: calc(100vw - 20px); overflow: hidden; font: 11px/1.45 ui-monospace, Menlo, monospace; color: #e8e8e8; text-shadow: 0 0 3px #000; white-space: pre; z-index: 6; pointer-events: none; display: none; }
       body.debug #dbg { display: block; }
       #err { position: fixed; inset: auto 0 0 0; max-height: 40vh; overflow: auto; padding: 10px 14px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #ffd9c2; background: rgba(90, 20, 0, 0.9); z-index: 9; display: none; white-space: pre-wrap; }
@@ -79,6 +130,78 @@
     <div id="heart"></div>
     <div id="stick"><div id="nub"></div></div>
     <div id="loading">loading</div>
+    <div id="pp-wait"></div>
+    <script>
+      // the opening, on the plain address (the story from its title: main.js): see the styles of #loading.op
+      (function () {
+        var q = new URLSearchParams(location.search), L = document.getElementById('loading');
+        // the studio's mark: three arms of one spiral and a dot (the numbers of soul-spiral-studio's brand file)
+        var arm = function (off) {
+          for (var d = '', i = 0; i <= 64; i++) {
+            var t = i / 64, r = (0.06 + t * 0.94) * 46, a = off + t * Math.PI * 1.25;
+            d += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(2) + ',' + (Math.sin(a) * r).toFixed(2);
+          }
+          return '<path d="' + d + '"/>';
+        };
+        var MARK = '<svg class="pp-studio" viewBox="-55 -55 110 110" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' +
+          arm(-Math.PI / 2) + arm(Math.PI / 6) + arm(Math.PI * 5 / 6) + '</g><circle r="4.5" fill="currentColor"/></svg>';
+        document.getElementById('pp-wait').innerHTML = MARK;
+        var story = q.has('story') || (!q.has('at') && !(q.has('test') && q.has('debug')));
+        if (!story || (q.has('at') && !q.has('title')) || q.has('noopening')) return;
+        var resume = false;
+        try {
+          var s = JSON.parse(localStorage.getItem(q.has('test') ? 'pearl.save.test' : 'pearl.save.v1') || '{}');
+          resume = !!(s && s.scene && s.scene !== 'hall');
+        } catch (e) {}
+        L.className = 'op';
+        L.innerHTML =
+          '<h1 class="name">The Pearl<svg class="seal" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="3" fill="#a4432a"/><circle cx="20" cy="20" r="8.5" fill="rgba(241,233,214,.95)"/><circle cx="17.5" cy="17.2" r="2.4" fill="#a4432a" opacity=".25"/></svg></h1>' +
+          '<svg class="stroke" viewBox="0 0 330 16" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M4 10 C 50 5.5 120 6 200 7 S 300 7.5 326 5 C 322 9 300 11.5 240 11 S 120 12.5 60 12.2 S 14 12.5 4 10Z"/></svg>' +
+          '<div class="sub">after the Hymn of the Pearl</div><nav>' +
+          (resume ? '<button tabindex="-1">continue</button><button tabindex="-1" class="small">begin again</button>' : '<button tabindex="-1">begin</button>') +
+          '<button tabindex="-1" class="sound">sound on</button><div class="load">' + MARK + '<div class="bar"><u></u></div><div class="word">loading</div></div></nav>';
+        // the line: the files that have come, of the ninety or so the title waits for
+        var n = 0, bar = L.querySelector('u');
+        try {
+          new PerformanceObserver(function (l) {
+            n += l.getEntries().length;
+            bar.style.transform = 'scaleX(' + Math.max(0.02, Math.min(0.97, n / 92)).toFixed(3) + ')';
+          }).observe({ type: 'resource', buffered: true });
+        } catch (e) {}
+        // the handover: the real title, the moment it is put on the page, stands whole at once (its own slow wash is
+        // for a title that comes over the running picture), and this one goes behind it
+        var gone = false, timer = 0;
+        var go = function () {
+          if (gone) return;
+          gone = true;
+          mo.disconnect();
+          L.classList.add('leave');
+          setTimeout(function () { L.classList.add('gone'); }, 450);
+        };
+        var mo = new MutationObserver(function () {
+          if (gone) return;
+          var T = document.getElementById('pp-title');
+          if (T && !T.__op) {
+            T.__op = 1;
+            T.classList.add('op-take');
+            T.style.transition = 'none';
+            T.style.opacity = '1';
+            var wait = function () {
+              if (!T.classList.contains('on') && T.isConnected) return requestAnimationFrame(wait);
+              go();
+              requestAnimationFrame(function () { T.style.transition = ''; T.style.opacity = ''; });
+            };
+            requestAnimationFrame(wait);
+          } else if (!T && L.classList.contains('off') && !timer) {
+            // (the game is up and no title has come: never left lying over it)
+            timer = setTimeout(function () { document.getElementById('pp-title') || go(); }, 4000);
+          }
+        });
+        mo.observe(document.body, { childList: true });
+        mo.observe(L, { attributes: true, attributeFilter: ['class'] });
+        addEventListener('error', function () { setTimeout(function () { gone || document.getElementById('pp-title') || go(); }, 300); });
+      })();
+    </script>
     <div id="dbg"></div>
     <div id="err"></div>
     <script type="module" src="./src/main.js"></script>

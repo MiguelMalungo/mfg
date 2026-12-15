@@ -122,6 +122,13 @@ export function makeJump(E, { nav, floors, gaps, listen = true }) {
     locate: (...a) => nav.locate(...a),
   };
 
+  /* a gap to jump lies before him: no floor just ahead the way he faces, and floor again beyond it */
+  const gapAhead = (at) => {
+    const fx = Math.sin(hero.facing ?? 0), fz = Math.cos(hero.facing ?? 0);
+    const L = (d) => nav.locate(at.x + fx * d, at.z + fz * d, at.y);
+    return !L(0.6) && !!(L(1.6) || L(2.4) || L(3.2));
+  };
+
   j.request = () => {
     j.wanted = E.state.t + 0.15; // (a press a moment before he lands still counts)
   };
@@ -182,7 +189,11 @@ export function makeJump(E, { nav, floors, gaps, listen = true }) {
       j.jumps++;
       j.tookOff = t;
       const mv0 = E.input.move?.();
-      j.carrying = !!(mv0 && mv0.k > 0.05 && mv0.mode !== 'walk' && (T.carry ?? 0) > 0);
+      // (a small tilt of the stick walks, and a walking jump stays a small one; but at a gap's lip, turned to it, the
+      // jump carries him over all the same: on a phone a gentle thumb dropped him in the hall's water every time, and
+      // set him back at the edge, which reads as "u cant jump", the owner, 12-15)
+      const held0 = !!(mv0 && mv0.k > 0.05 && (T.carry ?? 0) > 0);
+      j.carrying = held0 && (mv0.mode !== 'walk' || gapAhead(at));
       use(hero.speed >= T.runFrom || j.carrying ? 'run' : 'stand');
       j.peak = at.y;
       j.from = { x: at.x, y: at.y, z: at.z };

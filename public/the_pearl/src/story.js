@@ -316,7 +316,9 @@ export async function makeStory(E, chapters, opts = {}) {
       }
       // (the jump button on glass only while a jump has a use: the chasers' J.near, a gap's edge within 3 m, a crawler
       // awake within 4 m, or in the air; it goes half a second after)
-      E.ui.jumpNear?.(!!J?.near && def.jumps !== false, dt); // (a scene may say it never asks for one: chapter 1)
+      // (since 12-15 the button is there whenever he may jump, in every chapter: the owner, after playing chapter 1 on a
+      // phone, "u cant jump". It had shown only by a gap, and in chapter 1 only within 1.6 m of one mark on a 30 m channel)
+      E.ui.jumpNear?.(!!J?.enabled, dt);
       pits(dt);
       steps();
       S._tick(dt);
@@ -897,10 +899,32 @@ function edgeWords(S) {
   let pushed = 0, lastT = E.state.t, quietTill = 0, shown = null, px = h.pos.x, pz = h.pos.z;
   // (and where he has stood or wandered about 8 s with no step nearer the goal, the same stroke points to it, and goes
   // once he heads that way: the lead after the r09 phone stranger, "no goal was ever shown" on Egypt's shore)
-  let bestD = Infinity, since = E.state.t, wayKey = '', guiding = null;
+  // (since 12-15, the owner on a phone in the hall, "i dont understand where he should go": it comes after 3 s, not 8,
+  // under a verse too, and stays by him, turning with the way, until he heads there; and what the story waits on is
+  // marked where it lies, while it is in the window, by an open brush ring on the ground)
+  let bestD = Infinity, since = E.state.t, wayKey = '', guiding = null, ring = null, ringSince = E.state.t, offFrame = false;
+  const rv = new E.THREE.Vector3(), rv2 = new E.THREE.Vector3();
+  const ringOff = () => ring && (ring.fade(0.4), (ring = null));
+  const goalRing = (way, d, t) => {
+    const g = S.story?.goal;
+    if (way !== g || d < 2.4 || t - ringSince < 1.2) return ringOff(); // (the story's own goal, not the heart's pull)
+    const y = (S.ch.marks?.[g.mark]?.y ?? h.pos.y) + 0.03;
+    rv.set(way.x, y, way.z).project(E.camera);
+    if (!(rv.z < 1) || Math.abs(rv.x) > 0.93 || rv.y > 0.86 || rv.y < -0.8) return ringOff();
+    const M = E.camera.matrixWorld.elements;
+    const rl = Math.hypot(M[0], M[1], M[2]) || 1;
+    rv2.set(way.x + (M[0] / rl) * 0.55, y + (M[1] / rl) * 0.55, way.z + (M[2] / rl) * 0.55).project(E.camera);
+    const r = Math.max(10, Math.min(46, Math.abs(rv2.x - rv.x) * 0.5 * innerWidth));
+    // (a circle on the floor, seen from the painting's eye: as flat as the eye looks level)
+    const k = Math.max(0.22, Math.min(0.75, Math.abs(M[9]) / (Math.hypot(M[8], M[9], M[10]) || 1)));
+    ring ||= ringMark();
+    ring.move((rv.x * 0.5 + 0.5) * innerWidth, (-rv.y * 0.5 + 0.5) * innerHeight, r, k);
+  };
   const point = (way) => {
     fwd.set(h.pos.x, h.pos.y + 0.4, h.pos.z).project(E.camera);
     const hx = (fwd.x * 0.5 + 0.5) * innerWidth, hy = (-fwd.y * 0.5 + 0.5) * innerHeight;
+    // (he is outside the window, a moment's glance away from him: no stroke by an edge he is not at)
+    if ((offFrame = hx < 12 || hx > innerWidth - 12)) return null;
     // (the way in the picture's own terms: its bearing against the eye's right and forward along the ground, so a way
     // behind him, toward the eye, points down the screen; projected, a point behind the eye came out mirrored and the
     // stroke pointed up and away at the court's stair, proof r10 courtnight 13)
@@ -920,34 +944,33 @@ function edgeWords(S) {
       (ox = (fwd.x * 0.5 + 0.5) * innerWidth), (oy = (-fwd.y * 0.5 + 0.5) * innerHeight);
     }
     const x = Math.max(40, Math.min(innerWidth - 40, ox + (dx / len) * r)), y = Math.max(80, Math.min(innerHeight - 160, oy + (dy / len) * r));
-    return brushMark(x, y, ang, 1.8); // (larger than the edge strokes: missed at the court's stair, proof r10)
+    return { x, y, ang };
   };
   S.every(() => {
     const t = E.state.t;
     const way = wayOf();
     const held = document.body.classList.contains('pp-held') || E.momentHold || E.heldStill || !S.story?.started;
-    if (!way || held || E.ui.cardShowing || S.nearThing) {
+    if (!way || held || S.nearThing) {
       since = t;
-      if (guiding && (held || E.ui.cardShowing)) (guiding.fade(0.3), (guiding = null));
+      if (guiding) (guiding.fade(0.3), (guiding = null));
+      ringOff();
       return;
     }
     const key = `${way.x.toFixed(1)},${way.z.toFixed(1)}`;
     const d = Math.hypot(h.pos.x - way.x, h.pos.z - way.z);
-    if (key !== wayKey) (wayKey = key), (bestD = d), (since = t);
+    if (key !== wayKey) (wayKey = key), (bestD = d), (since = t), (ringSince = t);
     if (d < bestD - 0.5) {
       bestD = d;
       since = t;
       if (guiding) (guiding.fade(0.5), (guiding = null)); // (he heads that way: it goes)
     }
-    if (!guiding && !shown && t - since > 8 && d > 1.5) {
-      const g = (guiding = point(way));
-      // (drawn where he stood: it goes after 6 s of the clock as well, and comes again where he is if he still makes no way)
-      if (g) setTimeout(() => guiding === g && (g.fade(0.7), (guiding = null)), 9000);
-      since = t;
-      bestD = d;
-    }
+    const a = !shown && d > 1.5 && (guiding || t - since > 3) ? point(way) : null;
+    if (a && guiding) guiding.move(a.x, a.y, a.ang);
+    else if (a) guiding = brushMark(a.x, a.y, a.ang, 1.8, true); // (larger than the edge strokes: missed at the court's stair, proof r10)
+    else if (guiding) (guiding.fade(0.4), (guiding = null), offFrame || (since = t));
+    goalRing(way, d, t);
   });
-  S.onLeave(() => (guiding?.remove?.(), (guiding = null)));
+  S.onLeave(() => (guiding?.remove?.(), (guiding = null), ring?.remove?.(), (ring = null)));
   S.every(() => {
     const t = E.state.t, dt = t - lastT;
     lastT = t;
@@ -987,16 +1010,50 @@ function edgeWords(S) {
 }
 
 /* One small brush stroke in the game's ink, an open chevron, at (x, y) CSS px, pointing along `ang` (radians, screen). */
-function brushMark(x, y, ang, scale = 1) {
+function brushMark(x, y, ang, scale = 1, alive = false) {
   const el = document.createElement('div');
   el.className = 'pp-way';
-  el.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:44px;height:30px;margin:-15px 0 0 -22px;pointer-events:none;z-index:3;opacity:0;transition:opacity .5s ease;transform:rotate(${ang}rad) scale(${scale})`;
-  el.innerHTML = '<svg viewBox="0 0 44 30" width="44" height="30"><path d="M6 4 C16 9 26 13 37 15 C27 17.5 17 21 7 26.5" fill="none" stroke="rgba(244,236,218,.75)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 4 C16 9 26 13 37 15 C27 17.5 17 21 7 26.5" fill="none" stroke="#2a2118" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg>';
+  el.style.cssText = 'position:fixed;left:0;top:0;width:44px;height:30px;margin:-15px 0 0 -22px;pointer-events:none;z-index:3;opacity:0;transition:opacity .5s ease';
+  // (one that stays by him is moved each step, and beckons a little along its own way: ui.js's pp-way-go)
+  const move = (X, Y, A) => (el.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) rotate(${A.toFixed(3)}rad) scale(${scale})`);
+  move(x, y, ang);
+  const chevron = 'M6 4 C16 9 26 13 37 15 C27 17.5 17 21 7 26.5';
+  // (the one that leads him is a whole arrow, shaft and head, pale with an ink edge: the chevron alone, ink in a pale
+  // halo, came out on the hall's dark floor as a hollow "7" that pointed nowhere; the owner on a phone, 12-15)
+  const arrow = 'M3 16 C13 13.6 24 13.8 37 15 M26 5.5 C30 9.5 35 13 41 15 C35 17.5 30 21 26.5 25.5';
+  el.innerHTML = alive
+    ? `<svg viewBox="0 0 44 30" width="44" height="30" style="overflow:visible;animation:pp-way-go 1.5s ease-in-out infinite"><path d="${arrow}" fill="none" stroke="rgba(30,23,16,.85)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${arrow}" fill="none" stroke="#f6eedb" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    : `<svg viewBox="0 0 44 30" width="44" height="30"><path d="${chevron}" fill="none" stroke="rgba(244,236,218,.75)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="${chevron}" fill="none" stroke="#2a2118" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg>`;
   document.body.append(el);
   void el.offsetWidth; // (laid out at 0 first, so the change to 1 fades in)
   el.style.opacity = '1';
   return {
     el,
+    move,
+    remove: () => el.remove(),
+    fade: (sec = 0.6) => ((el.style.transition = `opacity ${sec}s ease`), (el.style.opacity = '0'), setTimeout(() => el.remove(), sec * 1000 + 50)),
+  };
+}
+
+/* An open brush ring lying on the ground, in the stroke's ink: where the story waits for him (edgeWords' goalRing).
+   Placed each step: its middle at (x, y) CSS px, `r` px wide to each side and `k` of that tall (a circle seen aslant). */
+function ringMark() {
+  const el = document.createElement('div');
+  el.className = 'pp-way pp-goal';
+  el.style.cssText = 'position:fixed;left:0;top:0;width:60px;height:30px;pointer-events:none;z-index:2;opacity:0;transition:opacity .8s ease';
+  const arc = 'M76 13 A45 45 0 1 0 94 41';
+  el.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible;animation:pp-goal 2.6s ease-in-out infinite"><path d="${arc}" fill="none" stroke="rgba(30,23,16,.8)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${arc}" fill="none" stroke="#f6eedb" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  document.body.append(el);
+  void el.offsetWidth;
+  el.style.opacity = '1';
+  let w = 0, hgt = 0;
+  return {
+    el,
+    move(x, y, r, k) {
+      const W = Math.round(r * 2), H = Math.max(6, Math.round(r * 2 * k));
+      if (W !== w || H !== hgt) ((w = W), (hgt = H), (el.style.width = `${W}px`), (el.style.height = `${H}px`));
+      el.style.transform = `translate(${(x - W / 2).toFixed(1)}px, ${(y - H / 2).toFixed(1)}px)`;
+    },
     remove: () => el.remove(),
     fade: (sec = 0.6) => ((el.style.transition = `opacity ${sec}s ease`), (el.style.opacity = '0'), setTimeout(() => el.remove(), sec * 1000 + 50)),
   };

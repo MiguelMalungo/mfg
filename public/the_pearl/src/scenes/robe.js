@@ -130,12 +130,17 @@ const PLATE = {
   inSec: 1.0, // (the event's dissolve)
   hold: 6.0, // (with inSec: the verse's 7 s, LINES.mirror; a phone's glance comes back by its end)
 };
-// (the plate's picture, asked for once when the module loads, so the event's swap has it ready)
-const PLATE_IMG = typeof Image === 'undefined' ? Promise.resolve(null) : (() => {
-  const im = new Image();
-  im.src = PLATE.plate;
-  return im.decode().then(() => im, () => null);
-})();
+// (the plate's picture, asked for once, so the event's swap has it ready: but not as the module loads. The hall
+// imports this file for the robe he wears there, and every first visit paid 1.8 MB for chapter 6's picture before the
+// title. Now a minute into the game, in the background, or when the mirror is made ready, whichever is first; 12-15)
+let PLATE_IMG = null;
+const plateImage = () =>
+  (PLATE_IMG ||= typeof Image === 'undefined' ? Promise.resolve(null) : (() => {
+    const im = new Image();
+    im.src = PLATE.plate;
+    return im.decode().then(() => im, () => null);
+  })());
+if (typeof setTimeout !== 'undefined') setTimeout(plateImage, 60000);
 /** The room's painting back to its own picture, the card taken away, the chapter's leave given back. */
 function dropPlates(E, ch = E.chapter, keep = false) {
   const P = ch?.__robePlates;
@@ -536,7 +541,7 @@ export async function play(E, o = {}) {
   // (the plate round: an earlier run's plate away first; whether this run has one: the room's painting is its empty
   // picture and the plate's is there, on the same grid)
   dropPlates(E);
-  const plateImg = shot?.size && E.shotCam?.on && PLATE.room.test(String(shot.painting || '')) ? await PLATE_IMG : null;
+  const plateImg = shot?.size && E.shotCam?.on && PLATE.room.test(String(shot.painting || '')) ? await plateImage() : null;
   // (12-14 22:16 the room's paintings went to twice their size (2912 x 1632; the -1x files beside them): the plate must
   // be the room picture's own size, on the place's grid (shot.size, 1456 x 816) by its aspect)
   const roomImg = E.chapter?.shot?.tex?.image;

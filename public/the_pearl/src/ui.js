@@ -214,7 +214,7 @@ body.touch #nub { background: radial-gradient(circle, rgba(184, 148, 102, .5), r
 @media (min-width: 601px) and (max-width: 999px) { #banner { top: calc(40px + env(safe-area-inset-top)); } }
 @media (min-width: 1000px) { #banner { left: 14px; transform: none; } }
 @media (max-width: 999px) { body:has(#card.on) #banner { opacity: 0; } } /* (the verse stands where the sign is: the sign steps out while it shows) */
-#pp-act.quiet { opacity: .38; } /* (nothing near: faint, so a blank button does not read as broken; the cast, r15) */
+#pp-act.quiet { opacity: 0 !important; pointer-events: none; } /* (nothing near: gone. Faint, it still read as broken: the owner on a phone, 12-15, "a button in bottom right that does nothing") */
 #pp-jump { right: calc(100px + env(safe-area-inset-right)); bottom: calc(80px + env(safe-area-inset-bottom)); width: 60px; height: 60px; }
 #pp-jump span { font-size: 10px; }
 body.pp-held #stick { opacity: 0 !important; transition: opacity .3s ease; }
@@ -227,6 +227,9 @@ body.touch #stick.pp-shy:not(.held) { opacity: .08; }
 #pp-jump.pp-call { animation: pp-call 1.4s ease-in-out infinite; } /* (the first time a jump is wanted: the button breathes) */
 body:has(#card.on) #pp-jump:not(.pp-call) { opacity: .38; } /* (under a verse, with nothing to jump, the button goes faint: its word read as a call under J 4-5; cast-r22) */
 @keyframes pp-call { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+/* (the way's stroke that stays by him beckons along its own way; the ring where the story waits breathes: story.js) */
+@keyframes pp-way-go { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(6px); } }
+@keyframes pp-goal { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 `;
 
 export function makeUI() {

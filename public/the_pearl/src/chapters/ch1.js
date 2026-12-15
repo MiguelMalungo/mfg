@@ -42,7 +42,6 @@ const pillars = (z0, z1, step, x = 3.4) => {
 /* ───────── 1a the hall ───────── */
 const hall = {
   name: 'hall',
-  jumps: false, // (no jump button in chapter 1: nothing here asks for one; the lead after r09)
   wears: ['robe'], // (the robe of glory, his in the father's house until it is let go in 1b)
   spawn: 'start',
   marks: {
@@ -279,6 +278,7 @@ const hall = {
     { do: (S) => S.tween(0.6, (k) => S.E.ui.ink?.(0.35 * k)) },
     { line: 'J1_2', sec: 7, wait: false }, // (the nurses in view: they are the nurturers of verse 2)
     { do: (S) => teachWalk(S) },
+    { do: (S) => glance(S), wait: false },
     { do: (S) => S.tween(1.2, (k) => S.E.ui.ink?.(0.35 * (1 - k))), wait: false },
     // (the bird's way: straight to the channel on the load's side, then over it, then to the load. Either channel,
     // crossed anywhere (the plank too), counts; if he finds the load first, by any way, the way is done. Proof's r02
@@ -371,6 +371,26 @@ function teachBack(S) {
   });
 }
 
+/* on a narrow window (a phone held upright) the nurses stand outside the frame when he wakes: under the first verse the
+   frame goes to them and comes back, so that he has seen where they are (the owner on a phone, 12-15: "i dont understand
+   where he should go"). His first step ends it at once. */
+function glance(S) {
+  const E = S.E, sc = E.shotCam, A = S.mark('nurseA') || S.mark('load'), B = S.mark('nurseB') || A;
+  if (!sc?.lean || !sc.toPixel || !sc.win || !A) return;
+  S.wait(1.4).then(() => {
+    // (the middle between the two women, at their waists)
+    const [px, py] = sc.toPixel((A.x + B.x) / 2, (A.y ?? 0) + 0.9, (A.z + B.z) / 2);
+    if (px > sc.win.x + sc.win.w * 0.1 && px < sc.win.x + sc.win.w * 0.9) return; // (they are in the window: a wide screen)
+    const h = E.hero, from = { x: h.pos.x, z: h.pos.z }, st = S.mark('start');
+    if (taken(S) || (st && Math.hypot(h.pos.x - st.x, h.pos.z - st.z) > 1)) return; // (he is on his way already)
+    let on = true, stop = null;
+    const end = () => on && ((on = false), sc.lean?.(null), stop?.());
+    sc.lean([px, py], 1, null, { free: true });
+    stop = S.every(() => Math.hypot(h.pos.x - from.x, h.pos.z - from.z) > 0.4 && end());
+    S.wait(5).then(end); // (the frame takes some 2.5 s to come to them, eased)
+  });
+}
+
 /* the first steps: a quiet mark under him, "walk" and the keys, gone once he has gone two metres */
 function teachWalk(S) {
   const h = S.E.hero, from = { x: h.pos.x, z: h.pos.z };
@@ -391,7 +411,7 @@ function teachWalk(S) {
 function teachJump(S, pairs) {
   const E = S.E, h = E.hero, v = new THREE.Vector3();
   const J = S.jump;
-  let shown = null, done = 0, bumps = 0, wasStill = false, lastJumps = J?.jumps ?? 0, want = true;
+  let shown = null, done = 0, bumps = 0, wasStill = false, lastJumps = J?.jumps ?? 0, want = true, lipAt = null, lipFrom = E.state.t;
   const btn = () => document.getElementById('pp-jump');
   const call = (on) => btn()?.classList.toggle('pp-call', on);
   const stop = S.every(() => {
@@ -404,12 +424,24 @@ function teachJump(S, pairs) {
     const still = atLip && (h.speed ?? 0) < 0.25 && (mv?.k ?? 0) > 0.05;
     if (still && !wasStill && !want && ++bumps >= 3) want = true;
     wasStill = still;
+    // (and anywhere else along a channel, when he stands at its lip turned to the water: the marks are single points on
+    // water 30 m long, and on a phone the owner met the rest of it as a wall, "u cant jump", 12-15. The same test as
+    // story.js's for a gap to jump: no floor just ahead, and floor again beyond it)
+    const fx = Math.sin(h.facing ?? 0), fz = Math.cos(h.facing ?? 0), nav = S.ch.nav, t = E.state.t;
+    const L = (d) => nav?.locate?.(h.pos.x + fx * d, h.pos.z + fz * d, h.pos.y);
+    const gapAhead = !J.air && !!nav?.locate && !L(0.6) && !!(L(1.6) || L(2.4) || L(3.2));
+    if (!gapAhead) lipFrom = t;
+    // (whoever has jumped once already, somewhere else, and now stands pushing at the water for a second: say it again)
+    if (!want && gapAhead && t - lipFrom > 1 && (mv ? (mv.k ?? Math.hypot(mv.x ?? 0, mv.y ?? 0)) : 0) > 0.3) want = true;
     if (!want) return;
     let near = null;
     for (const [a, b] of pairs) {
       const A = S.mark(a), B = S.mark(b);
       if (A && B && Math.hypot(h.pos.x - A.x, h.pos.z - A.z) < 1.6) near = [A, B];
     }
+    if (!near && !lipAt && t - lipFrom > 0.25) lipAt = [{ x: h.pos.x, z: h.pos.z }, { x: h.pos.x + fx * 2.4, z: h.pos.z + fz * 2.4 }];
+    if (lipAt && (J.air || Math.hypot(h.pos.x - lipAt[0].x, h.pos.z - lipAt[0].z) > 1.3)) lipAt = null;
+    if (!near && lipAt) near = lipAt;
     // (one prompt at a time: an act word ("take") puts the jump word away at once, not by a fade that runs into it)
     if (S.nearThing) {
       if (shown) (shown.remove?.(), (shown = null), call(false));
@@ -432,7 +464,6 @@ function teachJump(S, pairs) {
 /* ───────── 1b the end of the hall ───────── */
 const hallend = {
   name: 'hallend',
-  jumps: false, // (no jump button in chapter 1: nothing here asks for one; the lead after r09)
   wears: ['robe'],
   spawn: 'start',
   marks: {
@@ -503,7 +534,6 @@ const hallend = {
 /* ───────── 1c the stair and the gate ───────── */
 const stair = {
   name: 'stair',
-  jumps: false, // (no jump button in chapter 1: nothing here asks for one; the lead after r09)
   place: 'stairdown', // (places A's descent, 16b-stairdown-2; the place `stair` is chapter 7's way up)
   spawn: 'start',
   marks: {
