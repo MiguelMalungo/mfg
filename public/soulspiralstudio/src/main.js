@@ -38,6 +38,7 @@ function fitAll() {
 
 /* ---------- the parts of the page ---------- */
 const parts = $$('[data-pose]');
+const END = Math.max(...parts.map((p) => +p.dataset.pose));      // the last view: the mark from above
 const gates = $$('.gate').map((el) => ({ el, stage: $('.gate__stage', el), video: $('.reel__video', el), hero: el.classList.contains('gate--hero'), open: -1, playing: false, paused: false }));
 const where = $('#where');
 const hint = $('#hint');
@@ -119,7 +120,7 @@ const loopSeen = new IntersectionObserver((entries) => {
 for (const v of $$('.trailer__loop')) loopSeen.observe(v);
 const cinema = $('#cinema');
 const cinemaVideo = $('#cinema-video');
-const TRAILERS = { wp: 'assets/video/wp-trailer.mp4', fw: 'assets/video/fw-trailer.mp4', stg: 'assets/video/stg-trailer.mp4' };
+const TRAILERS = { pl: 'assets/video/pl-trailer.mp4', wp: 'assets/video/wp-trailer.mp4', fw: 'assets/video/fw-trailer.mp4', stg: 'assets/video/stg-trailer.mp4' };
 let cinemaFrom = null;
 for (const b of $$('[data-cinema]')) {
   b.addEventListener('click', () => {
@@ -215,12 +216,12 @@ async function start() {
     const prev = i > 0 ? +parts[i - 1].dataset.pose : pose;
     state.a = prev;
     state.b = pose;
-    state.mix = prev === pose ? 1 : smooth(0.0, pose === 5 ? 0.55 : 0.3, f);
+    state.mix = prev === pose ? 1 : smooth(0.0, pose === END ? 0.55 : 0.3, f);
     state.f = f;
     state.slitX = slitX;
     state.vf = parts[i].classList.contains('inside') ? f : parts[i].classList.contains('gate') ? 0 : 1;
     // at the end: the clear space between the frame and the last words, where the mark is to stand
-    if (pose === 5) { state.endTop = frameEl.offsetHeight / vh; state.endBottom = clamp(endLine.getBoundingClientRect().top / vh, 0, 1) - 0.012; }
+    if (pose === END) { state.endTop = frameEl.offsetHeight / vh; state.endBottom = clamp(endLine.getBoundingClientRect().top / vh, 0, 1) - 0.012; }
 
     // the doors
     let covered = false;

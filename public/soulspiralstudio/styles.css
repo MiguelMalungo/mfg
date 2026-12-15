@@ -94,10 +94,11 @@ html.no-js .loader, html.plain .loader { display: none; }
 .gate { position: relative; height: 270svh; }
 .gate--hero { height: 230svh; }
 .gate__stage { position: sticky; top: 0; height: 100svh; overflow: clip; --open: 0; --gape: 0px; --x1: 58%; --x2: 62%; --x3: 80%; }
-/* each game's openings are cut where its own words break: THE WILD | PENDULUM, THE | FOURTH | WAY, SHADOW | TO | GOLD | (its facts) */
-.gate[data-bars='1']:not(.gate--hero) .gate__stage { --x1: 50%; }
-.gate[data-bars='2'] .gate__stage { --x1: 23%; --x2: 62%; }
-.gate[data-bars='3'] .gate__stage { --x1: 36%; --x2: 52%; --x3: 77%; }
+/* each game's openings are cut where its own words break: THE | PEARL, THE | WILD | PENDULUM, THE | FOURTH | WAY | (its facts), SHA | DOW | TO | GOLD | (its facts) */
+.gate[data-bars='1']:not(.gate--hero) .gate__stage { --x1: 38%; }
+.gate[data-bars='2'] .gate__stage { --x1: 22%; --x2: 49%; }
+.gate[data-bars='3'] .gate__stage { --x1: 20%; --x2: 52%; --x3: 76%; }
+.gate[data-bars='4'] .gate__stage { --x1: 20%; --x2: 39.5%; --x3: 55%; --x4: 77.5%; }
 .gate__behind { position: absolute; inset: 0; background: #000; }
 .gate--hero .gate__behind { display: none; }
 /* before the place is drawn the opening is shut: a strip of paper that draws back from its middle */
@@ -112,10 +113,14 @@ html.plain .gate--hero .gate__stage::before { content: none; }
 .gate[data-bars='3'] .door--m { left: calc(var(--x1) + var(--slit) / 2); width: calc(var(--x2) - var(--x1) - var(--slit)); }
 .gate[data-bars='3'] .door--n { left: calc(var(--x2) + var(--slit) / 2); width: calc(var(--x3) - var(--x2) - var(--slit)); }
 .gate[data-bars='3'] .door--z { left: calc(var(--x3) + var(--slit) / 2); right: 0; }
+.gate[data-bars='4'] .door--m { left: calc(var(--x1) + var(--slit) / 2); width: calc(var(--x2) - var(--x1) - var(--slit)); }
+.gate[data-bars='4'] .door--n { left: calc(var(--x2) + var(--slit) / 2); width: calc(var(--x3) - var(--x2) - var(--slit)); }
+.gate[data-bars='4'] .door--o { left: calc(var(--x3) + var(--slit) / 2); width: calc(var(--x4) - var(--x3) - var(--slit)); }
+.gate[data-bars='4'] .door--z { left: calc(var(--x4) + var(--slit) / 2); right: 0; }
 .door--z { transform: translate3d(calc(var(--open) * 101% + var(--gape)), 0, 0); }
-.door--m { transform: translate3d(0, calc(var(--open) * -101%), 0); }
+.door--m, .door--o { transform: translate3d(0, calc(var(--open) * -101%), 0); }
 .door--n { transform: translate3d(0, calc(var(--open) * 101%), 0); }
-.door--m, .door--n { padding-inline: clamp(8px, 1vw, 18px); }
+.door--m, .door--n, .door--o { padding-inline: clamp(8px, 1vw, 18px); }
 .gate__title { margin-left: -0.02em; }
 /* hurrying squeezes the words; holding still lets them out again */
 .gate .fit__ln { transform: scaleX(calc(0.84 + 0.16 * var(--pres, 1))); }
@@ -230,7 +235,7 @@ html.plain .gate--hero .gate__stage::before { content: none; }
 .end { position: relative; z-index: 2; min-height: 150svh; display: flex; align-items: flex-end; padding-bottom: clamp(26px, 4.5svh, 54px); color: var(--bone); }
 .end__grid { display: grid; gap: clamp(14px, 2.6svh, 30px); }
 .end__line { font-size: var(--t-l); font-weight: 500; letter-spacing: -0.012em; }
-.end__links { display: flex; flex-wrap: wrap; gap: 4px clamp(14px, 1.9vw, 30px); border-top: 3px solid var(--bone); padding-top: 12px; }
+.end__links { display: flex; flex-wrap: wrap; gap: 4px clamp(12px, 1.6vw, 28px); border-top: 3px solid var(--bone); padding-top: 12px; }
 .link { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; transition: color 0.3s linear; }
 .link span { padding-bottom: 4px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px no-repeat; transition: background-size 0.5s var(--ease); }
 .link:hover span, .link:focus-visible span { background-size: 100% 3px; }
@@ -262,6 +267,12 @@ html:is(.plain, .no-js) .gate:not(.gate--hero) .door:not(.door--a) { padding-top
 html:is(.plain, .no-js) .gate:not(.gate--hero) .door:not(.door--z) { padding-bottom: 0; }
 html:is(.plain, .no-js) .door .gate__meta { order: 2; margin-top: 0; }
 html:is(.plain, .no-js) .gate--hero .door--a { padding-top: calc(var(--frame-h) + 6svh); min-height: 70svh; }
+/* laid flat, SHA and DOW stand side by side again and make one word; the paper under the pieces leaves no hairline between them */
+html:is(.plain, .no-js) .gate__stage { background: var(--bone); }
+html:is(.plain, .no-js) .gate[data-bars='4'] .gate__stage { grid-template-columns: 1fr 1fr; }
+html:is(.plain, .no-js) .gate[data-bars='4'] .gate__stage > :not(.door--a, .door--m) { grid-column: 1 / -1; }
+html:is(.plain, .no-js) .gate[data-bars='4'] .door--a { padding-right: 0; }
+html:is(.plain, .no-js) .gate[data-bars='4'] .door--m { padding-left: 0; }
 html:is(.plain, .no-js) .gate__behind { position: relative; aspect-ratio: 16 / 9; order: 9; }
 html:is(.plain, .no-js) .gate__sill { position: relative; transform: none; }
 html:is(.plain, .no-js) .reel__bar { position: relative; order: 10; left: auto; right: auto; bottom: auto; opacity: 1; pointer-events: auto; padding: 8px var(--gutter) 28px; background: var(--bone); }
@@ -270,9 +281,10 @@ html:is(.plain, .no-js) .inside { isolation: isolate; background: var(--night); 
 /* with no live scene, each part keeps a still of its place in the monument (made from the scene itself) */
 html:is(.plain, .no-js) .inside::before { content: ''; position: absolute; z-index: -2; inset: 0 0 auto 0; height: min(100%, 118svh); background: center / cover no-repeat; -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent); mask-image: linear-gradient(to bottom, #000 72%, transparent); }
 html:is(.plain, .no-js) .inside--hero::before { background-image: url('assets/img/still-place.webp'); --vx: 0.7; }
-html:is(.plain, .no-js) #the-ember::before { background-image: url('assets/img/still-ember.webp'); --vx: 0.48; }
-html:is(.plain, .no-js) #the-lantern::before { background-image: url('assets/img/still-lantern.webp'); --vx: 0.22; }
-html:is(.plain, .no-js) #the-vessel::before { background-image: url('assets/img/still-vessel.webp'); --vx: 0.72; }
+html:is(.plain, .no-js) #the-one-pearl::before { background-image: url('assets/img/still-pearl.webp'); --vx: 0.77; }
+html:is(.plain, .no-js) #the-ember::before { background-image: url('assets/img/still-ember.webp'); --vx: 0.165; }
+html:is(.plain, .no-js) #the-lantern::before { background-image: url('assets/img/still-lantern.webp'); --vx: 0.6; }
+html:is(.plain, .no-js) #the-vessel::before { background-image: url('assets/img/still-vessel.webp'); --vx: 0.33; }
 html:is(.plain, .no-js) .end { min-height: 100svh; background: var(--night); }
 html:is(.plain, .no-js) .end::before { content: ''; position: absolute; z-index: -1; left: 50%; top: calc(var(--frame-h) + 2svh); width: min(60vw, 46svh, 400px); aspect-ratio: 1; translate: -50% 0; background: url('assets/img/still-mark.webp') center / cover no-repeat; -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%); mask-image: radial-gradient(closest-side, #000 58%, transparent 100%); }
 html:is(.plain, .no-js) .inside--hero { min-height: 0; padding-block: 12svh; }
@@ -303,8 +315,9 @@ html.no-js .reel__bar { display: none; }
   .gate__stage { --x1: 50%; }
   .gate[data-bars='2'] .gate__stage { --x1: 33.4%; --x2: 66.6%; }
   .gate[data-bars='3'] .gate__stage { --x1: 25%; --x2: 53%; --x3: 81%; }
+  .gate[data-bars='4'] .gate__stage { --slit: 24px; --x1: 22%; --x2: 45%; --x3: 68%; --x4: 91%; }
   .door { padding: calc(var(--frame-h) + 10px) 8px calc(var(--sill-h, 0px) + 14px); }
-  .door--m, .door--n { padding-inline: 6px; }
+  .door--m, .door--n, .door--o { padding-inline: 6px; }
   .door .gate__meta { display: none; }
   html:not(.plain):not(.no-js) .gate:not(.gate--hero) .gate__title { writing-mode: vertical-rl; rotate: 180deg; align-self: center; margin: 0; }
   .gate:not(.gate--hero) .door { justify-content: flex-end; }

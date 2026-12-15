@@ -1,9 +1,10 @@
 /*
- * The light and its three vessels. One point of light travels the whole page; what holds it changes:
+ * The light and its four vessels. One point of light travels the whole page; what holds it changes:
  *   0  bare: the light on its own (the mark's centre dot)
  *   1  the lantern of The Fourth Way (blender/lantern_build.py)
  *   2  the sealed vessel of Shadow to Gold (blender/flask.py); its contents turn black, white, red, gold
  *   3  the ember in its sphere of gold rings, of The Wild Pendulum
+ *   4  the pearl of The Pearl: the light is the thing itself
  * Each vessel is real geometry round the light, so the light throws that vessel's own shadows on the walls.
  */
 import * as THREE from 'three';
@@ -40,7 +41,7 @@ function tame(material, diffuse, specular, key) {
 }
 
 export function makeVessels({ rig, lamp, gltfLoader, low, time }) {
-  const groups = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); rig.add(g); return g; });
+  const groups = [0, 1, 2, 3, 4].map(() => { const g = new THREE.Group(); rig.add(g); return g; });
   const color = new THREE.Color();
   const tmpC = new THREE.Color();
 
@@ -226,11 +227,38 @@ export function makeVessels({ rig, lamp, gltfLoader, low, time }) {
     groups[3].userData.ball = ball;
   }
 
-  const BASE = [col('#ffc995'), col('#ffb45e'), col('#f4eedd'), col('#ff8a3c')];
+  /* ---- 4: the pearl ---- */
+  const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.26, 72, 48), new THREE.ShaderMaterial({
+    uniforms: { uTime: time }, fog: false,
+    vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; varying float vUp; void main(){ vP = position; vN = normalize(normalMatrix * normal); vUp = normal.y; vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform float uTime; varying vec3 vP; varying vec3 vN; varying vec3 vV; varying float vUp; ${NOISE}
+      void main(){
+        vec3 n = normalize(vN), vw = normalize(vV);
+        float ndv = clamp(dot(n, vw), 0.0, 1.0);
+        // nacre: thin layers of shell, rose to cream to sea green with the angle they are seen at, drifting slowly
+        float lay = fbm(vP * vec3(6.0, 11.0, 6.0) + vec3(0.0, uTime * 0.035, uTime * 0.02));
+        float ang = ndv * 1.15 + lay * 0.8 + vUp * 0.22;
+        vec3 orient = 0.5 + 0.5 * cos(6.283 * (ang + vec3(0.0, 0.14, 0.3)));
+        float film = 0.18 + 0.34 * (1.0 - ndv);
+        vec3 body = mix(vec3(1.0, 0.93, 0.82), orient * vec3(1.08, 0.98, 0.94) + 0.12, film);
+        // lit from the low sky behind and above, dark gold where it turns to the ground, a light of its own at the heart
+        float sky = smoothstep(-0.75, 0.95, vUp);
+        vec3 shade = mix(vec3(0.2, 0.135, 0.07), vec3(1.0), sky);
+        float heart = 0.5 + 0.4 * pow(ndv, 1.6);
+        float bounce = smoothstep(-0.35, -0.95, vUp) * 0.34;
+        float edge = pow(1.0 - ndv, 3.2) * 0.42 * sky;
+        vec3 l1 = normalize(vec3(-0.42, 0.8, 0.5));
+        float rr = max(dot(reflect(-l1, n), vw), 0.0);
+        float sp = pow(rr, 120.0) * 2.2 + pow(rr, 14.0) * 0.2;
+        gl_FragColor = vec4(body * (shade * heart + bounce * vec3(1.0, 0.86, 0.66) + edge) * 0.98 + vec3(1.0, 0.96, 0.9) * sp, 1.0); }`,
+  }));
+  groups[4].add(pearl);
+
+  const BASE = [col('#ffc995'), col('#ffb45e'), col('#f4eedd'), col('#ff8a3c'), col('#fff0d6')];
   const STAGE = [col('#9aa3b0'), col('#fff4df'), col('#ff4a38'), col('#ffc35a')];
-  const HALO = [1.25, 0.3, 0.42, 0.6];
-  const HALO_I = [0.42, 0.22, 0.2, 0.34];
-  const POWER = [1, 1, 1, 1];
+  const HALO = [1.25, 0.3, 0.42, 0.6, 1.7];
+  const HALO_I = [0.42, 0.22, 0.2, 0.34, 0.16];
+  const POWER = [1, 1, 1, 1, 1];
   let stage = 0;
   const vel = new THREE.Vector3(), last = new THREE.Vector3(), tilt = new THREE.Vector2();
 
@@ -245,7 +273,7 @@ export function makeVessels({ rig, lamp, gltfLoader, low, time }) {
 
     color.setRGB(0, 0, 0);
     let sum = 0, haloS = 0, haloI = 0, pw = 0;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < groups.length; k++) {
       const wk = w[k];
       groups[k].visible = wk > 0.003;
       if (!groups[k].visible) continue;

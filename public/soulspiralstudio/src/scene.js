@@ -249,6 +249,8 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
   const NIGHT = { zenith: col('#04060b'), horizon: col('#16233a'), glow: col('#31476b'), fog: col('#131d30'), fogD: 0.0052, moon: 1, moonCol: col('#dfe8ff'), stars: 1, hemiSky: col('#31466b'), hemi: 0.55, moonI: 0.5, exposure: 1.0, bloom: 0.13 };
   const SEPIA = { zenith: col('#050403'), horizon: col('#241808'), glow: col('#4a2f12'), fog: col('#1c1309'), fogD: 0.03, moon: 0.1, moonCol: col('#ffdcae'), stars: 0.25, hemiSky: col('#4a3520'), hemi: 0.34, moonI: 0.06, exposure: 1.0, bloom: 0.42 };
   const TEAL = { zenith: col('#01080a'), horizon: col('#0c3a3f'), glow: col('#1b6f73'), fog: col('#0a3034'), fogD: 0.013, moon: 0.75, moonCol: col('#bfeee6'), stars: 0.8, hemiSky: col('#1a5257'), hemi: 0.6, moonI: 0.32, exposure: 1.0, bloom: 0.38 };
+  // the gold paper and ink of The Pearl: a low bright sky, everything in front of it dark
+  const INK = { zenith: col('#1b150d'), horizon: col('#a8834a'), glow: col('#e0b978'), fog: col('#8d6d40'), fogD: 0.026, moon: 0.35, moonCol: col('#ffe9c4'), stars: 0, hemiSky: col('#8a6c42'), hemi: 0.5, moonI: 0.12, exposure: 1.0, bloom: 0.3 };
   const DEEP = { ...NIGHT, horizon: col('#101a2c'), glow: col('#22344f'), fogD: 0.008, hemi: 0.45 };
 
   const heroAz = moonAz + Math.PI + 0.24;      // stand opposite the moon, a little to one side
@@ -266,22 +268,29 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
   const C = armFrame(2, 0.9);
   const lampC = C.p.clone().setY(2.05);
 
+  // the pearl: on the water inside the curve of the first wall, which lies round it as the serpent does
+  const P = armFrame(0, 0.86);
+  const lampP = P.p.clone().addScaledVector(P.n, 3.4).setY(0.36);
+
   // in the page's order; each view names its own vessel, light and mood
   const POSES = [
     // 0 hero
     sph(new V3(0, 1.3, 0), heroAz, 79.5, 46, { fov: 34, lamp: summit, power: 230, vessel: 0, mood: NIGHT, carry: [5.6, 0.0, 4.6], shift: [-0.12, -0.05], ring: 0.5 }),
-    // 1 ember (The Wild Pendulum)
+    // 1 pearl (The Pearl)
+    viewFrom(lampP.clone().addScaledVector(P.t, 3.6).addScaledVector(P.n, 0.9).setY(0.85), lampP.clone().addScaledVector(P.t, -2.0).setY(0.95),
+      { fov: 36, lamp: lampP, power: 20, vessel: 4, mood: INK, carry: [0.4, 0.0, 0.3], shift: [-0.19, 0.0], ring: 1, up: 0.12 }),
+    // 2 ember (The Wild Pendulum)
     viewFrom(lampC.clone().addScaledVector(C.t, 2.6).addScaledVector(C.n, -1.5).setY(1.75), lampC.clone().addScaledVector(C.t, -3.6).addScaledVector(C.n, 0.7).setY(2.1),
-      { fov: 36, lamp: lampC, power: 26, vessel: 3, mood: TEAL, carry: [0.5, 0.3, 0], shift: [-0.16, 0.02], ring: 1 }),
-    // 2 lantern (The Fourth Way)
+      { fov: 36, lamp: lampC, power: 26, vessel: 3, mood: TEAL, carry: [0.5, 0.3, 0], shift: [0.16, 0.02], ring: 1 }),
+    // 3 lantern (The Fourth Way)
     viewFrom(lampA.clone().addScaledVector(A.t, -1.3).addScaledVector(A.n, 1.2).setY(1.47), lampA.clone().addScaledVector(A.t, 0.55).addScaledVector(A.n, -0.3).setY(1.56),
-      { fov: 33, lamp: lampA, power: 38, vessel: 1, mood: NIGHT, carry: [0.42, 0.2, 0], shift: [0.19, 0.0], ring: 1 }),
-    // 3 vessel (Shadow to Gold)
+      { fov: 33, lamp: lampA, power: 38, vessel: 1, mood: NIGHT, carry: [0.42, 0.2, 0], shift: [-0.19, 0.0], ring: 1 }),
+    // 4 vessel (Shadow to Gold)
     viewFrom(lampB.clone().addScaledVector(B.t, 1.05).addScaledVector(B.n, 1.25).setY(1.4), lampB.clone().addScaledVector(B.t, -0.4).addScaledVector(B.n, -0.35).setY(1.5),
-      { fov: 33, lamp: lampB, power: 11, vessel: 2, mood: SEPIA, carry: [0.36, 0.18, 0], shift: [-0.19, 0.0], ring: 1 }),
-    // 4 the studio: high and wide, turning slowly
+      { fov: 33, lamp: lampB, power: 11, vessel: 2, mood: SEPIA, carry: [0.36, 0.18, 0], shift: [0.19, 0.0], ring: 1 }),
+    // 5 the studio: high and wide, turning slowly
     sph(new V3(0, 1.6, 0), heroAz + 2.3, 58, 66, { fov: 30, lamp: summit, power: 330, vessel: 0, mood: DEEP, carry: [4.2, 0, 3.6], shift: [0, 0], ring: 0.5 }),
-    // 5 the end: straight above, the mark
+    // 6 the end: straight above, the mark
     sph(new V3(0, 0, 0), heroAz + 3.4, 2.2, 142, { fov: 30, lamp: high, power: 1150, vessel: 0, mood: DEEP, carry: [3.4, 0, 3.4], shift: [0, 0.27], ring: 0.3 }),
   ];
   const MARK_R = M.R1 + M.W;      // the mark's reach from its middle, in metres
@@ -294,7 +303,7 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
     while (POSES[i].theta - POSES[i - 1].theta < -Math.PI) POSES[i].theta += 2 * Math.PI;
   }
 
-  const cur = { tgt: new V3(), theta: 0, phi: 1, dist: 40, fov: 30, lamp: new V3(), power: 0, carry: [0, 0, 0], shift: [0, 0], ring: 0.5, w: [1, 0, 0, 0],
+  const cur = { tgt: new V3(), theta: 0, phi: 1, dist: 40, fov: 30, lamp: new V3(), power: 0, carry: [0, 0, 0], shift: [0, 0], ring: 0.5, up: 0, w: [1, 0, 0, 0, 0],
     mood: { zenith: new THREE.Color(), horizon: new THREE.Color(), glow: new THREE.Color(), fog: new THREE.Color(), moonCol: new THREE.Color(), hemiSky: new THREE.Color(), fogD: 0.01, moon: 1, stars: 1, hemi: 0.5, moonI: 0.5, exposure: 1, bloom: 0.5 } };
   const MOOD_NUM = ['fogD', 'moon', 'stars', 'hemi', 'moonI', 'exposure', 'bloom'];
   const MOOD_COL = ['zenith', 'horizon', 'glow', 'fog', 'moonCol', 'hemiSky'];
@@ -315,6 +324,7 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
     for (let i = 0; i < 3; i++) cur.carry[i] = lerp(a.carry[i], b.carry[i], t);
     for (let i = 0; i < 2; i++) cur.shift[i] = lerp(a.shift[i], b.shift[i], t);
     cur.ring = lerp(a.ring, b.ring, t);
+    cur.up = lerp(a.up || 0, b.up || 0, t);      // (on a phone: how much higher this view's light is lifted, clear of the words)
     for (const k of MOOD_NUM) cur.mood[k] = lerp(a.mood[k], b.mood[k], t);
     for (const k of MOOD_COL) cur.mood[k].lerpColors(a.mood[k], b.mood[k], t);
     // the light changes vessel half way: the old one dies down, the new one catches
@@ -364,7 +374,7 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
     let fov = cur.fov;
     if (aspect < 1.25) fov = (2 * Math.atan(Math.tan(rad(cur.fov) / 2) * clamp(1.25 / aspect, 1, 2.3) * (aspect < 0.8 ? 0.84 : 1)) * 180) / Math.PI;
     // slide the picture so the light sits beside the words, not under them
-    let sx = phone && !heroView ? (cur.dist < 12 ? 0 : cur.shift[0] * 0.4) : cur.shift[0], sy = phone ? (cur.dist < 12 ? 0.2 : cur.shift[1] * 0.5) : cur.shift[1];
+    let sx = phone && !heroView ? (cur.dist < 12 ? 0 : cur.shift[0] * 0.4) : cur.shift[0], sy = phone ? (cur.dist < 12 ? 0.2 + cur.up : cur.shift[1] * 0.5) : cur.shift[1];
     // at the end the mark stands whole in the clear space between the frame and the last words (main.js measures that space)
     const endW = b === POSES.length - 1 ? state.mix : 0;
     if (endW > 0 && state.endBottom > state.endTop + 0.05) {
