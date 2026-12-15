@@ -1,0 +1,406 @@
+{
+ "name": "maishan",
+ "glb": "assets/places/maishan.glb",
+ "painted": true,
+ "shot": {
+  "painting": "assets/paintings/maishan.jpg",
+  "size": [
+   1904,
+   640
+  ],
+  "eye": [
+   0.0,
+   5.387,
+   0.0
+  ],
+  "target": [
+   0.0,
+   5.387,
+   -10.0
+  ],
+  "horizontal_fov_deg": 60.0,
+  "vertical_fov_deg": 21.965,
+  "shift_x": 0.0,
+  "shift_y": -0.06828,
+  "principal_px": [
+   952.0,
+   190.0
+  ],
+  "focal_px": 1648.912,
+  "shift_means": "Blender lens shift, a fraction of the wider side: +y moves the frame up, so the optical axis (the horizon of this level camera) lands shift_y*width BELOW the picture centre. principal_px is the painting pixel the optical axis passes through (y down).",
+  "source": "refs/gallery/15b-maishan-market-4.jpeg",
+  "ground": "the plane y = 0.0000 + 0.00000 z (three.js axes); walk, shadow and marks lie on it",
+  "holds": "the quay from the stalls' goods (y about 450; 420 at the far left, where the quay runs on into the haze) to the foot of the painting, the whole width, the stone paving at the foot included, round the feet of the three mooring posts. The stalls, the houses and the ships are backdrop.",
+  "prince_px_at": {},
+  "paper": {
+   "own": [
+    0.979,
+    0.162
+   ]
+  },
+  "fov_h": 60.0,
+  "shift": [
+   0.0,
+   -0.06828
+  ],
+  "focal": 1648.912,
+  "principal": [
+   952.0,
+   190.0
+  ]
+ },
+ "spawn": {
+  "x": -13.745,
+  "y": 0.0,
+  "z": -26.917,
+  "facing": 1.5707963267948966
+ },
+ "exits": [
+  {
+   "name": "back",
+   "to": "road",
+   "where": {
+    "x_max_px": 76
+   },
+   "at": [
+    -14.561,
+    0.0,
+    -26.917
+   ],
+   "what": "the left edge: back up the road",
+   "at_px": [
+    60,
+    520
+   ]
+  },
+  {
+   "name": "on",
+   "to": "sarbug",
+   "where": {
+    "x_min_px": 1828
+   },
+   "at": [
+    16.57,
+    0.0,
+    -30.63
+   ],
+   "what": "the right edge: on toward Babel and the walls of Sarbug",
+   "at_px": [
+    1844,
+    480
+   ]
+  }
+ ],
+ "marks": {
+  "near": {
+   "x": -3.085,
+   "y": 0.0,
+   "z": -20.188,
+   "px": [
+    700,
+    630
+   ],
+   "what": "the stone paving at the foot, near"
+  },
+  "quay_mid": {
+   "x": -8.188,
+   "y": 0.0,
+   "z": -25.379,
+   "px": [
+    420,
+    540
+   ],
+   "what": "the middle of the quay"
+  },
+  "by_post": {
+   "x": 6.303,
+   "y": 0.0,
+   "z": -22.207,
+   "px": [
+    1420,
+    590
+   ],
+   "what": "by the middle mooring post (just behind its line)"
+  },
+  "stall_front": {
+   "x": 2.139,
+   "y": 0.0,
+   "z": -32.657,
+   "px": [
+    1060,
+    462
+   ],
+   "what": "before the stalls"
+  },
+  "left_far": {
+   "x": -18.001,
+   "y": 0.0,
+   "z": -37.011,
+   "px": [
+    150,
+    430
+   ],
+   "what": "the quay's far end at the left, in the haze"
+  },
+  "merchant_a": {
+   "x": -8.956,
+   "y": 0.0,
+   "z": -36.554,
+   "px": [
+    548,
+    433
+   ],
+   "off_walk": true,
+   "off_walk_m": 3.0,
+   "what": "a merchant of the East at the front edge of his stall's bundles, in its shade, head and shoulders against the stall's dark"
+  },
+  "merchant_b": {
+   "x": 0.168,
+   "y": 0.0,
+   "z": -34.698,
+   "px": [
+    960,
+    446
+   ],
+   "off_walk": true,
+   "off_walk_m": 2.0,
+   "what": "a merchant at the foot of his wares under the red awning, nearest the path: the one he speaks with"
+  },
+  "merchant_c": {
+   "x": 6.872,
+   "y": 0.0,
+   "z": -36.554,
+   "px": [
+    1262,
+    433
+   ],
+   "off_walk": true,
+   "off_walk_m": 3.0,
+   "what": "a merchant at the front edge of his goods by the white cloth, in the stall's shade, head and shoulders against its dark"
+  },
+  "greet": {
+   "x": -0.215,
+   "y": 0.0,
+   "z": -29.609,
+   "px": [
+    940,
+    490
+   ],
+   "what": "where he stands to greet the merchants (Speak)"
+  },
+  "guide_wait_a": {
+   "x": -11.15,
+   "y": 0.0,
+   "z": -28.199,
+   "px": [
+    300,
+    505
+   ],
+   "what": "the guides wait here while he greets the merchants"
+  },
+  "guide_wait_b": {
+   "x": -9.909,
+   "y": 0.0,
+   "z": -26.917,
+   "px": [
+    345,
+    520
+   ],
+   "what": "the second guide"
+  },
+  "guide_end_a": {
+   "x": 12.21,
+   "y": 0.0,
+   "z": -26.917,
+   "px": [
+    1700,
+    520
+   ],
+   "what": "the guides wait at the right end, before the road on"
+  },
+  "guide_end_b": {
+   "x": 12.485,
+   "y": 0.0,
+   "z": -26.125,
+   "px": [
+    1740,
+    530
+   ],
+   "what": "the second guide at the right end"
+  },
+  "spawn": {
+   "x": -13.745,
+   "y": 0.0,
+   "z": -26.917,
+   "px": [
+    110,
+    520
+   ],
+   "facing": 1.5707963267948966,
+   "what": "he comes in at the left, down from the road"
+  }
+ },
+ "sheet_marks": [
+  "near",
+  "by_post",
+  "quay_mid",
+  "stall_front",
+  "left_far"
+ ],
+ "lights": [],
+ "live": [
+  {
+   "kind": "drips",
+   "rect_px": [
+    0,
+    0,
+    1904,
+    140
+   ],
+   "count": 5,
+   "what": "the ink overhang along the top drips",
+   "rect": [
+    0,
+    0,
+    1904,
+    140
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    860,
+    20,
+    1904,
+    260
+   ],
+   "dist": 45,
+   "drift": [
+    -2,
+    0
+   ],
+   "what": "the sails and the haze behind the market, drifting",
+   "rect": [
+    860,
+    20,
+    1904,
+    260
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    0,
+    220,
+    420,
+    420
+   ],
+   "dist": 45,
+   "drift": [
+    -2,
+    0
+   ],
+   "what": "the haze over the quay's far end at the left",
+   "rect": [
+    0,
+    220,
+    420,
+    420
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the two hanging lamps glow and sway",
+   "rect": [
+    698,
+    300,
+    726,
+    336
+   ],
+   "px": [
+    712,
+    318
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the two hanging lamps glow and sway",
+   "rect": [
+    1491,
+    272,
+    1519,
+    308
+   ],
+   "px": [
+    1505,
+    290
+   ]
+  }
+ ],
+ "tones": {},
+ "notes": "Places B (blender/places-b/maishan). Its own painting (15b-maishan-market-4, row L2). Scale from the arched door (2.7 m) and the jars, so no painted figure sets it. The quay is about 46 m across at the foot and 15 m deep; he walks it left to right, past the merchants at their stalls.",
+ "sheet_facing": 2.1707963267948966,
+ "pits": [],
+ "turn_back": [
+  {
+   "side": "back",
+   "why": "the stalls' goods: the merchants' wares, not a way"
+  },
+  {
+   "side": "front",
+   "why": "the quay's foot: the picture ends there"
+  }
+ ],
+ "checks": [
+  {
+   "mark": "near",
+   "x": -3.085,
+   "y": 0.0,
+   "z": -20.188,
+   "feet": [
+    700,
+    630
+   ]
+  },
+  {
+   "mark": "by_post",
+   "x": 6.303,
+   "y": 0.0,
+   "z": -22.207,
+   "feet": [
+    1420,
+    590
+   ]
+  },
+  {
+   "mark": "quay_mid",
+   "x": -8.188,
+   "y": 0.0,
+   "z": -25.379,
+   "feet": [
+    420,
+    540
+   ]
+  },
+  {
+   "mark": "stall_front",
+   "x": 2.139,
+   "y": 0.0,
+   "z": -32.657,
+   "feet": [
+    1060,
+    462
+   ]
+  },
+  {
+   "mark": "left_far",
+   "x": -18.001,
+   "y": 0.0,
+   "z": -37.011,
+   "feet": [
+    150,
+    430
+   ]
+  }
+ ]
+}

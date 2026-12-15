@@ -1,0 +1,91 @@
+{
+ "blots.jpg": {
+  "from": "../refs/paint-kit/K10-wash-blots-2.jpeg",
+  "stand_in": false,
+  "blots": 7
+ },
+ "rock.jpg": {
+  "from": "../refs/paint-kit/K04-rock-3.jpeg",
+  "stand_in": false,
+  "density": "global",
+  "seam": [
+   1.06,
+   1.09
+  ],
+  "folded": false
+ },
+ "ground.jpg": {
+  "from": "../refs/paint-kit/K04-rock-1.jpeg",
+  "stand_in": false,
+  "density": "global",
+  "seam": [
+   1.07,
+   0.88
+  ],
+  "folded": false
+ },
+ "cliff.jpg": {
+  "from": "../refs/paint-kit/K05-cliff-drips-4.jpeg",
+  "stand_in": false,
+  "density": "global",
+  "seam": [
+   1.02,
+   1.08
+  ],
+  "folded": false
+ },
+ "bark.jpg": {
+  "from": "../refs/paint-kit/K08-bark-3.jpeg",
+  "stand_in": false,
+  "density": "global",
+  "seam": [
+   1.05,
+   0.6
+  ],
+  "folded": false
+ },
+ "water.jpg": {
+  "from": "../refs/paint-kit/K11-ink-water-4.jpeg",
+  "stand_in": false,
+  "density": "global",
+  "seam": [
+   1.01,
+   1.62
+  ],
+  "folded": false,
+  "rings_blurred_out": true
+ },
+ "paper.jpg": {
+  "from": "../refs/paint-kit/K12-paper-3.jpeg",
+  "stand_in": false,
+  "density": "global",
+  "seam": [
+   0.95,
+   0.97
+  ],
+  "folded": false
+ },
+ "needles.png": {
+  "from": "../refs/paint-kit/K07-pine-needles-1.jpeg",
+  "stand_in": false,
+  "clusters": 12
+ },
+ "far.jpg": {
+  "from": "../refs/paint-kit/K01-backdrop-far-4.jpeg",
+  "stand_in": false,
+  "density": "top",
+  "trimmed_top": 0.306,
+  "aspect": 2.169
+ },
+ "near.jpg": {
+  "from": "../refs/paint-kit/K02-backdrop-near-2.jpeg",
+  "stand_in": false,
+  "density": "top",
+  "trimmed_top": 0.121,
+  "aspect": 1.707
+ },
+ "mist.png": {
+  "from": "../refs/paint-kit/K03-mist-4.jpeg",
+  "stand_in": false
+ }
+}

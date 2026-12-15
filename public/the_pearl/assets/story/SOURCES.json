@@ -1,0 +1,27 @@
+{
+ "form_father.png": {
+  "from": "../refs/paint-kit/K09-brush-strokes-1.jpeg",
+  "stroke": 39,
+  "stand_in": false
+ },
+ "form_mother.png": {
+  "from": "../refs/paint-kit/K09-brush-strokes-1.jpeg",
+  "stroke": 47,
+  "stand_in": false
+ },
+ "form_brother.png": {
+  "from": "../refs/paint-kit/K09-brush-strokes-4.jpeg",
+  "stroke": 9,
+  "stand_in": false
+ },
+ "beam.png": {
+  "from": "../refs/paint-kit/K09-brush-strokes-1.jpeg",
+  "stroke": 195,
+  "stand_in": false
+ },
+ "robe.png": {
+  "from": "../refs/paint-kit/K09-brush-strokes-4.jpeg",
+  "stroke": 5,
+  "stand_in": false
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "name": "testplace",
+ "what": "the engine's test place (web/tools/testplace.py), for the check that any place opens by its name. Not a place of the game.",
+ "glb": "assets/places/testplace.glb",
+ "spawn": {
+  "x": 0,
+  "z": 4,
+  "facing": 3.14159
+ },
+ "sign": "TEST PLACE, NOT A LEVEL",
+ "accent": "#2c6ab2",
+ "made": {
+  "floor": {
+   "x": [
+    -6,
+    6
+   ],
+   "z": [
+    -6,
+    6
+   ],
+   "cells": 140
+  },
+  "stone": {
+   "x": 3.0,
+   "z": -2.0,
+   "half": 0.7,
+   "height": 1.2,
+   "hole": {
+    "x": [
+     1.9999999999999998,
+     4.0
+    ],
+    "z": [
+     -3.0,
+     -1.0
+    ]
+   }
+  },
+  "pool": {
+   "x": -3.0,
+   "z": 1.5,
+   "r": 1.3
+  }
+ }
+}

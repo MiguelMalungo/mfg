@@ -1,0 +1,584 @@
+{
+ "name": "coils",
+ "glb": "assets/places/coils.glb",
+ "painted": true,
+ "shot": {
+  "painting": "assets/paintings/coils-2x.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "eye": [
+   0.0,
+   9.2357,
+   0.0
+  ],
+  "target": [
+   0.0,
+   9.2357,
+   -10.0
+  ],
+  "horizontal_fov_deg": 60.0,
+  "vertical_fov_deg": 35.86,
+  "shift_x": 0.0,
+  "shift_y": -0.12225,
+  "principal_px": [
+   728.0,
+   230.0
+  ],
+  "focal_px": 1260.933,
+  "shift_means": "Blender lens shift, a fraction of the wider side: +y moves the frame up, so the optical axis (the horizon of this level camera) lands shift_y*width BELOW the picture centre. principal_px is the painting pixel the optical axis passes through (y down).",
+  "source": "refs/gallery/11-serpent-3.jpeg",
+  "ground": "the plane y = 0.0000 + 0.00000 z (three.js axes); walk, shadow and marks lie on it",
+  "holds": "the dark whirl from its far rim to the foot of the painting, the right side down to the cloud; the rock's top where the boy stood. Not the overhang at the left (in front), the rock's body, or the pearl itself.",
+  "prince_px_at": {
+   "stand": 65.0
+  },
+  "fov_h": 60.0,
+  "shift": [
+   0.0,
+   -0.12225
+  ],
+  "focal": 1260.933,
+  "principal": [
+   728.0,
+   230.0
+  ]
+ },
+ "spawn": {
+  "x": -1.752,
+  "y": 0.0,
+  "z": -25.098,
+  "facing": 3.141592653589793
+ },
+ "exits": [],
+ "marks": {
+  "start": {
+   "x": -1.392,
+   "y": 0.0,
+   "z": -26.588,
+   "px": [
+    662,
+    668
+   ],
+   "facing": 3.141592653589793,
+   "what": "where he comes off the rock onto the whirl (the special scene joins its ramp here)"
+  },
+  "near": {
+   "x": -2.526,
+   "y": 0.0,
+   "z": -24.884,
+   "px": [
+    600,
+    698
+   ],
+   "what": "the rock's top, near"
+  },
+  "stand": {
+   "x": -1.355,
+   "y": 0.0,
+   "z": -25.879,
+   "px": [
+    662,
+    680
+   ],
+   "painted_h_px": 65.0,
+   "what": "where the boy stood, looking over the whirl"
+  },
+  "disc_near": {
+   "x": 5.153,
+   "y": 0.0,
+   "z": -30.646,
+   "px": [
+    940,
+    610
+   ],
+   "what": "the whirl, near, right of the rock"
+  },
+  "disc_right": {
+   "x": 15.59,
+   "y": 0.0,
+   "z": -46.582,
+   "px": [
+    1150,
+    480
+   ],
+   "what": "the whirl, right"
+  },
+  "at_pearl": {
+   "x": 0.361,
+   "y": 0.0,
+   "z": -45.491,
+   "px": [
+    738,
+    486
+   ],
+   "facing": 3.141592653589793,
+   "what": "before the pearl, to take it"
+  },
+  "disc_far": {
+   "x": -9.127,
+   "y": 0.0,
+   "z": -68.503,
+   "px": [
+    560,
+    400
+   ],
+   "what": "the whirl, far, under the smoke"
+  },
+  "pearl": {
+   "x": 0.375,
+   "y": 1.05,
+   "z": -47.34,
+   "px": [
+    738,
+    476
+   ],
+   "lift_m": 1.05,
+   "off_walk": true,
+   "off_walk_m": 3.0,
+   "what": "the pearl's middle (painted at 738, 448), about 2.1 m across; px is its foot (738, 476), lifted 1.05 m",
+   "lifted": true
+  },
+  "funnel": {
+   "x": -9.094,
+   "y": 0.0,
+   "z": -89.581,
+   "px": [
+    600,
+    360
+   ],
+   "off_walk": true,
+   "off_walk_m": 8.0,
+   "what": "where the column of smoke meets the whirl"
+  },
+  "coil_0": {
+   "x": -1.752,
+   "y": 0.0,
+   "z": -25.098,
+   "px": [
+    640,
+    694
+   ],
+   "name": "coil",
+   "i": 0,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 0 of 20"
+  },
+  "coil_1": {
+   "x": 5.007,
+   "y": 0.0,
+   "z": -26.528,
+   "px": [
+    966,
+    669
+   ],
+   "name": "coil",
+   "i": 1,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 1 of 20"
+  },
+  "coil_2": {
+   "x": 10.704,
+   "y": 0.0,
+   "z": -29.86,
+   "px": [
+    1180,
+    620
+   ],
+   "name": "coil",
+   "i": 2,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 2 of 20"
+  },
+  "coil_3": {
+   "x": 14.826,
+   "y": 0.0,
+   "z": -34.557,
+   "px": [
+    1269,
+    567
+   ],
+   "name": "coil",
+   "i": 3,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 3 of 20"
+  },
+  "coil_4": {
+   "x": 17.107,
+   "y": 0.0,
+   "z": -40.019,
+   "px": [
+    1267,
+    521
+   ],
+   "name": "coil",
+   "i": 4,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 4 of 20"
+  },
+  "coil_5": {
+   "x": 17.53,
+   "y": 0.0,
+   "z": -45.669,
+   "px": [
+    1212,
+    485
+   ],
+   "name": "coil",
+   "i": 5,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 5 of 20"
+  },
+  "coil_6": {
+   "x": 16.213,
+   "y": 0.0,
+   "z": -50.854,
+   "px": [
+    1130,
+    459
+   ],
+   "name": "coil",
+   "i": 6,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 6 of 20"
+  },
+  "coil_7": {
+   "x": 13.525,
+   "y": 0.0,
+   "z": -55.192,
+   "px": [
+    1037,
+    441
+   ],
+   "name": "coil",
+   "i": 7,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 7 of 20"
+  },
+  "coil_8": {
+   "x": 9.787,
+   "y": 0.0,
+   "z": -57.938,
+   "px": [
+    941,
+    431
+   ],
+   "name": "coil",
+   "i": 8,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 8 of 20"
+  },
+  "coil_9": {
+   "x": 5.607,
+   "y": 0.0,
+   "z": -59.416,
+   "px": [
+    847,
+    426
+   ],
+   "name": "coil",
+   "i": 9,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 9 of 20"
+  },
+  "coil_10": {
+   "x": 1.555,
+   "y": 0.0,
+   "z": -59.416,
+   "px": [
+    761,
+    426
+   ],
+   "name": "coil",
+   "i": 10,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 10 of 20"
+  },
+  "coil_11": {
+   "x": -2.032,
+   "y": 0.0,
+   "z": -58.228,
+   "px": [
+    684,
+    430
+   ],
+   "name": "coil",
+   "i": 11,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 11 of 20"
+  },
+  "coil_12": {
+   "x": -4.751,
+   "y": 0.0,
+   "z": -55.988,
+   "px": [
+    621,
+    438
+   ],
+   "name": "coil",
+   "i": 12,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 12 of 20"
+  },
+  "coil_13": {
+   "x": -6.482,
+   "y": 0.0,
+   "z": -53.42,
+   "px": [
+    575,
+    448
+   ],
+   "name": "coil",
+   "i": 13,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 13 of 20"
+  },
+  "coil_14": {
+   "x": -7.067,
+   "y": 0.0,
+   "z": -50.633,
+   "px": [
+    552,
+    460
+   ],
+   "name": "coil",
+   "i": 14,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 14 of 20"
+  },
+  "coil_15": {
+   "x": -6.651,
+   "y": 0.0,
+   "z": -47.924,
+   "px": [
+    553,
+    473
+   ],
+   "name": "coil",
+   "i": 15,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 15 of 20"
+  },
+  "coil_16": {
+   "x": -5.549,
+   "y": 0.0,
+   "z": -46.03,
+   "px": [
+    576,
+    483
+   ],
+   "name": "coil",
+   "i": 16,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 16 of 20"
+  },
+  "coil_17": {
+   "x": -3.978,
+   "y": 0.0,
+   "z": -44.791,
+   "px": [
+    616,
+    490
+   ],
+   "name": "coil",
+   "i": 17,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 17 of 20"
+  },
+  "coil_18": {
+   "x": -2.283,
+   "y": 0.0,
+   "z": -44.28,
+   "px": [
+    663,
+    493
+   ],
+   "name": "coil",
+   "i": 18,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 18 of 20"
+  },
+  "coil_19": {
+   "x": -0.814,
+   "y": 0.0,
+   "z": -44.619,
+   "px": [
+    705,
+    491
+   ],
+   "name": "coil",
+   "i": 19,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 19 of 20"
+  },
+  "coil_20": {
+   "x": 0.18,
+   "y": 0.0,
+   "z": -45.314,
+   "px": [
+    733,
+    487
+   ],
+   "name": "coil",
+   "i": 20,
+   "off_walk_m": 1.5,
+   "what": "the spiral inward, 20 of 20"
+  },
+  "spawn": {
+   "x": -1.752,
+   "y": 0.0,
+   "z": -25.098,
+   "px": [
+    640,
+    694
+   ],
+   "facing": 3.141592653589793,
+   "what": "he comes in on the rock's top, facing the pearl"
+  }
+ },
+ "sheet_marks": [
+  "near",
+  "disc_near",
+  "disc_right",
+  "at_pearl",
+  "disc_far"
+ ],
+ "lights": [],
+ "live": [
+  {
+   "kind": "whirl",
+   "rect_px": [
+    100,
+    300,
+    1456,
+    816
+   ],
+   "centre_px": [
+    738,
+    460
+   ],
+   "what": "the whirl turns slowly round the pearl",
+   "rect": [
+    100,
+    300,
+    1456,
+    816
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    0,
+    220,
+    1456,
+    340
+   ],
+   "dist": 150,
+   "drift": [
+    1,
+    0
+   ],
+   "what": "the sea of cloud drifting",
+   "rect": [
+    0,
+    220,
+    1456,
+    340
+   ]
+  },
+  {
+   "kind": "drips",
+   "rect_px": [
+    0,
+    440,
+    300,
+    816
+   ],
+   "count": 4,
+   "what": "the overhang's ink drips",
+   "rect": [
+    0,
+    440,
+    300,
+    816
+   ]
+  }
+ ],
+ "tones": {},
+ "notes": "Places B (blender/places-b/coils). Its own painting (11-serpent-3). Scale from the painted boy (1.34 m). The whirl is walked as level ground, about 126 m across; the spiral to the pearl is the marks coil_0..20.",
+ "sheet_facing": 2.0707963267948966,
+ "window": {
+  "close": 0.85
+ },
+ "turn_back": [
+  {
+   "side": "all",
+   "why": "the whirl's rim and the rock's body: the sea and the serpent"
+  }
+ ],
+ "checks": [
+  {
+   "mark": "near",
+   "x": -2.526,
+   "y": 0.0,
+   "z": -24.884,
+   "feet": [
+    600,
+    698
+   ]
+  },
+  {
+   "mark": "disc_near",
+   "x": 5.153,
+   "y": 0.0,
+   "z": -30.646,
+   "feet": [
+    940,
+    610
+   ]
+  },
+  {
+   "mark": "disc_right",
+   "x": 15.59,
+   "y": 0.0,
+   "z": -46.582,
+   "feet": [
+    1150,
+    480
+   ]
+  },
+  {
+   "mark": "at_pearl",
+   "x": 0.361,
+   "y": 0.0,
+   "z": -45.491,
+   "feet": [
+    738,
+    486
+   ]
+  },
+  {
+   "mark": "disc_far",
+   "x": -9.127,
+   "y": 0.0,
+   "z": -68.503,
+   "feet": [
+    560,
+    400
+   ]
+  }
+ ],
+ "painted_figure": {
+  "mark": "stand",
+  "feet_px": [
+   662,
+   680
+  ],
+  "head_px": [
+   662,
+   615.0
+  ],
+  "horizon_px": 230.0
+ }
+}

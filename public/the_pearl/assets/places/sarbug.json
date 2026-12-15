@@ -1,0 +1,924 @@
+{
+ "name": "sarbug",
+ "glb": "assets/places/sarbug.glb",
+ "painted": true,
+ "shot": {
+  "painting": "assets/paintings/sarbug.jpg",
+  "size": [
+   1904,
+   640
+  ],
+  "eye": [
+   0.0,
+   2.0,
+   0.0
+  ],
+  "target": [
+   0.0,
+   2.0,
+   -10.0
+  ],
+  "horizontal_fov_deg": 60.0,
+  "vertical_fov_deg": 21.965,
+  "shift_x": 0.0,
+  "shift_y": 0.06565,
+  "principal_px": [
+   952.0,
+   445.0
+  ],
+  "focal_px": 1648.912,
+  "shift_means": "Blender lens shift, a fraction of the wider side: +y moves the frame up, so the optical axis (the horizon of this level camera) lands shift_y*width BELOW the picture centre. principal_px is the painting pixel the optical axis passes through (y down).",
+  "source": "refs/gallery/14-sarbug-night-1.jpeg",
+  "ground": "the plane y = 0.0000 + 0.00000 z (three.js axes); walk, shadow and marks lie on it",
+  "holds": "the paved road from the torches (y about 528) to the foot of the painting, the whole width, except the broken place (u 947..1486) and the foot of the boundary stone. The wall, the gateways and the torches are backdrop: the torches stand at the road's far edge.",
+  "prince_px_at": {},
+  "fov_h": 60.0,
+  "shift": [
+   0.0,
+   0.06565
+  ],
+  "focal": 1648.912,
+  "principal": [
+   952.0,
+   445.0
+  ]
+ },
+ "spawn": {
+  "x": -21.313,
+  "y": 0.0,
+  "z": -41.639,
+  "facing": 1.5707963267948966
+ },
+ "exits": [
+  {
+   "name": "back",
+   "to": "maishan",
+   "where": {
+    "x_max_px": 76
+   },
+   "at": [
+    -15.513,
+    0.0,
+    -28.677
+   ],
+   "what": "the left edge: back toward Maishan (in 6b, the way on)",
+   "at_px": [
+    60,
+    560
+   ]
+  },
+  {
+   "name": "on",
+   "to": "egypt",
+   "where": {
+    "x_min_px": 1828
+   },
+   "at": [
+    15.513,
+    0.0,
+    -28.677
+   ],
+   "what": "the right edge, past the boundary stone: into Egypt",
+   "at_px": [
+    1844,
+    560
+   ]
+  }
+ ],
+ "marks": {
+  "near": {
+   "x": -7.204,
+   "y": 0.0,
+   "z": -18.22,
+   "px": [
+    300,
+    626
+   ],
+   "what": "the near edge of the road"
+  },
+  "mid": {
+   "x": -3.524,
+   "y": 0.0,
+   "z": -23.062,
+   "px": [
+    700,
+    588
+   ],
+   "what": "the middle of the road"
+  },
+  "torch_side": {
+   "x": -1.618,
+   "y": 0.0,
+   "z": -37.054,
+   "px": [
+    880,
+    534
+   ],
+   "what": "by the torches, at the far side of the road"
+  },
+  "crack_far": {
+   "x": 7.712,
+   "y": 0.0,
+   "z": -29.71,
+   "px": [
+    1380,
+    556
+   ],
+   "what": "between the torches and the broken place"
+  },
+  "behind_stone": {
+   "x": 18.086,
+   "y": 0.0,
+   "z": -35.46,
+   "px": [
+    1793,
+    538
+   ],
+   "what": "behind the boundary stone (he passes behind it)"
+  },
+  "by_stone": {
+   "x": 15.4,
+   "y": 0.0,
+   "z": -32.978,
+   "px": [
+    1722,
+    545
+   ],
+   "what": "beside the boundary stone, a step short of it"
+  },
+  "boundary_stone": {
+   "x": 15.153,
+   "y": 0.0,
+   "z": -29.71,
+   "px": [
+    1793,
+    556
+   ],
+   "off_walk": true,
+   "what": "the boundary stone: past it lies Egypt"
+  },
+  "gate_1": {
+   "x": -18.286,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    248,
+    522
+   ],
+   "off_walk": true,
+   "what": "the left gateway (its sill: off the road)"
+  },
+  "gate_2": {
+   "x": 9.039,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    1300,
+    522
+   ],
+   "off_walk": true,
+   "what": "the right gateway (its sill: off the road)"
+  },
+  "sleeper_1": {
+   "x": -4.035,
+   "y": 0.0,
+   "z": -28.677,
+   "px": [
+    720,
+    560
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": -1.5707963267948966
+  },
+  "sleeper_2": {
+   "x": -6.477,
+   "y": 0.0,
+   "z": -21.276,
+   "px": [
+    450,
+    600
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": -1.5707963267948966,
+   "what": "on the near road (the left gateway is too near the start for a crawler)"
+  },
+  "sleeper_3": {
+   "x": 2.874,
+   "y": 0.0,
+   "z": -32.018,
+   "px": [
+    1100,
+    548
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": -1.5707963267948966
+  },
+  "sleeper_4": {
+   "x": 8.386,
+   "y": 0.0,
+   "z": -39.733,
+   "px": [
+    1300,
+    528
+   ],
+   "name": "sleeper",
+   "kind": "crawler",
+   "facing": -1.5707963267948966,
+   "what": "in the right gateway"
+  },
+  "sleeper_5": {
+   "x": 8.103,
+   "y": 0.0,
+   "z": -21.276,
+   "px": [
+    1580,
+    600
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": -1.5707963267948966
+  },
+  "sleeper_6": {
+   "x": 14.695,
+   "y": 0.0,
+   "z": -34.714,
+   "px": [
+    1650,
+    540
+   ],
+   "name": "sleeper",
+   "kind": "crawler",
+   "facing": -1.5707963267948966
+  },
+  "bottle_1": {
+   "x": 0.864,
+   "y": 0.0,
+   "z": -37.475,
+   "px": [
+    990,
+    533
+   ],
+   "name": "bottle",
+   "what": "by torch 8"
+  },
+  "sleeper6b_1": {
+   "x": 9.486,
+   "y": 0.0,
+   "z": -31.408,
+   "px": [
+    1450,
+    550
+   ],
+   "name": "sleeper6b",
+   "kind": "walker",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_2": {
+   "x": -0.68,
+   "y": 0.0,
+   "z": -21.554,
+   "px": [
+    900,
+    598
+   ],
+   "name": "sleeper6b",
+   "kind": "crawler",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_3": {
+   "x": 2.874,
+   "y": 0.0,
+   "z": -32.018,
+   "px": [
+    1100,
+    548
+   ],
+   "name": "sleeper6b",
+   "kind": "runner",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_4": {
+   "x": -1.187,
+   "y": 0.0,
+   "z": -21.276,
+   "px": [
+    860,
+    600
+   ],
+   "name": "sleeper6b",
+   "kind": "fastcrawler",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_5": {
+   "x": -4.383,
+   "y": 0.0,
+   "z": -28.677,
+   "px": [
+    700,
+    560
+   ],
+   "name": "sleeper6b",
+   "kind": "walker",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_6": {
+   "x": -4.48,
+   "y": 0.0,
+   "z": -18.845,
+   "px": [
+    560,
+    620
+   ],
+   "name": "sleeper6b",
+   "kind": "runner",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_7": {
+   "x": -16.964,
+   "y": 0.0,
+   "z": -39.733,
+   "px": [
+    248,
+    528
+   ],
+   "name": "sleeper6b",
+   "kind": "crawler",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_8": {
+   "x": -7.89,
+   "y": 0.0,
+   "z": -22.744,
+   "px": [
+    380,
+    590
+   ],
+   "name": "sleeper6b",
+   "kind": "walker",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_9": {
+   "x": -13.948,
+   "y": 0.0,
+   "z": -28.677,
+   "px": [
+    150,
+    560
+   ],
+   "name": "sleeper6b",
+   "kind": "fastcrawler",
+   "facing": 1.5707963267948966
+  },
+  "sleeper6b_10": {
+   "x": -1.095,
+   "y": 0.0,
+   "z": -34.714,
+   "px": [
+    900,
+    540
+   ],
+   "name": "sleeper6b",
+   "kind": "runner",
+   "facing": 1.5707963267948966
+  },
+  "bottle6b_1": {
+   "x": 4.96,
+   "y": 0.0,
+   "z": -32.978,
+   "px": [
+    1200,
+    545
+   ],
+   "name": "bottle6b"
+  },
+  "bottle6b_2": {
+   "x": -6.477,
+   "y": 0.0,
+   "z": -21.276,
+   "px": [
+    450,
+    600
+   ],
+   "name": "bottle6b"
+  },
+  "letter_0": {
+   "x": 15.418,
+   "y": 1.2,
+   "z": -29.98,
+   "px": [
+    1800,
+    555
+   ],
+   "name": "letter",
+   "i": 0,
+   "lift_m": 1.2,
+   "off_walk": true,
+   "lifted": true
+  },
+  "letter_1": {
+   "x": 7.418,
+   "y": 1.2,
+   "z": -29.98,
+   "px": [
+    1360,
+    555
+   ],
+   "name": "letter",
+   "i": 1,
+   "lift_m": 1.2,
+   "off_walk": true,
+   "lifted": true
+  },
+  "letter_2": {
+   "x": -0.582,
+   "y": 1.2,
+   "z": -29.98,
+   "px": [
+    920,
+    555
+   ],
+   "name": "letter",
+   "i": 2,
+   "lift_m": 1.2,
+   "off_walk": true,
+   "lifted": true
+  },
+  "letter_3": {
+   "x": -8.582,
+   "y": 1.2,
+   "z": -29.98,
+   "px": [
+    480,
+    555
+   ],
+   "name": "letter",
+   "i": 3,
+   "lift_m": 1.2,
+   "off_walk": true,
+   "lifted": true
+  },
+  "letter_4": {
+   "x": -16.218,
+   "y": 1.2,
+   "z": -29.98,
+   "px": [
+    60,
+    555
+   ],
+   "name": "letter",
+   "i": 4,
+   "lift_m": 1.2,
+   "off_walk": true,
+   "lifted": true
+  },
+  "torch_unlit_2": {
+   "x": -11.636,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    504,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "torch_unlit_3": {
+   "x": -10.442,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    550,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "torch_unlit_4": {
+   "x": -9.169,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    599,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "torch_unlit_6": {
+   "x": -4.312,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    786,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "torch_unlit_7": {
+   "x": -1.87,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    880,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "torch_unlit_9": {
+   "x": 2.727,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    1057,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "torch_unlit_11": {
+   "x": 7.662,
+   "y": 0.0,
+   "z": -42.829,
+   "px": [
+    1247,
+    522
+   ],
+   "off_walk": true,
+   "off_walk_m": 4.0,
+   "what": "a painted torch that gives no safety"
+  },
+  "spawn": {
+   "x": -21.313,
+   "y": 0.0,
+   "z": -41.639,
+   "px": [
+    108,
+    524.2
+   ],
+   "facing": 1.5707963267948966,
+   "what": "he comes in at the left, in the first torch's light (from Maishan)"
+  },
+  "spawn_reverse": {
+   "x": 13.452,
+   "y": 0.0,
+   "z": -41.851,
+   "px": [
+    1482,
+    523.8
+   ],
+   "facing": -1.5707963267948966,
+   "what": "6b: he comes in from Egypt, in the last torch's light"
+  }
+ },
+ "sheet_marks": [
+  "near",
+  "mid",
+  "crack_far",
+  "by_stone",
+  "torch_side"
+ ],
+ "lights": [
+  {
+   "x": -22.615,
+   "y": 2.0,
+   "z": -42.28,
+   "px": [
+    70,
+    523
+   ],
+   "name": "torch_0",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  },
+  {
+   "x": -14.13,
+   "y": 2.0,
+   "z": -42.829,
+   "px": [
+    408,
+    522
+   ],
+   "name": "torch_1",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  },
+  {
+   "x": -6.805,
+   "y": 2.0,
+   "z": -42.829,
+   "px": [
+    690,
+    522
+   ],
+   "name": "torch_5",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  },
+  {
+   "x": 0.442,
+   "y": 2.0,
+   "z": -42.829,
+   "px": [
+    969,
+    522
+   ],
+   "name": "torch_8",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  },
+  {
+   "x": 5.221,
+   "y": 2.0,
+   "z": -42.829,
+   "px": [
+    1153,
+    522
+   ],
+   "name": "torch_10",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  },
+  {
+   "x": 10.597,
+   "y": 2.0,
+   "z": -42.829,
+   "px": [
+    1360,
+    522
+   ],
+   "name": "torch_12",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  },
+  {
+   "x": 13.273,
+   "y": 2.0,
+   "z": -42.829,
+   "px": [
+    1463,
+    522
+   ],
+   "name": "torch_13",
+   "kind": "torch",
+   "reach_m": 2.0,
+   "flame_m": 2.0,
+   "r": 2.0,
+   "reach": 2.0,
+   "flame_y": 2.0
+  }
+ ],
+ "live": [
+  {
+   "kind": "mist",
+   "rect_px": [
+    0,
+    360,
+    1904,
+    560
+   ],
+   "dist": 40,
+   "drift": [
+    -3,
+    0
+   ],
+   "what": "the low mist along the wall and over the torch line, drifting",
+   "rect": [
+    0,
+    360,
+    1904,
+    560
+   ]
+  },
+  {
+   "kind": "drips",
+   "rect_px": [
+    380,
+    0,
+    1904,
+    330
+   ],
+   "count": 6,
+   "what": "the ink hanging from the dark above runs",
+   "rect": [
+    380,
+    0,
+    1904,
+    330
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    31,
+    427,
+    59,
+    463
+   ],
+   "px": [
+    45,
+    445
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    394,
+    427,
+    422,
+    463
+   ],
+   "px": [
+    408,
+    445
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    676,
+    427,
+    704,
+    463
+   ],
+   "px": [
+    690,
+    445
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    955,
+    427,
+    983,
+    463
+   ],
+   "px": [
+    969,
+    445
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    1139,
+    427,
+    1167,
+    463
+   ],
+   "px": [
+    1153,
+    445
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    1346,
+    427,
+    1374,
+    463
+   ],
+   "px": [
+    1360,
+    445
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the torches flicker (only the lit ones; put-out torches stand still)",
+   "rect": [
+    1449,
+    438,
+    1477,
+    474
+   ],
+   "px": [
+    1463,
+    456
+   ]
+  }
+ ],
+ "tones": {},
+ "notes": "Places B (blender/places-b/sarbug). Its own painting (14-sarbug-night-1, row L1). Night already: no tone. Scale from the torches (2.0 m to the flame), so no painted figure sets it. The road is about 54 m across at its near edge and 26 m deep; the torches stand along its far side, about 2.5 m apart, so the safe light is a band at the back and the near road is dark. The broken place is 2.4 m or more across everywhere: a hole to go round, not a jump.",
+ "spawn_reverse": {
+  "x": 13.452,
+  "y": 0.0,
+  "z": -41.851,
+  "facing": -1.5707963267948966
+ },
+ "sheet_facing": 2.1707963267948966,
+ "mist": {
+  "near": 24,
+  "far": 8,
+  "most": 0.15
+ },
+ "pits": [],
+ "turn_back": [
+  {
+   "side": "back",
+   "why": "the wall of Sarbug: no way in but the road"
+  },
+  {
+   "side": "front",
+   "why": "the road's foot: the picture ends there"
+  },
+  {
+   "side": "hole",
+   "why": "the broken place in the road: go round it"
+  }
+ ],
+ "checks": [
+  {
+   "mark": "near",
+   "x": -7.204,
+   "y": 0.0,
+   "z": -18.22,
+   "feet": [
+    300,
+    626
+   ]
+  },
+  {
+   "mark": "mid",
+   "x": -3.524,
+   "y": 0.0,
+   "z": -23.062,
+   "feet": [
+    700,
+    588
+   ]
+  },
+  {
+   "mark": "crack_far",
+   "x": 7.712,
+   "y": 0.0,
+   "z": -29.71,
+   "feet": [
+    1380,
+    556
+   ]
+  },
+  {
+   "mark": "by_stone",
+   "x": 15.4,
+   "y": 0.0,
+   "z": -32.978,
+   "feet": [
+    1722,
+    545
+   ]
+  },
+  {
+   "mark": "torch_side",
+   "x": -1.618,
+   "y": 0.0,
+   "z": -37.054,
+   "feet": [
+    880,
+    534
+   ]
+  }
+ ]
+}

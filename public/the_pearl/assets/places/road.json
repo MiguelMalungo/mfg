@@ -1,0 +1,356 @@
+{
+ "name": "road",
+ "glb": "assets/places/road.glb",
+ "painted": true,
+ "shot": {
+  "painting": "assets/paintings/road.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "eye": [
+   0.0,
+   1.5881,
+   0.0
+  ],
+  "target": [
+   0.0,
+   1.5881,
+   -10.0
+  ],
+  "horizontal_fov_deg": 60.0,
+  "vertical_fov_deg": 35.86,
+  "shift_x": 0.0,
+  "shift_y": -0.12912,
+  "principal_px": [
+   728.0,
+   220.0
+  ],
+  "focal_px": 1260.933,
+  "shift_means": "Blender lens shift, a fraction of the wider side: +y moves the frame up, so the optical axis (the horizon of this level camera) lands shift_y*width BELOW the picture centre. principal_px is the painting pixel the optical axis passes through (y down).",
+  "source": "refs/gallery/08-road-down-3.jpeg",
+  "ground": "the ledge top is the plane y = 0; walk and shadow meshes lie on it",
+  "holds": "the solve holds on the ledge top from the left edge of the painting to the tip (x 0..744 px). Off the ledge there is no ground: the cloud sea and the far crag are backdrop only.",
+  "prince_px_at": {
+   "prince_painted": 81.0
+  },
+  "fov_h": 60.0,
+  "shift": [
+   0.0,
+   -0.12912
+  ],
+  "focal": 1260.933,
+  "principal": [
+   728.0,
+   220.0
+  ],
+  "paper": {
+   "own": [
+    0.577,
+    0.304
+   ]
+  }
+ },
+ "spawn": {
+  "x": -13.052,
+  "y": 0.0,
+  "z": -26.206,
+  "facing": 1.5708
+ },
+ "exits": [
+  {
+   "name": "on",
+   "to": "maishan",
+   "where": {
+    "x_min": -1.061
+   },
+   "what": "the tip of the ledge: the road goes on down into the cloud (an ink fade)",
+   "box": {
+    "x": [
+     -1.061,
+     null
+    ]
+   }
+  }
+ ],
+ "marks": {
+  "guide_a": {
+   "x": -5.318,
+   "y": 0.0,
+   "z": -23.285,
+   "px": [
+    440,
+    306
+   ],
+   "what": "first guide, where the painting stands him (feet)"
+  },
+  "guide_b": {
+   "x": -4.073,
+   "y": 0.0,
+   "z": -23.559,
+   "px": [
+    510,
+    305
+   ],
+   "what": "second guide, where the painting stands him (feet)",
+   "painted_h_px": 124
+  },
+  "prince_painted": {
+   "x": -2.101,
+   "y": 0.0,
+   "z": -20.86,
+   "px": [
+    601,
+    316
+   ],
+   "what": "where the painting stands the boy: 81 px tall here (on the lip: a scale mark, the walk keeps back from it)",
+   "off_walk": true,
+   "off_walk_m": 1.0
+  },
+  "guides_wait_start": {
+   "x": -9.411,
+   "y": 0.0,
+   "z": -24.825,
+   "px": [
+    250,
+    300.6666666666667
+   ],
+   "what": "the guides wait here at the start"
+  },
+  "guides_wait_mid": {
+   "x": -4.147,
+   "y": 0.0,
+   "z": -23.344,
+   "px": [
+    504,
+    305.78499999999997
+   ],
+   "what": "the guides wait halfway along the ledge"
+  },
+  "guides_wait_tip_a": {
+   "x": -0.835,
+   "y": 0.0,
+   "z": -21.934,
+   "px": [
+    680.0,
+    311.3
+   ],
+   "what": "the guides wait at the tip (back side)"
+  },
+  "guides_wait_tip_b": {
+   "x": -1.454,
+   "y": 0.0,
+   "z": -21.819,
+   "px": [
+    644.0,
+    311.78000000000003
+   ],
+   "what": "the second guide at the tip"
+  },
+  "tip": {
+   "x": -0.78,
+   "y": 0.0,
+   "z": -21.378,
+   "px": [
+    682.0,
+    313.675
+   ],
+   "what": "near the tip of the ledge: the way on, down into the cloud"
+  },
+  "look_back": {
+   "x": -1.271,
+   "y": 0.0,
+   "z": -21.661,
+   "px": [
+    654.0,
+    312.45
+   ],
+   "what": "near the tip: he turns and looks back at the far crag and its city, the palace still in sight far off",
+   "look_px": [
+    1160,
+    185
+   ],
+   "facing": 1.5708
+  },
+  "city_far": {
+   "x": 137.04,
+   "y": 12.69,
+   "z": -400.0,
+   "px": [
+    1160,
+    185
+   ],
+   "off_walk": true,
+   "off_walk_m": 1000.0,
+   "backdrop": true,
+   "what": "the far crag with the city and the palace (backdrop): he turns toward it at look_back, and the frame leans to it"
+  },
+  "spawn": {
+   "x": -13.052,
+   "y": 0.0,
+   "z": -26.206,
+   "px": [
+    100,
+    296.4166666666667
+   ],
+   "what": "he comes in from the left edge (down from the stair)"
+  }
+ },
+ "sheet_marks": [
+  "tip",
+  "prince_painted",
+  "guides_wait_mid",
+  "guides_wait_start",
+  "spawn"
+ ],
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "rect_px": [
+    430,
+    330,
+    1120,
+    816
+   ],
+   "what": "slow mist rising in the chasm below the ledge",
+   "rect": [
+    430,
+    330,
+    1120,
+    816
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    560,
+    230,
+    1456,
+    470
+   ],
+   "what": "the cloud sea drifting, very slow, leftward",
+   "rect": [
+    560,
+    230,
+    1456,
+    470
+   ]
+  },
+  {
+   "kind": "birds",
+   "rect_px": [
+    920,
+    90,
+    1290,
+    180
+   ],
+   "count": 34,
+   "what": "the flock over the far crag city, wheeling",
+   "rect": [
+    920,
+    90,
+    1290,
+    180
+   ]
+  },
+  {
+   "kind": "drips",
+   "rect_px": [
+    0,
+    320,
+    700,
+    760
+   ],
+   "what": "the ink curtains under the lip: a slow sway at their tips, a drop now and then",
+   "rect": [
+    0,
+    320,
+    700,
+    760
+   ]
+  }
+ ],
+ "tones": {},
+ "notes": "Places B (blender/places-b/road). The ledge is about 16.4 m long and 3.0 m deep at the boy; he is 81 px tall where the painting stands him.",
+ "pits": [],
+ "checks": [
+  {
+   "mark": "tip",
+   "x": -0.78,
+   "y": 0.0,
+   "z": -21.378,
+   "feet": [
+    682.0,
+    313.675
+   ]
+  },
+  {
+   "mark": "prince_painted",
+   "x": -2.101,
+   "y": 0.0,
+   "z": -20.86,
+   "feet": [
+    601,
+    316
+   ],
+   "height": 81.0
+  },
+  {
+   "mark": "guides_wait_mid",
+   "x": -4.147,
+   "y": 0.0,
+   "z": -23.344,
+   "feet": [
+    504,
+    305.78499999999997
+   ]
+  },
+  {
+   "mark": "guides_wait_start",
+   "x": -9.411,
+   "y": 0.0,
+   "z": -24.825,
+   "feet": [
+    250,
+    300.6666666666667
+   ]
+  },
+  {
+   "mark": "spawn",
+   "x": -13.052,
+   "y": 0.0,
+   "z": -26.206,
+   "feet": [
+    100,
+    296.4166666666667
+   ]
+  }
+ ],
+ "painted_figure": {
+  "mark": "prince_painted",
+  "feet_px": [
+   601,
+   316
+  ],
+  "head_px": [
+   601,
+   235.0
+  ],
+  "horizon_px": 220.0
+ },
+ "turn_back": [
+  {
+   "side": "front",
+   "why": "the ledge's lip: below it only cloud"
+  },
+  {
+   "side": "back",
+   "why": "the ledge's back edge: a drop to the cloud behind"
+  },
+  {
+   "side": "left",
+   "why": "the way he came down: the road goes on, not back"
+  }
+ ]
+}

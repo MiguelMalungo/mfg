@@ -1,0 +1,481 @@
+{
+ "name": "hall",
+ "source": "refs/gallery/07-hall-2.jpeg",
+ "shot": {
+  "eye": [
+   0.0,
+   1.5736,
+   12.0
+  ],
+  "target": [
+   -0.0812,
+   1.5736,
+   2.0003
+  ],
+  "shift": [
+   0.0,
+   0.15041
+  ],
+  "painting": "assets/paintings/hall.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "fov_h": 75.0
+ },
+ "glb": "assets/places/hall.glb",
+ "spawn": {
+  "x": -0.003,
+  "y": 0.0,
+  "z": -1.096,
+  "facing": 3.14159
+ },
+ "figure_note": "the painting's own figure stood at the spawn: checks[1].height is its height",
+ "exits": [
+  {
+   "name": "out",
+   "to": "hallend",
+   "x": 0.0,
+   "z": -27.61,
+   "r": 1.6,
+   "box": {
+    "x": [
+     -3.614,
+     3.583
+    ],
+    "z": [
+     -29.01,
+     -27.41
+    ]
+   },
+   "edge": [
+    [
+     -3.564,
+     -27.81
+    ],
+    [
+     3.533,
+     -27.81
+    ]
+   ],
+   "what": "the floor goes into cloud: on to the end of the hall (the walkway's whole far edge)"
+  }
+ ],
+ "marks": {
+  "start": {
+   "x": -0.003,
+   "y": 0.0,
+   "z": -1.096,
+   "what": "he wakes here, where the painting's own figure stood",
+   "facing": 3.1416
+  },
+  "bird0": {
+   "x": -1.4,
+   "y": 0.0,
+   "z": -1.697,
+   "what": "the bird's first perch, a little ahead on the walkway, toward channel 1"
+  },
+  "ch1near": {
+   "x": -3.164,
+   "y": 0.0,
+   "z": -2.084,
+   "what": "walkway side of channel 1 (the left channel, 1.00 m)",
+   "facing": -1.5708
+  },
+  "ch1far": {
+   "x": -4.963,
+   "y": 0.0,
+   "z": -2.084,
+   "what": "left floor, beyond channel 1",
+   "facing": -1.5708
+  },
+  "bird1": {
+   "x": -5.363,
+   "y": 0.0,
+   "z": -2.782,
+   "what": "the bird beyond channel 1, on the near left floor"
+  },
+  "ch2near": {
+   "x": 3.133,
+   "y": 0.0,
+   "z": -2.355,
+   "what": "walkway side of channel 2 (the right channel, 1.30 m)",
+   "facing": 1.5708
+  },
+  "ch2far": {
+   "x": 5.231,
+   "y": 0.0,
+   "z": -2.355,
+   "what": "right floor, beyond channel 2",
+   "facing": 1.5708
+  },
+  "bird2": {
+   "x": 5.531,
+   "y": 0.0,
+   "z": -2.755,
+   "what": "the bird beyond channel 2, on the near right floor, on his way to the load (clear of the group)"
+  },
+  "loadNear": {
+   "x": 5.648,
+   "y": 0.0,
+   "z": -0.441,
+   "what": "his take spot: left of the nurses on one depth band, facing right to nurse A",
+   "facing": 1.5708
+  },
+  "load": {
+   "x": 6.312,
+   "y": 0.0,
+   "z": -0.441,
+   "what": "the load: nurse A holds it by its strap at her side (card a_offer); this is her hand side, toward him (play reads it for the take, the bird and takeStand)"
+  },
+  "nurseA": {
+   "x": 6.662,
+   "y": 0.0,
+   "z": -0.441,
+   "what": "a nurse (~1.90 m) right of his take spot on the same band, facing left toward him, the load at her side",
+   "facing": -1.5708
+  },
+  "nurseB": {
+   "x": 7.948,
+   "y": 0.0,
+   "z": -0.441,
+   "what": "a nurse (~1.83 m) right of nurse A on the same band, turned to the boy",
+   "facing": -1.5708
+  },
+  "birdOff": {
+   "x": 0.0,
+   "y": 7.0,
+   "z": -34.901,
+   "what": "the bird far off and up, over the cloud (in the air, not on the walk)",
+   "air": true
+  },
+  "from_hallend": {
+   "x": 0.4,
+   "y": 0.0,
+   "z": -26.81,
+   "what": "where he stands coming back from the end of the hall",
+   "facing": 0.0
+  },
+  "door": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": -27.51,
+   "what": "the way out at the far end, where the floor goes into cloud",
+   "facing": 3.1416
+  },
+  "turn_near": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": 3.88,
+   "thing": true,
+   "edge": [
+    [
+     -6.331,
+     3.88
+    ],
+    [
+     6.122,
+     3.88
+    ]
+   ],
+   "why": "the frame's foot, the floor running on toward the eye; the hall has no way back (he wakes here): no way back. on, into the cloud"
+  },
+  "turn_left_frame": {
+   "x": -10.175,
+   "y": 0.0,
+   "z": -1.048,
+   "thing": true,
+   "edge": [
+    [
+     -6.199,
+     4.05
+    ],
+    [
+     -14.15,
+     -6.146
+    ]
+   ],
+   "why": "the frame's left side, the left floor running on out of the picture: only dark lies that way"
+  },
+  "turn_right_frame": {
+   "x": 9.272,
+   "y": 0.0,
+   "z": -0.297,
+   "thing": true,
+   "edge": [
+    [
+     5.994,
+     4.05
+    ],
+    [
+     12.55,
+     -4.645
+    ]
+   ],
+   "why": "the frame's right side, the right floor running on out of the picture: only dark lies that way"
+  },
+  "turn_left_end": {
+   "x": -9.357,
+   "y": 0.0,
+   "z": -21.176,
+   "thing": true,
+   "edge": [
+    [
+     -14.15,
+     -21.176
+    ],
+    [
+     -4.563,
+     -21.176
+    ]
+   ],
+   "why": "the left floor's far end, fading into the dark under the far pillars: the way on is the walkway"
+  },
+  "turn_right_end": {
+   "x": 8.69,
+   "y": 0.0,
+   "z": -21.176,
+   "thing": true,
+   "edge": [
+    [
+     4.831,
+     -21.176
+    ],
+    [
+     12.55,
+     -21.176
+    ]
+   ],
+   "why": "the right floor's far end, fading into the dark under the far pillars: the way on is the walkway"
+  }
+ },
+ "pits": [
+  {
+   "name": "channel1",
+   "x": [
+    -4.563,
+    -3.564
+   ],
+   "z": [
+    -28.901,
+    4.101
+   ],
+   "floorY": -0.35,
+   "back": "ch1near",
+   "gap": 1.0
+  },
+  {
+   "name": "channel2",
+   "x": [
+    3.533,
+    4.831
+   ],
+   "z": [
+    -2.855,
+    4.101
+   ],
+   "floorY": -0.35,
+   "back": "ch2near",
+   "gap": 1.3,
+   "part": "near of the plank"
+  },
+  {
+   "name": "channel2",
+   "x": [
+    3.533,
+    4.831
+   ],
+   "z": [
+    -28.901,
+    -3.633
+   ],
+   "floorY": -0.35,
+   "back": "ch2near",
+   "gap": 1.3,
+   "part": "far of the plank"
+  }
+ ],
+ "lights": [],
+ "live": [
+  {
+   "kind": "water",
+   "lies": {
+    "x": [
+     -4.563,
+     -3.564
+    ],
+    "z": [
+     -28.901,
+     4.101
+    ],
+    "y": 0
+   },
+   "amp": 3,
+   "speed": 1.5,
+   "glint": 0.1,
+   "ripple": 0.25,
+   "run": 14,
+   "what": "channel1: shaped to its pit, ripples and a light running along it"
+  },
+  {
+   "kind": "water",
+   "lies": {
+    "x": [
+     3.533,
+     4.831
+    ],
+    "z": [
+     -2.855,
+     4.101
+    ],
+    "y": 0
+   },
+   "amp": 3,
+   "speed": 1.5,
+   "glint": 0.1,
+   "ripple": 0.25,
+   "run": 5,
+   "what": "channel2 (near of the plank): shaped to its pit, ripples and a light running along it"
+  },
+  {
+   "kind": "water",
+   "lies": {
+    "x": [
+     3.533,
+     4.831
+    ],
+    "z": [
+     -28.901,
+     -3.633
+    ],
+    "y": 0
+   },
+   "amp": 3,
+   "speed": 1.5,
+   "glint": 0.1,
+   "ripple": 0.25,
+   "run": 12,
+   "what": "channel2 (far of the plank): shaped to its pit, ripples and a light running along it"
+  },
+  {
+   "kind": "mist",
+   "rect": [
+    440,
+    400,
+    1030,
+    652
+   ],
+   "drift": [
+    3,
+    0
+   ],
+   "what": "the cloud beyond the far opening, round the two far pillars, drifting slowly"
+  },
+  {
+   "kind": "drips",
+   "rect": [
+    405,
+    120,
+    570,
+    350
+   ],
+   "count": 4,
+   "what": "the long ink drips hanging from the ceiling at the left, over the opening (clear of the pillars)"
+  },
+  {
+   "kind": "drips",
+   "rect": [
+    862,
+    300,
+    998,
+    385
+   ],
+   "count": 2,
+   "what": "the ragged ink at the opening's top right, hanging over the cloud"
+  },
+  {
+   "kind": "drips",
+   "rect": [
+    1355,
+    110,
+    1410,
+    370
+   ],
+   "count": 2,
+   "what": "the long thread at the right and the drips beside it (right of the wall panel edge at x 1346)"
+  }
+ ],
+ "tones": {},
+ "painted_figure": {
+  "head_px": [
+   735.5,
+   642.5
+  ],
+  "feet_px": [
+   735.5,
+   741.0
+  ],
+  "horizon_px": 627.0,
+  "note": "measured on the source at 6x; the horizon is the channels' vanishing point"
+ },
+ "notes": "three.js axes, metres. shift is Blender's (a share of the width; y > 0 raises the frame). The camera never moves from shot.eye. walk = where his centre may stand (gaps at the two channels are jumps); hide_* = drawn into depth only; shadow_* = receives his shadow; block_* = solid. Made by blender/places/hall/scene/build_scene.py; checked by blender/places/tools/scene_check.py.",
+ "checks": [
+  {
+   "name": "check_1",
+   "x": 1.164,
+   "y": 0.0,
+   "z": 3.104,
+   "feet": [
+    860.0,
+    795.0
+   ]
+  },
+  {
+   "name": "check_2",
+   "x": -0.003,
+   "y": 0.0,
+   "z": -1.096,
+   "feet": [
+    735.5,
+    741.0
+   ],
+   "height": 98.5
+  },
+  {
+   "name": "check_3",
+   "x": -12.832,
+   "y": 0.0,
+   "z": -7.9,
+   "feet": [
+    127.1,
+    701.6
+   ]
+  },
+  {
+   "name": "check_4",
+   "x": 7.2,
+   "y": 0.0,
+   "z": -11.697,
+   "feet": [
+    1024.7,
+    690.2
+   ]
+  },
+  {
+   "name": "check_5",
+   "x": 0.4,
+   "y": 0.0,
+   "z": -22.718,
+   "feet": [
+    746.6,
+    670.0
+   ]
+  }
+ ],
+ "mist": {
+  "near": 10,
+  "far": 20,
+  "most": 0.7,
+  "how": "the looks session's fit on the floor rows' darkest tenth vs distance (0.03 at 8 m to 0.37 from 80 m)"
+ }
+}

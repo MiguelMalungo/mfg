@@ -1,0 +1,90 @@
+{
+ "file": "nurse.glb",
+ "figure": "the two nurses of 1a (blender/cast/nurses/build.py)",
+ "height": 1.6,
+ "height_b": 1.604,
+ "scaled_by": 0.8986,
+ "looks": {
+  "var_a": "darker robe, headcloth to the shoulders",
+  "var_b": "robe a shade lighter, longer headcloth, knot higher"
+ },
+ "show_one_of": [
+  "var_a",
+  "var_b"
+ ],
+ "shared": [
+  "sash",
+  "head",
+  "neck",
+  "hands"
+ ],
+ "props": {
+  "load": "the tied sack, 1.30 m, origin at its foot centre; packed 0.55 m before a nurse",
+  "chest": "small open chest, lid up, 0.52 x 0.34 x 0.28 m"
+ },
+ "actions": {
+  "stand": {
+   "frames": 121,
+   "seconds": 4.0,
+   "loop": true
+  },
+  "walk": {
+   "frames": 35,
+   "seconds": 1.13,
+   "loop": true
+  },
+  "pack": {
+   "frames": 97,
+   "seconds": 3.2,
+   "loop": true
+  },
+  "bow": {
+   "frames": 109,
+   "seconds": 3.6,
+   "loop": false
+  },
+  "watch": {
+   "frames": 151,
+   "seconds": 5.0,
+   "loop": false
+  },
+  "watch_r": {
+   "frames": 151,
+   "seconds": 5.0,
+   "loop": false
+  },
+  "lift": {
+   "frames": 64,
+   "seconds": 2.1,
+   "loop": false
+  }
+ },
+ "sides": "watch turns to her own left; watch_r to her right",
+ "walk_speed": 0.655,
+ "own_moves": "stand and walk are made for the robe (sleeves kept hanging); the captured Mixamo idle/walk twist the forearms so the bell sleeves stand out like wings: prefer stand/walk",
+ "tris": {
+  "robe_a": 1536,
+  "collar_a": 242,
+  "headcloth_a": 2052,
+  "knot_a": 160,
+  "sleeve_L_a": 448,
+  "sleeve_R_a": 448,
+  "robe_b": 1536,
+  "collar_b": 242,
+  "headcloth_b": 2052,
+  "knot_b": 160,
+  "sleeve_L_b": 448,
+  "sleeve_R_b": 448,
+  "sash": 1416,
+  "head": 520,
+  "neck": 96,
+  "hands": 560,
+  "load_sack": 1240,
+  "load_cord": 348,
+  "chest_box": 28,
+  "chest_lid": 12,
+  "chest_treasure": 1120
+ },
+ "tris_look_a": 7478,
+ "tris_look_b": 7478
+}

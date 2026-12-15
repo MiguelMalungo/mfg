@@ -1,0 +1,67 @@
+{
+ "made_by": "web/tools/moves.py",
+ "moves": [
+  {
+   "move": "Idle",
+   "file": "web/assets/moves/idle.glb",
+   "from": "blender/moves/in/Idle.fbx",
+   "what": "Mixamo \"Idle\"",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 251,
+   "fps": 30.0,
+   "seconds": 8.3333,
+   "bytes": 158136
+  },
+  {
+   "move": "Jump",
+   "file": "web/assets/moves/jump.glb",
+   "from": "blender/moves/in/Jump.fbx",
+   "what": "Mixamo \"Jump\"",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 66,
+   "fps": 30.0,
+   "seconds": 2.1667,
+   "bytes": 123348
+  },
+  {
+   "move": "Run",
+   "file": "web/assets/moves/run.glb",
+   "from": "blender/moves/in/Running.fbx",
+   "what": "Mixamo \"Running\", in place",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 20,
+   "fps": 30.0,
+   "seconds": 0.6333,
+   "bytes": 84096
+  },
+  {
+   "move": "RunJump",
+   "file": "web/assets/moves/runjump.glb",
+   "from": "blender/moves/in/RunningJump.fbx",
+   "what": "Mixamo \"Running Jump\"",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 28,
+   "fps": 30.0,
+   "seconds": 0.9,
+   "bytes": 94988
+  },
+  {
+   "move": "Walk",
+   "file": "web/assets/moves/walk.glb",
+   "from": "blender/moves/in/Walking.fbx",
+   "what": "Mixamo \"Walking\", in place, stride lengthened (walk4)",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 32,
+   "fps": 30.0,
+   "seconds": 1.0333,
+   "bytes": 88448,
+   "made_by": "blender/moves/walk4.py (2026-12-15; the one before: blender/moves/work/walk_before_walk4.glb, made by web/tools/moves.py)"
+  }
+ ],
+ "not_in_the_table": []
+}

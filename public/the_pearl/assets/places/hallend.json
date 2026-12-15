@@ -1,0 +1,539 @@
+{
+ "name": "hallend",
+ "what": "the end of the hall (SCRIPT.md 1b): he stops at the steps; the great forms in the cloud; the robe lifted",
+ "shot": {
+  "eye": [
+   0.0,
+   1.63,
+   -12.47
+  ],
+  "target": [
+   0.0,
+   1.63,
+   -22.47
+  ],
+  "shift": [
+   0.00824,
+   0.07555
+  ],
+  "shift_note": "Blender camera shift (fractions of the width): the horizon at row 518 and the centre of view at x 716",
+  "painting": "assets/paintings/hallend.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "fov_h": 75.214
+ },
+ "glb": "assets/places/hallend.glb",
+ "spawn": {
+  "x": 0.0,
+  "y": 0.0,
+  "z": -18.24,
+  "facing": 3.141592653589793,
+  "what": "start"
+ },
+ "exits": [
+  {
+   "name": "back",
+   "x": 0.0,
+   "z": -17.44,
+   "r": 1.2,
+   "to": "hall",
+   "what": "off the frame's bottom edge, back into the hall",
+   "box": {
+    "x": [
+     -6.153,
+     6.631
+    ],
+    "z": [
+     -17.89,
+     -17.04
+    ]
+   },
+   "edge": [
+    [
+     -3.951,
+     -17.69
+    ],
+    [
+     4.084,
+     -17.69
+    ]
+   ]
+  },
+  {
+   "name": "gate",
+   "x": 0.2,
+   "z": -24.3,
+   "r": 0.6,
+   "to": "stairdown",
+   "what": "at the stop, by the story: an ink fade",
+   "trigger": "story"
+  }
+ ],
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "what": "the cloud sea drifting slowly across the opening, under and round the slabs",
+   "rect": [
+    180,
+    330,
+    1270,
+    640
+   ]
+  },
+  {
+   "kind": "drips",
+   "what": "ink hanging from the beam across the opening's top, swaying a little",
+   "rect": [
+    190,
+    110,
+    1270,
+    290
+   ]
+  }
+ ],
+ "tones": {},
+ "hero_height": 1.34,
+ "scale_note": "no painted figure: scale from the steps, risers 0.16 m (the eye height was solved from them) and the floor's joints (slabs about 1.9 to 2.4 m)",
+ "marks": {
+  "start": {
+   "x": 0.0,
+   "z": -18.24,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where he enters, at the near edge from the hall, facing the opening"
+  },
+  "from_hall": {
+   "x": 0.0,
+   "z": -18.24,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "arriving from the hall: the near edge, facing in"
+  },
+  "stop": {
+   "x": 0.2,
+   "z": -24.3,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where he stops: in the middle, 0.3 m before the first step (the steps rise into the cloud; he never goes on them)"
+  },
+  "steps": {
+   "x": 0.2,
+   "z": -24.3,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "alias of stop"
+  },
+  "gate": {
+   "x": 0.2,
+   "z": -24.3,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "the way out: the stop; the exit \"gate\" fades to stairdown"
+  },
+  "forms": {
+   "x": 4.349,
+   "z": -57.47,
+   "y": 13.121,
+   "facing": 0.0,
+   "what": "the centre of the three great forms, far out in the cloud (45 m)",
+   "air": true
+  },
+  "form_father": {
+   "x": -3.619,
+   "z": -57.47,
+   "y": 13.676,
+   "facing": 0.0,
+   "what": "on the left slab",
+   "air": true
+  },
+  "form_mother": {
+   "x": 3.857,
+   "z": -57.47,
+   "y": 13.676,
+   "facing": 0.0,
+   "what": "on the right slab",
+   "air": true
+  },
+  "form_brother": {
+   "x": 12.808,
+   "z": -57.47,
+   "y": 12.01,
+   "facing": 0.0,
+   "what": "beside them to the right, in open cloud",
+   "air": true
+  },
+  "light_from": {
+   "x": 0.119,
+   "z": -57.47,
+   "y": 16.771,
+   "facing": 0.0,
+   "what": "up in the cloud between the two forms, where the line of light comes from",
+   "air": true
+  },
+  "treasurer_l": {
+   "x": -4.651,
+   "z": -21.173,
+   "y": 0.0,
+   "facing": -2.18582,
+   "what": "the left twin treasurer: the painting's left dark figure (its feet; it stays painted), facing in toward the steps",
+   "height_m": 2.16,
+   "thing": true
+  },
+  "treasurer_r": {
+   "x": 5.091,
+   "z": -21.532,
+   "y": 0.0,
+   "facing": 2.13102,
+   "what": "the right twin treasurer: the painting's right dark figure (its feet; it stays painted), facing in toward the steps",
+   "height_m": 2.13,
+   "thing": true
+  },
+  "treasA": {
+   "x": -4.651,
+   "z": -21.173,
+   "y": 0.0,
+   "facing": -2.18582,
+   "what": "alias of treasurer_l",
+   "height_m": 2.16,
+   "thing": true
+  },
+  "treasB": {
+   "x": 5.091,
+   "z": -21.532,
+   "y": 0.0,
+   "facing": 2.13102,
+   "what": "alias of treasurer_r",
+   "height_m": 2.13,
+   "thing": true
+  },
+  "robe_rise": {
+   "x": 0.2,
+   "z": -24.3,
+   "y": 2.2,
+   "facing": 3.141592653589793,
+   "what": "above him at the stop, where the robe folds in the air",
+   "air": true
+  },
+  "robeLift": {
+   "x": 0.2,
+   "z": -24.3,
+   "y": 2.2,
+   "facing": 3.141592653589793,
+   "what": "alias of robe_rise",
+   "air": true
+  },
+  "robe_path_1": {
+   "x": 0.2,
+   "z": -25.663,
+   "y": 0.48,
+   "facing": 3.141592653589793,
+   "what": "the robe's way up the steps' middle by itself, 1 of 4",
+   "thing": true
+  },
+  "treas_path_1": {
+   "x": 0.2,
+   "z": -25.663,
+   "y": 0.48,
+   "facing": 3.141592653589793,
+   "what": "alias of robe_path_1",
+   "thing": true
+  },
+  "robe_path_2": {
+   "x": 0.2,
+   "z": -27.362,
+   "y": 1.12,
+   "facing": 3.141592653589793,
+   "what": "the robe's way up the steps' middle by itself, 2 of 4",
+   "thing": true
+  },
+  "treas_path_2": {
+   "x": 0.2,
+   "z": -27.362,
+   "y": 1.12,
+   "facing": 3.141592653589793,
+   "what": "alias of robe_path_2",
+   "thing": true
+  },
+  "robe_path_3": {
+   "x": 0.2,
+   "z": -29.062,
+   "y": 1.76,
+   "facing": 3.141592653589793,
+   "what": "the robe's way up the steps' middle by itself, 3 of 4",
+   "thing": true
+  },
+  "treas_path_3": {
+   "x": 0.2,
+   "z": -29.062,
+   "y": 1.76,
+   "facing": 3.141592653589793,
+   "what": "alias of robe_path_3",
+   "thing": true
+  },
+  "robe_path_4": {
+   "x": 0.2,
+   "z": -30.125,
+   "y": 2.24,
+   "facing": 3.141592653589793,
+   "what": "the robe's way up the steps' middle by itself, 4 of 4 (the last step the painting shows: the cloud takes it)",
+   "thing": true
+  },
+  "treas_path_4": {
+   "x": 0.2,
+   "z": -30.125,
+   "y": 2.24,
+   "facing": 3.141592653589793,
+   "what": "alias of robe_path_4",
+   "thing": true
+  },
+  "treasOff": {
+   "x": 0.2,
+   "z": -30.125,
+   "y": 2.24,
+   "facing": 3.141592653589793,
+   "what": "alias of robe_path_4: where it goes off into the cloud",
+   "thing": true
+  },
+  "check_1": {
+   "x": 0.0,
+   "z": -18.54,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark, feet at [716.0, 771.8] px, 208.7 px tall"
+  },
+  "check_2": {
+   "x": -2.0,
+   "z": -19.8,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark, feet at [458.1, 728.2] px, 172.8 px tall"
+  },
+  "check_3": {
+   "x": 2.2,
+   "z": -21.4,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark, feet at [948.8, 690.5] px, 141.8 px tall"
+  },
+  "check_4": {
+   "x": 0.0,
+   "z": -23.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark, feet at [716.0, 664.3] px, 120.3 px tall"
+  },
+  "check_5": {
+   "x": 0.2,
+   "z": -24.3,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark, feet at [732.0, 648.2] px, 107.1 px tall"
+  },
+  "turn_left_frame": {
+   "x": -5.052,
+   "y": 0.0,
+   "z": -19.143,
+   "thing": true,
+   "edge": [
+    [
+     -3.951,
+     -17.69
+    ],
+    [
+     -6.153,
+     -20.597
+    ]
+   ],
+   "why": "the frame's left side, the dark wall by the near floor: only dark lies that way"
+  },
+  "turn_right_frame": {
+   "x": 5.357,
+   "y": 0.0,
+   "z": -19.317,
+   "thing": true,
+   "edge": [
+    [
+     4.084,
+     -17.69
+    ],
+    [
+     6.631,
+     -20.944
+    ]
+   ],
+   "why": "the frame's right side, the dark wall by the near floor: only dark lies that way"
+  },
+  "turn_left_figure": {
+   "x": -4.74,
+   "y": 0.0,
+   "z": -22.737,
+   "thing": true,
+   "edge": [
+    [
+     -3.973,
+     -21.173
+    ],
+    [
+     -5.508,
+     -24.3
+    ]
+   ],
+   "why": "behind the left painted treasurer (the walk keeps out of its back corner): a dark figure stands there"
+  },
+  "turn_right_figure": {
+   "x": 5.016,
+   "y": 0.0,
+   "z": -22.916,
+   "thing": true,
+   "edge": [
+    [
+     4.312,
+     -21.532
+    ],
+    [
+     5.721,
+     -24.3
+    ]
+   ],
+   "why": "behind the right painted treasurer (the walk keeps out of its back corner): a dark figure stands there"
+  },
+  "turn_lip_left": {
+   "x": -3.434,
+   "y": 0.0,
+   "z": -24.3,
+   "thing": true,
+   "edge": [
+    [
+     -5.508,
+     -24.3
+    ],
+    [
+     -1.36,
+     -24.3
+    ]
+   ],
+   "why": "the floor's far edge left of the steps, a drop to the cloud: the floor ends in cloud"
+  },
+  "turn_lip_right": {
+   "x": 3.752,
+   "y": 0.0,
+   "z": -24.3,
+   "thing": true,
+   "edge": [
+    [
+     1.784,
+     -24.3
+    ],
+    [
+     5.721,
+     -24.3
+    ]
+   ],
+   "why": "the floor's far edge right of the steps, a drop to the cloud: the floor ends in cloud"
+  },
+  "turn_steps": {
+   "x": 0.212,
+   "y": 0.0,
+   "z": -24.3,
+   "thing": true,
+   "edge": [
+    [
+     -1.36,
+     -24.3
+    ],
+    [
+     1.784,
+     -24.3
+    ]
+   ],
+   "why": "the foot of the steps (he never climbs them; the story takes him on from the stop in their middle): the steps rise into the cloud"
+  }
+ },
+ "note_steps": "the steps rise into the cloud; he stops at their foot (the steps are block_edges for him)",
+ "scale_ref": {
+  "what": "the steps: risers of 0.16 m read in the painting, scaled to a 1.34 m prince at each check",
+  "expected_height_px": {
+   "check_1": 208.5,
+   "check_2": 172.5,
+   "check_3": 141.5,
+   "check_4": 120.6,
+   "check_5": 107.2
+  }
+ },
+ "checks": [
+  {
+   "name": "check_1",
+   "x": 0.0,
+   "y": 0.0,
+   "z": -18.54,
+   "facing": 3.141592653589793,
+   "feet": [
+    716.0,
+    771.8
+   ],
+   "height_px": 208.7,
+   "risers_px_here": 24.9
+  },
+  {
+   "name": "check_2",
+   "x": -2.0,
+   "y": 0.0,
+   "z": -19.8,
+   "facing": 3.141592653589793,
+   "feet": [
+    458.1,
+    728.2
+   ],
+   "height_px": 172.8,
+   "risers_px_here": 20.6
+  },
+  {
+   "name": "check_3",
+   "x": 2.2,
+   "y": 0.0,
+   "z": -21.4,
+   "facing": 3.141592653589793,
+   "feet": [
+    948.8,
+    690.5
+   ],
+   "height_px": 141.8,
+   "risers_px_here": 16.9
+  },
+  {
+   "name": "check_4",
+   "x": 0.0,
+   "y": 0.0,
+   "z": -23.0,
+   "facing": 3.141592653589793,
+   "feet": [
+    716.0,
+    664.3
+   ],
+   "height_px": 120.3,
+   "risers_px_here": 14.4
+  },
+  {
+   "name": "check_5",
+   "x": 0.2,
+   "y": 0.0,
+   "z": -24.3,
+   "facing": 3.141592653589793,
+   "feet": [
+    732.0,
+    648.2
+   ],
+   "height_px": 107.1,
+   "risers_px_here": 12.8
+  }
+ ],
+ "mist": {
+  "near": 8,
+  "far": 20,
+  "most": 0.3,
+  "how": "darkest tenth at the marks: 0.00 at 6 m, 0.02 at 9 m, 0.05 at 12 m"
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "note": "What the prince wears and carries (blender/character/wear/BUILD.md). Each file: his armature (no clips) and meshes skinned to it; show a thing by binding its meshes to his skeleton by bone name, and hide the body materials named in hides while it is on.",
+ "things": [
+  {
+   "name": "load",
+   "file": "load.glb",
+   "materials": [
+    "load"
+   ],
+   "hides": [],
+   "where": "back",
+   "bones": [
+    "mixamorig:Hips",
+    "mixamorig:LeftShoulder",
+    "mixamorig:Neck",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2"
+   ],
+   "triangles": 2920,
+   "bytes": 201172
+  },
+  {
+   "name": "servant",
+   "file": "servant.glb",
+   "materials": [
+    "dress",
+    "feet"
+   ],
+   "hides": [
+    "tunic",
+    "trousers",
+    "belt",
+    "boots"
+   ],
+   "where": "worn",
+   "bones": [
+    "mixamorig:Hips",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:Neck",
+    "mixamorig:RightArm",
+    "mixamorig:RightFoot",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightLeg",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightUpLeg",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2"
+   ],
+   "triangles": 7056,
+   "bytes": 392848
+  },
+  {
+   "name": "dress",
+   "file": "dress.glb",
+   "materials": [
+    "dress"
+   ],
+   "hides": [
+    "tunic",
+    "belt"
+   ],
+   "where": "worn",
+   "bones": [
+    "mixamorig:Hips",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:Neck",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightLeg",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightUpLeg",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2"
+   ],
+   "triangles": 4640,
+   "bytes": 267000
+  },
+  {
+   "name": "heart",
+   "file": "heart.glb",
+   "materials": [
+    "heart_gold"
+   ],
+   "hides": [],
+   "where": "chest",
+   "bones": [
+    "mixamorig:Spine2"
+   ],
+   "triangles": 336,
+   "bytes": 28168
+  },
+  {
+   "name": "robe",
+   "file": "robe.glb",
+   "materials": [
+    "robe",
+    "robe_trim"
+   ],
+   "hides": [
+    "tunic",
+    "belt"
+   ],
+   "where": "worn",
+   "bones": [
+    "mixamorig:Hips",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:Neck",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightLeg",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightUpLeg",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2"
+   ],
+   "triangles": 5448,
+   "bytes": 658848
+  },
+  {
+   "name": "letter",
+   "file": "letter.glb",
+   "materials": [
+    "letter",
+    "seal"
+   ],
+   "hides": [],
+   "where": "right hand",
+   "bones": [
+    "mixamorig:RightHand"
+   ],
+   "triangles": 48,
+   "bytes": 30148
+  },
+  {
+   "name": "pearl",
+   "file": "pearl.glb",
+   "materials": [
+    "pearl"
+   ],
+   "hides": [],
+   "where": "right hand",
+   "bones": [
+    "mixamorig:RightHand"
+   ],
+   "triangles": 168,
+   "bytes": 19100
+  }
+ ]
+}

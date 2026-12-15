@@ -1,0 +1,402 @@
+{
+ "name": "robe",
+ "what": "the robe (SCRIPT.md 6c): the robe as his mirror; it speaks; he runs to it and it pours over him",
+ "shot": {
+  "painting": "assets/paintings/robe.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "eye": [
+   0.0,
+   1.6,
+   -0.0
+  ],
+  "target": [
+   0.0,
+   1.6,
+   -10.0
+  ],
+  "fov_h": 75.214,
+  "shift": [
+   -0.0,
+   0.18797
+  ],
+  "shift_note": "Blender camera shift (share of the wider side; +y raises the frame): the lens axis at painting px (728, 682)"
+ },
+ "glb": "assets/places/robe.glb",
+ "spawn": {
+  "x": -9.394,
+  "y": 0.0,
+  "z": -26.3,
+  "facing": -1.5707963267948966
+ },
+ "exits": [
+  {
+   "name": "home",
+   "to": "stair",
+   "arrive": "from_robe",
+   "trigger": "story",
+   "x": -8.98395824432373,
+   "z": -26.299999237060547,
+   "r": 1.0,
+   "what": "the robe pours over him: on to the last stair (7a), by the story"
+  }
+ ],
+ "marks": {
+  "start": {
+   "x": -9.394,
+   "z": -26.3,
+   "y": 0.0,
+   "facing": -1.5707963267948966,
+   "what": "where he comes in (from the road through Sarbug): beside the left twin, facing along the terrace toward the robe's place"
+  },
+  "from_sarbug": {
+   "x": -9.394,
+   "z": -26.3,
+   "y": 0.0,
+   "facing": -1.5707963267948966,
+   "what": "alias of start: where he stands on arriving from sarbug"
+  },
+  "treasurer_l": {
+   "x": -10.762,
+   "z": -26.384,
+   "y": 0.0,
+   "facing": -1.5708,
+   "what": "the left treasurer, as painted (3.1 m, facing in; may bow): beside his way, not on it",
+   "height_m": 3.1,
+   "air": true
+  },
+  "treasurer_r": {
+   "x": -3.894,
+   "z": -26.384,
+   "y": 0.0,
+   "facing": 1.5708,
+   "what": "the right treasurer, as painted (3.1 m, facing in; may bow): beside his way, not on it",
+   "height_m": 3.1,
+   "air": true
+  },
+  "treasurerA": {
+   "x": -10.762,
+   "z": -26.384,
+   "y": 0.0,
+   "facing": -1.5708,
+   "what": "alias of treasurer_l (the names chapter 6 asks for)",
+   "height_m": 3.1,
+   "air": true
+  },
+  "treasurerB": {
+   "x": -3.894,
+   "z": -26.384,
+   "y": 0.0,
+   "facing": 1.5708,
+   "what": "alias of treasurer_r (the names chapter 6 asks for)",
+   "height_m": 3.1,
+   "air": true
+  },
+  "robe_hem": {
+   "x": -7.384,
+   "z": -26.384,
+   "y": 2.289,
+   "facing": 0.0,
+   "what": "the middle of the painted robe's hem (it stays painted): where the gold leaves it",
+   "air": true,
+   "px": [
+    463.5,
+    657.0
+   ],
+   "px_box": {
+    "x": [
+     380.0,
+     547.0
+    ],
+    "y": [
+     628.0,
+     669.0
+    ]
+   },
+   "px_full": {
+    "x": [
+     380,
+     547
+    ],
+    "y": [
+     628,
+     669
+    ]
+   }
+  },
+  "robe_middle": {
+   "x": -7.384,
+   "z": -26.384,
+   "y": 8.389,
+   "facing": 0.0,
+   "what": "the painted robe's middle (the whole robe, top to hem)",
+   "air": true,
+   "height_m": 12.2,
+   "px": [
+    463.5,
+    438.5
+   ],
+   "px_box": {
+    "x": [
+     380.0,
+     547.0
+    ],
+    "y": [
+     220.0,
+     657.0
+    ]
+   },
+   "px_full": {
+    "x": [
+     380,
+     547
+    ],
+    "y": [
+     220,
+     657
+    ]
+   },
+   "note": "at the twins' distance the painted robe is 12.3 m from top to hem"
+  },
+  "robe_meet": {
+   "x": -8.984,
+   "z": -26.3,
+   "y": 0.0,
+   "facing": -1.5708,
+   "what": "where he stops before the robe (on the walk), coming from the left twin; faces the robe"
+  },
+  "mirror": {
+   "x": -7.284,
+   "z": -26.3,
+   "y": 0.0,
+   "facing": 1.5708,
+   "what": "where a gold figure of his own shape stands on the terrace facing him: 1.7 m in front of robe_meet, between him and the robe (right under its hem's middle)"
+  },
+  "check_1": {
+   "x": -7.342,
+   "z": -26.384,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "the painted figure's place (its height in the painting: 48 px, 73 in this frame); check mark: feet at (465, 739.0) px, a 1.34 m prince 48.0 px tall"
+  },
+  "check_2": {
+   "x": -9.544,
+   "z": -25.9,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "beside the left treasurer (0.45 m clear of him); check mark: feet at (380, 740.1) px, a 1.34 m prince 48.9 px tall"
+  },
+  "check_3": {
+   "x": -6.0,
+   "z": -26.9,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "right of the robe's place, at the back of the walk; check mark: feet at (517, 737.9) px, a 1.34 m prince 47.1 px tall"
+  },
+  "check_4": {
+   "x": -8.694,
+   "z": -26.6,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "between the left treasurer and the robe's place; check mark: feet at (419, 738.5) px, a 1.34 m prince 47.6 px tall"
+  },
+  "check_5": {
+   "x": -4.95,
+   "z": -25.95,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "beside the right treasurer; check mark: feet at (548, 740.0) px, a 1.34 m prince 48.8 px tall"
+  },
+  "turn_left": {
+   "x": -9.594,
+   "z": -26.372,
+   "y": 0.0,
+   "facing": 1.5708,
+   "what": "the left twin, and past him the terrace back toward Sarbug, the way on being to the robe: The robe waits ahead.",
+   "why": "the left twin, and past him the terrace back toward Sarbug, the way on being to the robe: The robe waits ahead.",
+   "edge": [
+    [
+     -9.694,
+     -26.95
+    ],
+    [
+     -9.694,
+     -25.794
+    ]
+   ]
+  },
+  "turn_right": {
+   "x": -4.95,
+   "z": -26.372,
+   "y": 0.0,
+   "facing": -1.5708,
+   "what": "the right twin, he does not pass behind or beyond the treasurers: The robe waits ahead.",
+   "why": "the right twin, he does not pass behind or beyond the treasurers: The robe waits ahead.",
+   "edge": [
+    [
+     -4.85,
+     -25.794
+    ],
+    [
+     -4.85,
+     -26.95
+    ]
+   ]
+  },
+  "turn_lip": {
+   "x": -7.272,
+   "z": -25.894,
+   "y": 0.0,
+   "facing": -0.0,
+   "what": "the terrace's front lip, its dark face falling away below: A long fall below.",
+   "why": "the terrace's front lip, its dark face falling away below: A long fall below.",
+   "edge": [
+    [
+     -9.694,
+     -25.794
+    ],
+    [
+     -4.85,
+     -25.794
+    ]
+   ]
+  },
+  "turn_back": {
+   "x": -7.272,
+   "z": -26.85,
+   "y": 0.0,
+   "facing": -3.14159,
+   "what": "the terrace's back, a little more top then cloud, the walk kept where he is the painted figure's size: Only cloud behind.",
+   "why": "the terrace's back, a little more top then cloud, the walk kept where he is the painted figure's size: Only cloud behind.",
+   "edge": [
+    [
+     -4.85,
+     -26.95
+    ],
+    [
+     -9.694,
+     -26.95
+    ]
+   ]
+  }
+ },
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "rect": [
+    800,
+    560,
+    1456,
+    740
+   ],
+   "drift": [
+    4,
+    0
+   ],
+   "what": "the cloud bank beyond the floor's edge"
+  },
+  {
+   "kind": "drips",
+   "rect": [
+    0,
+    214,
+    1100,
+    540
+   ],
+   "count": 6,
+   "what": "ink hanging from the dark cloud above"
+  },
+  {
+   "kind": "water",
+   "rect": [
+    0,
+    742,
+    1456,
+    751
+   ],
+   "what": "the terrace's dark glossy face (the painted figure's reflection showed in it)"
+  }
+ ],
+ "checks": [
+  {
+   "name": "check_1",
+   "x": -7.342,
+   "y": 0.0,
+   "z": -26.384,
+   "feet": [
+    465.0,
+    739.0
+   ],
+   "height_px": 48.0,
+   "what": "check mark: feet at (465, 739.0) px, a 1.34 m prince 48.0 px tall",
+   "height": 48.0
+  },
+  {
+   "name": "check_2",
+   "x": -9.544,
+   "y": 0.0,
+   "z": -25.9,
+   "feet": [
+    379.7,
+    740.1
+   ],
+   "height_px": 48.9,
+   "what": "check mark: feet at (380, 740.1) px, a 1.34 m prince 48.9 px tall"
+  },
+  {
+   "name": "check_3",
+   "x": -6.0,
+   "y": 0.0,
+   "z": -26.9,
+   "feet": [
+    517.2,
+    737.9
+   ],
+   "height_px": 47.1,
+   "what": "check mark: feet at (517, 737.9) px, a 1.34 m prince 47.1 px tall"
+  },
+  {
+   "name": "check_4",
+   "x": -8.694,
+   "y": 0.0,
+   "z": -26.6,
+   "feet": [
+    419.1,
+    738.5
+   ],
+   "height_px": 47.6,
+   "what": "check mark: feet at (419, 738.5) px, a 1.34 m prince 47.6 px tall"
+  },
+  {
+   "name": "check_5",
+   "x": -4.95,
+   "y": 0.0,
+   "z": -25.95,
+   "feet": [
+    547.7,
+    740.0
+   ],
+   "height_px": 48.8,
+   "what": "check mark: feet at (548, 740.0) px, a 1.34 m prince 48.8 px tall"
+  }
+ ],
+ "hero_height": 1.34,
+ "scale_note": "from the painted figure (48 px at 26.4 m in the full painting; 73 px in this 1.52x crop); a near side view: the walk is the terrace top's thin band, one depth to the eye; the eye's height (1.6 m) is a standing painter's",
+ "notes": {
+  "painting": {
+   "is": "refs/moments/M4c-mirror-4-empty.jpeg (the mirror's painting, boy, gold double and reflections erased), whole, 1456 x 816, no grade; its event state robe-plate.jpg = M4c-mirror-4-plate.jpeg (special scenes swaps it)",
+   "lines_up_with": "refs/gallery/12-robe-mirror-1.jpeg pixel for pixel (twins, robe, terrace), so the eye solved there holds",
+   "before": "robe-crop-1x.jpg: the 1.52x crop (0, 214, 958, 751) shown until 2026-12-14"
+  }
+ },
+ "note": "the painted robe stays in the painting (the lead's word, 2026-12-09); the small figure and its reflection are taken out (mend.py). The terrace's face reflects: a looks-session matter. Crops: blender/places/robe/robe-painted.png, robe-painted-cut.png (with its cut-out as alpha), figure-painted.png, robe-unmended.jpg",
+ "mist": {
+  "near": 30,
+  "far": 20,
+  "most": 0.0,
+  "how": "none: the twins stand at his depth (26-28 m) at 0.05, the painting's own near-black"
+ }
+}

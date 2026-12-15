@@ -1,0 +1,357 @@
+{
+ "name": "bay",
+ "glb": "assets/places/bay.glb",
+ "painted": true,
+ "shot": {
+  "painting": "assets/paintings/bay.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "eye": [
+   0.0,
+   1.9014,
+   0.0
+  ],
+  "target": [
+   0.0,
+   1.9014,
+   -10.0
+  ],
+  "horizontal_fov_deg": 60.0,
+  "vertical_fov_deg": 35.86,
+  "shift_x": 0.0,
+  "shift_y": 0.0728,
+  "principal_px": [
+   728.0,
+   514.0
+  ],
+  "focal_px": 1260.933,
+  "shift_means": "Blender lens shift, a fraction of the wider side: +y moves the frame up, so the optical axis (the horizon of this level camera) lands shift_y*width BELOW the picture centre. principal_px is the painting pixel the optical axis passes through (y down).",
+  "source": "refs/gallery/11-serpent-4.jpeg",
+  "ground": "the plane y = 0.0000 + 0.00000 z (three.js axes); walk, shadow and marks lie on it",
+  "holds": "only the rock's top, where the painted boy stood (about 2 x 4 m). The sea, the serpent and the pearl are backdrop; the special scenes session makes them move.",
+  "prince_px_at": {
+   "names": 74.0
+  },
+  "paper": {
+   "own": [
+    0.94,
+    0.127
+   ]
+  },
+  "fov_h": 60.0,
+  "shift": [
+   0.0,
+   0.0728
+  ],
+  "focal": 1260.933,
+  "principal": [
+   728.0,
+   514.0
+  ]
+ },
+ "copy_tone": {
+  "name": "amber, ink held",
+  "plate": "M2d-three-names-3",
+  "why": "the copy is warmed to its moment's plate (the three names), so the live bay can dissolve into it and hold still there (lead, 12-14)",
+  "by": "blender/places-b/warm.py (the looks session's amber curves, near-black kept neutral, the pearl kept palest and coolest)",
+  "plain": "assets/paintings/bay-grey.jpg"
+ },
+ "spawn": {
+  "x": -7.13,
+  "y": 0.0,
+  "z": -20.668,
+  "facing": 1.9707963267948965
+ },
+ "exits": [
+  {
+   "name": "on",
+   "to": "coils",
+   "where": {
+    "x_min_px": 298
+   },
+   "at": [
+    -6.261,
+    0.0,
+    -20.668
+   ],
+   "what": "the rock's right lip, toward the sea: opened by the play once the names are spoken",
+   "at_px": [
+    346,
+    630
+   ]
+  }
+ ],
+ "marks": {
+  "names": {
+   "x": -7.183,
+   "y": 0.0,
+   "z": -22.199,
+   "px": [
+    320,
+    622
+   ],
+   "facing": 1.9707963267948965,
+   "painted_h_px": 74.0,
+   "what": "where the boy stood: he speaks the three names here, facing the serpent"
+  },
+  "start": {
+   "x": -7.13,
+   "y": 0.0,
+   "z": -20.668,
+   "px": [
+    293,
+    630
+   ],
+   "facing": 1.9707963267948965,
+   "what": "where he arrives on the rock (the spawn)"
+  },
+  "near": {
+   "x": -6.152,
+   "y": 0.0,
+   "z": -19.492,
+   "px": [
+    330,
+    637
+   ],
+   "what": "the near side of the top"
+  },
+  "crest_l": {
+   "x": -8.06,
+   "y": 0.0,
+   "z": -21.217,
+   "px": [
+    249,
+    627
+   ],
+   "what": "the top, left"
+  },
+  "crest_r": {
+   "x": -6.231,
+   "y": 0.0,
+   "z": -20.147,
+   "px": [
+    338,
+    633
+   ],
+   "what": "the top, right, over the sea"
+  },
+  "rim_far": {
+   "x": -8.179,
+   "y": 0.0,
+   "z": -22.618,
+   "px": [
+    272,
+    620
+   ],
+   "what": "the far rim"
+  },
+  "serpent_head": {
+   "x": -5.992,
+   "y": 4.3,
+   "z": -36.325,
+   "px": [
+    520,
+    580
+   ],
+   "lift_m": 4.3,
+   "off_walk": true,
+   "off_walk_m": 40.0,
+   "what": "the serpent's head (y 430), raised 4.3 m over the coil's foot (y 580), about 36 m off",
+   "lifted": true
+  },
+  "pearl": {
+   "x": -0.23,
+   "y": 1.6,
+   "z": -36.325,
+   "px": [
+    720,
+    580
+   ],
+   "lift_m": 1.6,
+   "off_walk": true,
+   "off_walk_m": 40.0,
+   "what": "the pearl's middle (y 525), over the coil's foot; about 3.3 m across at 36 m",
+   "lifted": true
+  },
+  "spawn": {
+   "x": -7.13,
+   "y": 0.0,
+   "z": -20.668,
+   "px": [
+    293,
+    630
+   ],
+   "facing": 1.9707963267948965,
+   "what": "he comes in on the rock's top"
+  }
+ },
+ "sheet_marks": [
+  "crest_l",
+  "rim_far",
+  "start",
+  "names",
+  "crest_r"
+ ],
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "rect_px": [
+    0,
+    470,
+    440,
+    690
+   ],
+   "dist": 40,
+   "drift": [
+    1,
+    0
+   ],
+   "what": "the mist banks round the rock, drifting (the mist at the ring's foot is the special scene's)",
+   "rect": [
+    0,
+    470,
+    440,
+    690
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    1310,
+    470,
+    1456,
+    690
+   ],
+   "dist": 40,
+   "drift": [
+    1,
+    0
+   ],
+   "what": "the mist banks at the right, beyond the ring",
+   "rect": [
+    1310,
+    470,
+    1456,
+    690
+   ]
+  },
+  {
+   "kind": "drips",
+   "rect_px": [
+    130,
+    120,
+    380,
+    600
+   ],
+   "count": 4,
+   "what": "the ink hanging from the overhang drips",
+   "rect": [
+    130,
+    120,
+    380,
+    600
+   ]
+  },
+  {
+   "kind": "whirl",
+   "rect_px": [
+    420,
+    690,
+    1456,
+    790
+   ],
+   "centre_px": [
+    800,
+    715
+   ],
+   "what": "the sea's rings turn slowly round their eye (below the ring's foot mist)",
+   "rect": [
+    420,
+    690,
+    1456,
+    790
+   ]
+  }
+ ],
+ "tones": {},
+ "notes": "Places B (blender/places-b/bay). Its own painting (11-serpent-4). Scale from the painted boy (1.34 m), horizon from the sea's rings. He has the rock's top only, about 5 m across.",
+ "sheet_facing": 1.9707963267948965,
+ "window": {
+  "close": 1,
+  "tall": 0
+ },
+ "turn_back": [
+  {
+   "side": "all",
+   "why": "the rock's edge: all round it, the sea"
+  }
+ ],
+ "checks": [
+  {
+   "mark": "crest_l",
+   "x": -8.06,
+   "y": 0.0,
+   "z": -21.217,
+   "feet": [
+    249,
+    627
+   ]
+  },
+  {
+   "mark": "rim_far",
+   "x": -8.179,
+   "y": 0.0,
+   "z": -22.618,
+   "feet": [
+    272,
+    620
+   ]
+  },
+  {
+   "mark": "start",
+   "x": -7.13,
+   "y": 0.0,
+   "z": -20.668,
+   "feet": [
+    293,
+    630
+   ]
+  },
+  {
+   "mark": "names",
+   "x": -7.183,
+   "y": 0.0,
+   "z": -22.199,
+   "feet": [
+    320,
+    622
+   ],
+   "height": 74.0
+  },
+  {
+   "mark": "crest_r",
+   "x": -6.231,
+   "y": 0.0,
+   "z": -20.147,
+   "feet": [
+    338,
+    633
+   ]
+  }
+ ],
+ "painted_figure": {
+  "mark": "names",
+  "feet_px": [
+   320,
+   622
+  ],
+  "head_px": [
+   320,
+   548.0
+  ],
+  "horizon_px": 514.0
+ }
+}

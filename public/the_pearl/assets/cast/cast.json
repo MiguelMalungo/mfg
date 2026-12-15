@@ -1,0 +1,4184 @@
+{
+ "note": "Everyone but the prince and the sleepers, as paper figures cut from the gallery's ink sheets. Written by the cast session from blender/cast/paper/entries*.json by blender/cast/paper/merge.py; do not edit by hand. 'passed' says whether two fresh judges passed it (blender/cast/judging/SCORE.md).",
+ "rules": {
+  "kind": "'paper': upright cards, web/assets/cast/<who>_<look>_<pose>.png, straight (not premultiplied) alpha",
+  "height": "metres of the stand pose, feet to head top; every pose of a look uses the stand card's metres per pixel; painted_tall[place] wins. Birds: height_is 'wingspan', span_px per pose",
+  "feet": "pixel [x, y] on the card where the figure meets the ground; top = the head's top row",
+  "faces": "which way the figure looks as painted: left, right or front (mirror to turn)",
+  "parts": "hinged pieces: file, pivot [px, py] on the part, on.pose + on.at [px, py] on that pose's card, swing in degrees",
+  "hall_tone": "value' = mul * value^gamma (+ pale_mul for faces and headcloths, tint): sits the card in a dim painting",
+  "ground / haze / sky": "contact smudge and wet-floor reflection; haze toward the fog by depth; sky birds' scale, tint, opacity",
+  "poses": "names: stand, pack, carry, point, give, seated, asleep; birds: up, mid, down, glide, folded"
+ },
+ "figures": [
+  {
+   "who": "nurse",
+   "kind": "paper",
+   "height": 1.62,
+   "passed": false,
+   "source": "2026-12-15 (recut_c10.py) from the gallery sheet refs/cast/C10c-attendants-4.jpeg: look a fig 1 (head-cloth woman standing), a_offer fig 3 (the same woman holding out the bundle), b fig 2 (the old woman). One scale for all; top = the standing head row. Old cards: blender/cast/paper/work/before_recut/ (C1-1/C1-3) and before_c10/ (C1-2/C1-4)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "nurse_a_stand.png",
+       "feet": [
+        146,
+        740
+       ],
+       "top": 12,
+       "faces": "right",
+       "size": [
+        288,
+        754
+       ],
+       "sheet_at": [
+        88,
+        66
+       ],
+       "ground": {
+        "smudge": null,
+        "reflect": null
+       },
+       "haze": {
+        "amount": 0.15,
+        "color": [
+         117,
+         102,
+         83
+        ],
+        "depth_px": 30
+       },
+       "flat": {
+        "amount": 0.0,
+        "baked": true,
+        "painted": "recut_c10.py tone"
+       },
+       "shadow": {
+        "file": "nurse_a_stand_shadow.png",
+        "feet": [
+         146,
+         740
+        ],
+        "kind": "contact+reflection",
+        "size": [
+         288,
+         1033
+        ],
+        "note": "r22 (fix_r22_hall.py shadows): a soft dark contact at the soles (an ink seam ~2.6 desk px, alpha 0.80, over a broader soft dark 1.5x the feet, alpha 0.38), and a faint broken reflection of the figure in the wet boards: the card mirrored below the feet line, blurred 2.0 x 0.9 painting px, darkened x0.90 with its contrast x0.75 (the hall painting's pillars come back at ~0.3 of their contrast), alpha 0.68 at the feet fading out by 40% of the height, broken by 5 horizontal ripple gaps. Same width and feet pixel as the card, top-left aligned; the canvas runs on below the card."
+       },
+       "note": "C10c-attendants-4 fig 1; painted head at row 12 (top is the standing head row, one scale for all three)"
+      }
+     },
+     "note": "the middle woman of C1-1: profile, hair in a bun, dark robe, hands folded; faces right as painted. No pack pose: the packing reads from staging (she stands beside the sack, turned toward it and the child). Hall g4: no C1 sheet has a woman in profile reaching a hand down or out (C1-1..4 all fold or clasp their hands; C1-3 left stoops with hands hidden), so look a is kept"
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "nurse_b_stand.png",
+       "feet": [
+        136,
+        740
+       ],
+       "top": 23,
+       "faces": "right",
+       "size": [
+        277,
+        754
+       ],
+       "sheet_at": [
+        353,
+        66
+       ],
+       "ground": {
+        "smudge": null,
+        "reflect": null
+       },
+       "haze": {
+        "amount": 0.15,
+        "color": [
+         117,
+         102,
+         83
+        ],
+        "depth_px": 30
+       },
+       "flat": {
+        "amount": 0.0,
+        "baked": true,
+        "painted": "recut_c10.py tone"
+       },
+       "shadow": {
+        "file": "nurse_b_stand_shadow.png",
+        "feet": [
+         136,
+         740
+        ],
+        "kind": "contact+reflection",
+        "size": [
+         277,
+         1028
+        ],
+        "note": "r22 (fix_r22_hall.py shadows): a soft dark contact at the soles (an ink seam ~2.6 desk px, alpha 0.80, over a broader soft dark 1.5x the feet, alpha 0.38), and a faint broken reflection of the figure in the wet boards: the card mirrored below the feet line, blurred 2.0 x 0.9 painting px, darkened x0.90 with its contrast x0.75 (the hall painting's pillars come back at ~0.3 of their contrast), alpha 0.68 at the feet fading out by 40% of the height, broken by 5 horizontal ripple gaps. Same width and feet pixel as the card, top-left aligned; the canvas runs on below the card."
+       },
+       "note": "C10c-attendants-4 fig 2; painted head at row 248 (top is the standing head row, one scale for all three)"
+      }
+     },
+     "note": "the right woman of C1-3 (hall g3): a dark rounded cap, a see-through veil over long hair, sloped shoulders, a bell-shaped robe, front view, hands folded; face kept faint"
+    },
+    "a_offer": {
+     "poses": {
+      "stand": {
+       "file": "nurse_a_offer_stand.png",
+       "feet": [
+        235,
+        740
+       ],
+       "top": 12,
+       "faces": "right",
+       "size": [
+        484,
+        754
+       ],
+       "sheet_at": [
+        592,
+        66
+       ],
+       "ground": {
+        "smudge": null,
+        "reflect": null
+       },
+       "haze": {
+        "amount": 0.15,
+        "color": [
+         117,
+         102,
+         83
+        ],
+        "depth_px": 30
+       },
+       "flat": {
+        "amount": 0.0,
+        "baked": true,
+        "painted": "recut_c10.py tone"
+       },
+       "shadow": {
+        "file": "nurse_a_offer_stand_shadow.png",
+        "feet": [
+         235,
+         740
+        ],
+        "kind": "contact+reflection",
+        "size": [
+         484,
+         1033
+        ],
+        "note": "r22 (fix_r22_hall.py shadows): a soft dark contact at the soles (an ink seam ~2.6 desk px, alpha 0.80, over a broader soft dark 1.5x the feet, alpha 0.38), and a faint broken reflection of the figure in the wet boards: the card mirrored below the feet line, blurred 2.0 x 0.9 painting px, darkened x0.90 with its contrast x0.75 (the hall painting's pillars come back at ~0.3 of their contrast), alpha 0.68 at the feet fading out by 40% of the height, broken by 5 horizontal ripple gaps. Same width and feet pixel as the card, top-left aligned; the canvas runs on below the card."
+       },
+       "note": "C10c-attendants-4 fig 3; painted head at row 140 (top is the standing head row, one scale for all three); the bundle is painted in her hands, enlarged to the prince's load (about 0.35 m) and toned to its mid cloth (fix_c10_take.py)"
+      }
+     },
+     "note": "r22 (fix_r22_hall.py): nurse A (C1-1 middle woman, faces right as painted; mirrored in the hall so the bale is on the boy's side) holds the prince's bale up by its strap with her own painted hands, moved from her waist to her chest: the bale (the P2 side view, 1.1 m, the sheet's rounded base) hangs from a taut two-legged strap with 0.11 m of floor under its base. The bale is undyed linen, cooler and greyer than the robes (b* 3.4 vs the nurses' 6-8), lit side <= 0.20, crisp ink outline, crisp folds and its dark rope bands; no red, no gold. Same scale as look a (feet-to-top = her height, 1.90 m in play). PLAY: show \"a_offer\" until the take, then swap to look \"a\" (same feet, same mark)."
+    },
+    "a_given": {
+     "poses": {
+      "stand": {
+       "file": "nurse_a_given_stand.png",
+       "feet": [
+        235,
+        740
+       ],
+       "top": 12,
+       "faces": "right",
+       "size": [
+        484,
+        754
+       ],
+       "sheet_at": [
+        592,
+        66
+       ],
+       "ground": {
+        "smudge": null,
+        "reflect": null
+       },
+       "haze": {
+        "amount": 0.15,
+        "color": [
+         117,
+         102,
+         83
+        ],
+        "depth_px": 30
+       },
+       "flat": {
+        "amount": 0.0,
+        "baked": true,
+        "painted": "recut_c10.py tone"
+       },
+       "shadow": {
+        "file": "nurse_a_given_stand_shadow.png",
+        "feet": [
+         235,
+         740
+        ],
+        "kind": "contact+reflection",
+        "size": [
+         484,
+         1033
+        ],
+        "note": "r22 (fix_r22_hall.py shadows): a soft dark contact at the soles (an ink seam ~2.6 desk px, alpha 0.80, over a broader soft dark 1.5x the feet, alpha 0.38), and a faint broken reflection of the figure in the wet boards: the card mirrored below the feet line, blurred 2.0 x 0.9 painting px, darkened x0.90 with its contrast x0.75 (the hall painting's pillars come back at ~0.3 of their contrast), alpha 0.68 at the feet fading out by 40% of the height, broken by 5 horizontal ripple gaps. Same width and feet pixel as the card, top-left aligned; the canvas runs on below the card."
+       },
+       "note": "C10c-attendants-4 fig 3 with empty hands held out: for after he has taken the bundle (fix_c10_take.py)"
+      }
+     }
+    }
+   },
+   "parts": {},
+   "stage": {
+    "hall": {
+     "nurse_a": [
+      806,
+      738
+     ],
+     "nurse_a_mirror": true,
+     "nurse_b": [
+      712,
+      730
+     ],
+     "load": [
+      774,
+      744
+     ],
+     "child_at": [
+      733,
+      742
+     ],
+     "note": "feet points in 07-hall-2 px; the child is painted, so draw him over anything behind him (child_poly)",
+     "child_poly": [
+      [
+       728,
+       646
+      ],
+      [
+       731,
+       642
+      ],
+      [
+       737,
+       642
+      ],
+      [
+       741,
+       646
+      ],
+      [
+       741,
+       653
+      ],
+      [
+       737,
+       657
+      ],
+      [
+       738,
+       662
+      ],
+      [
+       742,
+       672
+      ],
+      [
+       746,
+       685
+      ],
+      [
+       749,
+       700
+      ],
+      [
+       751,
+       712
+      ],
+      [
+       751,
+       718
+      ],
+      [
+       737,
+       719
+      ],
+      [
+       737,
+       742
+      ],
+      [
+       728,
+       742
+      ],
+      [
+       728,
+       719
+      ],
+      [
+       719,
+       718
+      ],
+      [
+       720,
+       705
+      ],
+      [
+       723,
+       688
+      ],
+      [
+       727,
+       672
+      ],
+      [
+       731,
+       662
+      ],
+      [
+       731,
+       657
+      ],
+      [
+       728,
+       653
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "who": "load",
+   "kind": "paper",
+   "height": 0.85,
+   "passed": false,
+   "source": "refs/model-sheet/P2-load-2.jpeg (side view, the bale on his back)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "load_a_stand.png",
+       "feet": [
+        148,
+        388
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        260,
+        401
+       ],
+       "sheet_at": [
+        431,
+        58
+       ],
+       "ground": {
+        "smudge": null,
+        "reflect": null
+       },
+       "haze": {
+        "amount": 0.15,
+        "color": [
+         117,
+         102,
+         83
+        ],
+        "depth_px": 30
+       },
+       "flat": {
+        "amount": 0.0,
+        "baked": true,
+        "painted": "work/hall_g5.py load"
+       },
+       "shadow": {
+        "file": "load_a_stand_shadow.png",
+        "feet": [
+         148,
+         388
+        ],
+        "kind": "contact+reflection",
+        "size": [
+         260,
+         539
+        ],
+        "note": "r22 (fix_r22_hall.py shadows): a soft dark contact at the soles (an ink seam ~2.6 desk px, alpha 0.80, over a broader soft dark 1.5x the feet, alpha 0.38), and a faint broken reflection of the figure in the wet boards: the card mirrored below the feet line, blurred 2.0 x 0.9 painting px, darkened x0.90 with its contrast x0.75 (the hall painting's pillars come back at ~0.3 of their contrast), alpha 0.68 at the feet fading out by 40% of the height, broken by 5 horizontal ripple gaps. Same width and feet pixel as the card, top-left aligned; the canvas runs on below the card."
+       },
+       "paint": {
+        "by": "work/hall_g5.py load (hall g5)",
+        "lit": 0.17,
+        "shadow": 0.078,
+        "note": "cut from the model sheet P2-load-2 side view (the same bale he carries; the straps cut where they leave it and painted hanging loose to the floor); pale cloth toned into the hall: lit left side ~0.17, shadow side ~0.08, warm; dark straps and an inked knot at the fold; broken dry-brush edge; the base settled flat on the floor. No red, no gold (the lead, 12-10). Do not re-bake with bake.py"
+       }
+      }
+     }
+    }
+   },
+   "parts": {},
+   "note": "0.85 m (hall g5): the prince's own bale from P2-load-2 (one object with the load he carries), pale cloth in the hall's light (lit ~0.17, shadow ~0.08), dark straps hanging loose, inked knot, no red, no gold; ink contact band + dark reflection in load_a_stand_shadow.png"
+  },
+  {
+   "who": "bird",
+   "kind": "paper",
+   "height": 0.25,
+   "height_is": "wingspan",
+   "passed": false,
+   "source": "refs/gallery/08-road-down-4.jpeg (glide), 08-road-down-2.jpeg (up, down, far), 08-road-down-3.jpeg (mid), 08-road-down-1.jpeg (flap)",
+   "looks": {
+    "a": {
+     "poses": {
+      "glide": {
+       "file": "bird_a_glide.png",
+       "top": 13,
+       "faces": "right",
+       "size": [
+        44,
+        30
+       ],
+       "sheet_at": [
+        859,
+        155
+       ],
+       "pivot": [
+        23,
+        14
+       ],
+       "span_px": 19,
+       "hall_tone": {
+        "mul": 1.0,
+        "gamma": 0.574,
+        "tint": [
+         1.24,
+         0.94,
+         0.67
+        ]
+       },
+       "sky": {
+        "scale": 0.5,
+        "tint": [
+         30,
+         22,
+         14
+        ],
+        "opacity": 0.92,
+        "soft": 0.15,
+        "gain": 1.5,
+        "grain": 0.6
+       }
+      },
+      "up": {
+       "file": "bird_a_up.png",
+       "top": 13,
+       "faces": "right",
+       "size": [
+        40,
+        34
+       ],
+       "sheet_at": [
+        1171,
+        58
+       ],
+       "pivot": [
+        20,
+        17
+       ],
+       "span_px": 15,
+       "hall_tone": {
+        "mul": 1.0,
+        "gamma": 0.57,
+        "tint": [
+         1.24,
+         0.94,
+         0.67
+        ]
+       },
+       "sky": {
+        "scale": 0.5,
+        "tint": [
+         30,
+         22,
+         14
+        ],
+        "opacity": 0.92,
+        "soft": 0.15,
+        "gain": 1.5,
+        "grain": 0.6
+       }
+      },
+      "down": {
+       "file": "bird_a_down.png",
+       "top": 12,
+       "faces": "left",
+       "size": [
+        39,
+        36
+       ],
+       "sheet_at": [
+        1107,
+        40
+       ],
+       "pivot": [
+        17,
+        16
+       ],
+       "span_px": 13,
+       "hall_tone": {
+        "mul": 1.0,
+        "gamma": 0.748,
+        "tint": [
+         1.24,
+         0.94,
+         0.67
+        ]
+       },
+       "sky": {
+        "scale": 0.5,
+        "tint": [
+         30,
+         22,
+         14
+        ],
+        "opacity": 0.92,
+        "soft": 0.15,
+        "gain": 1.5,
+        "grain": 0.6
+       }
+      },
+      "mid": {
+       "file": "bird_a_mid.png",
+       "top": 13,
+       "faces": "front",
+       "size": [
+        38,
+        33
+       ],
+       "sheet_at": [
+        969,
+        101
+       ],
+       "pivot": [
+        19,
+        15
+       ],
+       "span_px": 12,
+       "hall_tone": {
+        "mul": 1.0,
+        "gamma": 0.779,
+        "tint": [
+         1.24,
+         0.94,
+         0.67
+        ]
+       },
+       "sky": {
+        "scale": 0.5,
+        "tint": [
+         30,
+         22,
+         14
+        ],
+        "opacity": 0.92,
+        "soft": 0.15,
+        "gain": 1.5,
+        "grain": 0.6
+       }
+      },
+      "flap": {
+       "file": "bird_a_flap.png",
+       "top": 13,
+       "faces": "right",
+       "size": [
+        35,
+        33
+       ],
+       "sheet_at": [
+        1083,
+        131
+       ],
+       "pivot": [
+        17,
+        16
+       ],
+       "span_px": 11,
+       "hall_tone": {
+        "mul": 1.0,
+        "gamma": 1.106,
+        "tint": [
+         1.24,
+         0.94,
+         0.67
+        ]
+       },
+       "sky": {
+        "scale": 0.5,
+        "tint": [
+         30,
+         22,
+         14
+        ],
+        "opacity": 0.92,
+        "soft": 0.15,
+        "gain": 1.5,
+        "grain": 0.6
+       }
+      },
+      "far": {
+       "file": "bird_a_far.png",
+       "top": 13,
+       "faces": "right",
+       "size": [
+        34,
+        30
+       ],
+       "sheet_at": [
+        1257,
+        92
+       ],
+       "pivot": [
+        17,
+        14
+       ],
+       "span_px": 10,
+       "hall_tone": {
+        "mul": 1.0,
+        "gamma": 1.239,
+        "tint": [
+         1.24,
+         0.94,
+         0.67
+        ]
+       },
+       "sky": {
+        "scale": 0.5,
+        "tint": [
+         30,
+         22,
+         14
+        ],
+        "opacity": 0.92,
+        "soft": 0.15,
+        "gain": 1.5,
+        "grain": 0.6
+       }
+      }
+     },
+     "note": "scale by span_px = 0.25 m; pivot = ink-weighted centre. Poses: glide, up, down, mid (T, wings raised), flap (broken two-stroke), far (dot and dash). No perched bird exists in the paintings"
+    }
+   },
+   "parts": {},
+   "vary": {
+    "opacity": [
+     0.6,
+     1.0
+    ],
+    "soft": [
+     0.1,
+     0.4
+    ],
+    "scale": [
+     0.6,
+     1.1
+    ],
+    "rule": "per bird, multiplying sky: scale shrinks with distance from the flock (1.1 at its edge, 0.6 for the far ones); one or two birds at opacity 0.6-0.7 read dark grey; no more than two of one shape in a group; set them in uneven clumps (a close pair, a single apart, one tiny far one)"
+   }
+  },
+  {
+   "who": "letter",
+   "kind": "paper",
+   "height": 2.4,
+   "height_is": "wingspan",
+   "passed": false,
+   "source": "refs/gallery/10-letter-eagle-3.jpeg (glide, seal), -4 (wing_up), -1 (wing_down, letter_folded)",
+   "looks": {
+    "a": {
+     "poses": {
+      "glide": {
+       "file": "letter_a_glide.png",
+       "top": 14,
+       "faces": "right",
+       "size": [
+        840,
+        357
+       ],
+       "sheet_at": [
+        277,
+        8
+       ],
+       "sheet": "refs/gallery/10-letter-eagle-3.jpeg",
+       "pivot": [
+        386,
+        200
+       ],
+       "span_px": 1555,
+       "seal": [
+        681,
+        228
+       ],
+       "baked_tone": {
+        "note": "cut from the target painting itself: as painted"
+       }
+      },
+      "wing_up": {
+       "file": "letter_a_wing_up.png",
+       "top": 15,
+       "faces": "left",
+       "size": [
+        914,
+        311
+       ],
+       "sheet_at": [
+        325,
+        51
+       ],
+       "sheet": "refs/gallery/10-letter-eagle-4.jpeg",
+       "pivot": [
+        442,
+        135
+       ],
+       "span_px": 1080,
+       "seal": [
+        350,
+        134
+       ],
+       "baked_tone": {
+        "map_from": [
+         0.017,
+         0.133,
+         0.376
+        ],
+        "map_to": [
+         0.065,
+         0.234,
+         0.517
+        ],
+        "warmth": 0.9,
+        "baked": true
+       }
+      },
+      "wing_down": {
+       "file": "letter_a_wing_down.png",
+       "top": 14,
+       "faces": "right",
+       "size": [
+        883,
+        236
+       ],
+       "sheet_at": [
+        188,
+        80
+       ],
+       "sheet": "refs/gallery/10-letter-eagle-1.jpeg",
+       "pivot": [
+        381,
+        93
+       ],
+       "span_px": 864,
+       "seal": [
+        192,
+        87
+       ],
+       "baked_tone": {
+        "map_from": [
+         0.044,
+         0.11,
+         0.507
+        ],
+        "map_to": [
+         0.065,
+         0.234,
+         0.517
+        ],
+        "warmth": 0.9,
+        "baked": true
+       }
+      }
+     },
+     "note": "the eagle of letters. glide side-on (eagle-3; its tail dissolves into ink cloud, so the card fades out at the left); wing_up = wings raised (eagle-4, head turned left, left wing dissolving into cloud); wing_down = wings level and spread (eagle-1, the letter at the breast). span_px = the px of 2.4 m on that card, from one head-length scale for all poses (span = 21.6 head lengths). seal = the breast-seal pixel on the card"
+    }
+   },
+   "parts": {
+    "seal": {
+     "file": "letter_a_seal.png",
+     "pivot": [
+      28,
+      29
+     ],
+     "on": {
+      "pose": "glide",
+      "at": [
+       681,
+       228
+      ]
+     },
+     "note": "the gold seal on the breast, cut from eagle-3; lay it on any pose at that pose's \"seal\""
+    },
+    "letter_folded": {
+     "file": "letter_a_letter_folded.png",
+     "pivot": [
+      24,
+      6
+     ],
+     "on": {
+      "pose": "wing_down",
+      "at": [
+       192,
+       87
+      ]
+     },
+     "note": "the folded letter hanging at the breast with its seal (eagle-1); pivot at its top, it hangs"
+    }
+   }
+  },
+  {
+   "who": "merchant",
+   "kind": "paper",
+   "height": 1.7,
+   "height_is": "head top to soles",
+   "passed": false,
+   "source": "refs/cast/C2-merchants-4.jpeg (a), refs/cast/C2-merchants-1.jpeg (b), refs/cast/C2-merchants-2.jpeg (c)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "merchant_a_stand.png",
+       "feet": [
+        99,
+        313
+       ],
+       "top": 6,
+       "faces": "left",
+       "size": [
+        193,
+        344
+       ],
+       "shadow": {
+        "file": "merchant_a_stand_shadow.png",
+        "feet": [
+         84,
+         12
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_12.png) laid on the old pool's axis -3.7 deg, its loaded head under the soles, tail left, 190 px long, peak 0.37; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "C2-4 first figure: the stout elder in a pale turban and pale robe with a dark sash, one hand in the purse at his belt, profile facing left; a seller at his stall, pale against its dark (r18 fix, 2026-12-10, cut_r18.py)",
+     "source": "refs/cast/C2-merchants-4.jpeg",
+     "card_after": {
+      "p5": 0.015,
+      "p50": 0.096,
+      "p95": 0.267,
+      "max": 0.365,
+      "upper_body_mean": 0.151,
+      "min_alpha_inside": 1.0,
+      "opaque_inside": true
+     },
+     "measured_in_maishan": {
+      "height_px": 92,
+      "p5": 0.018,
+      "p95": 0.253,
+      "mean": 0.116,
+      "b": 7.72,
+      "ground_value": 0.325,
+      "ground_b": 15.77,
+      "edge_px": 1.54,
+      "alpha_edge_px": 1.8,
+      "at": "the game's 1280x720 frame of maishan, feet at the merchant_a mark [548, 433]"
+     },
+     "shadow_note": "r23 (cut_r23.py): a short soft cast, down-left at 22.5 deg (the boy's), 0.33 x height, pale (13.4 pct darker than the square by the soles, fading to nothing), soft-edged and soft-ended, a small slightly darker contact (22.0 pct); fixed. Old file in work/before_r23/",
+     "r20": "r20 (cut_r20.py): the turban one rounded PALE wrap (0.30-0.47; its two knots read as a bear's ears), face and beard lifted, the robe front a little lighter, a warm ORANGE sash (the awning's orange stripe, 0.07-0.27, its folds kept), a clean smoothed outline (no fur)",
+     "card_r20": {
+      "turban_px": 1596,
+      "sash_px": 1880,
+      "size": [
+       193,
+       344
+      ],
+      "p5_p50_p95": [
+       0.017,
+       0.145,
+       0.317
+      ]
+     },
+     "r23": "r23 (cut_r23.py): the turban one clear pale mark (lit side 0.29, folds quietened, a 1-px ink contour), face and beard a warm pale ([0.183, 0.24, 0.266]), a thin ink outline round him (thicker round the head) and his edge a little darker, against the stall",
+     "card_r23": {
+      "turban": [
+       0.239,
+       0.26,
+       0.288,
+       0.296
+      ],
+      "face": [
+       0.183,
+       0.24,
+       0.266
+      ],
+      "ink_ring_px": 228,
+      "v_before": [
+       0.016,
+       0.021,
+       0.145,
+       0.285,
+       0.294
+      ],
+      "size": [
+       193,
+       344
+      ],
+      "p5_p50_p95": [
+       0.016,
+       0.145,
+       0.294
+      ]
+     }
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "merchant_b_stand.png",
+       "feet": [
+        73,
+        336
+       ],
+       "top": 72,
+       "faces": "right",
+       "size": [
+        132,
+        362
+       ],
+       "shadow": {
+        "file": "merchant_b_stand_shadow.png",
+        "feet": [
+         39,
+         11
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_12.png) laid on the old pool's axis -6.0 deg, its loaded head under the soles, tail left, 101 px long, peak 0.63; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "C2-1 second figure: the traveller-trader with his straw hat slung on his back and a tall staff, profile facing right",
+     "source": "refs/cast/C2-merchants-1.jpeg",
+     "card_after": {
+      "p5": 0.027,
+      "p50": 0.121,
+      "p95": 0.276,
+      "max": 0.346,
+      "opaque_inside": true
+     },
+     "measured_in_maishan": {
+      "height_px": 123,
+      "p5": 0.033,
+      "p95": 0.271,
+      "mean": 0.135,
+      "b": 8.62,
+      "ground_value": 0.524,
+      "ground_b": 23.35,
+      "edge_px": 1.54,
+      "alpha_edge_px": 1.79,
+      "sole_dark_pct": 50.1,
+      "contact_dark_pct": 14.0,
+      "contact_w_foot": 0.63,
+      "at": "the game's 1280x720 frame of maishan (painting x 417-1484 at 1.2), feet at painting px [980, 450], the card mipmapped as the engine draws it",
+      "contact_opacity": 0.994
+     },
+     "shadow_note": "r23 (cut_r23.py): a short soft cast, down-left at 22.5 deg (the boy's), 0.33 x height, pale (13.4 pct darker than the square by the soles, fading to nothing), soft-edged and soft-ended, a small slightly darker contact (21.0 pct); fixed. Old file in work/before_r23/",
+     "r20": "r20 (cut_r20.py): the straw hat on his back a cone lit from the upper right (0.07-0.17) with a lit top edge and a broad dark under-edge (no pale disc behind his head), his lit side down to the stall's lit goods (p95 ~0.21), an OCHRE sash (the awning's ochre stripe), the staff one unbroken pole, a clean outline",
+     "card_r20": {
+      "hat_px": 3238,
+      "sash_px": 582,
+      "size": [
+       132,
+       362
+      ],
+      "p5_p50_p95": [
+       0.029,
+       0.1,
+       0.196
+      ]
+     },
+     "r23": "r23 (cut_r23.py): the hat on his back a STRAW hat: mid straw ([0.121, 0.192, 0.217], a little lighter than his robe's lit 0.190), lit from the upper right, a few weave strokes, a dark under-edge, a thin ink brim edge with a lighter brim line inside it; never a dark disc",
+     "card_r23": {
+      "stick_top": [
+       91.2,
+       103
+      ],
+      "hat_px": 3238,
+      "robe_p50_p90": [
+       0.12,
+       0.19
+      ],
+      "hat": [
+       0.121,
+       0.192,
+       0.217
+      ],
+      "lit": 0.24,
+      "size": [
+       132,
+       362
+      ],
+      "p5_p50_p95": [
+       0.029,
+       0.116,
+       0.211
+      ]
+     }
+    },
+    "c": {
+     "poses": {
+      "stand": {
+       "file": "merchant_c_stand.png",
+       "feet": [
+        85,
+        278
+       ],
+       "top": 6,
+       "faces": "front",
+       "size": [
+        188,
+        306
+       ],
+       "shadow": {
+        "file": "merchant_c_stand_shadow.png",
+        "feet": [
+         51,
+         11
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_2_07.png) laid on the old pool's axis -8.9 deg, its loaded head under the soles, tail left, 113 px long, peak 0.47; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "C2-2 fourth figure: a bare-headed cloth seller seen from behind, a red cloth spread over his shoulders and held out along his arm, dark vest, purses at his belt; his upper body dark against the white cloth by his stall (r18 fix, 2026-12-10, cut_r18.py)",
+     "source": "refs/cast/C2-merchants-2.jpeg",
+     "card_after": {
+      "p5": 0.019,
+      "p50": 0.122,
+      "p95": 0.276,
+      "max": 0.322,
+      "upper_body_mean": 0.137,
+      "min_alpha_inside": 1.0,
+      "opaque_inside": true
+     },
+     "measured_in_maishan": {
+      "height_px": 92,
+      "p5": 0.024,
+      "p95": 0.266,
+      "mean": 0.134,
+      "b": 9.26,
+      "ground_value": 0.227,
+      "ground_b": 12.6,
+      "edge_px": 1.67,
+      "alpha_edge_px": 1.8,
+      "at": "the game's 1280x720 frame of maishan, feet at the merchant_c mark [1262, 433]"
+     },
+     "shadow_note": "r23 (cut_r23.py): a short soft cast, down-left at 22.5 deg (the boy's), 0.33 x height, pale (13.6 pct darker than the square by the soles, fading to nothing), soft-edged and soft-ended, a small slightly darker contact (21.1 pct); fixed. Old file in work/before_r23/",
+     "r20": "r20 (cut_r20.py): the cloth one solid crisp RED shape over his shoulders and out along his arm (the awning red in shade, 0.095-0.19, a darker hem), pale wide trousers as C2-2 paints them, a clean outline",
+     "card_r20": {
+      "cloth_px": 6620,
+      "trousers_px": 5298,
+      "size": [
+       188,
+       306
+      ],
+      "p5_p50_p95": [
+       0.02,
+       0.125,
+       0.243
+      ]
+     }
+    }
+   },
+   "parts": {},
+   "baked": "r13 (2026-12-10, cut_c2_ink.py): INK figures in Maishan's own values, measured from maishan.jpg's stalls (value p5/p10/p50/p90/p95/p98 [0.019, 0.031, 0.114, 0.247, 0.302, 0.373]; lit cloths p75-p90 [0.31, 0.385]; quay 0.533). Opaque inside (no pale holes, no see-through hems); values by pooled rank over the three, value = 0.0152 + 0.3123 * r^1.66, a soft knee from 0.30 to 0.37 (the lightest cloth just under the stalls' lit cloth); colour pulled 0.85 toward the stalls' own sepia at each value; Maishan's quay grain and a wash-blot mottle multiplied in; the wash's rim 30 % darker; a crisp outline (ramp 0.64 card px: ~1.4 px 10-90 at game size) with small dry-brush breaks. No haze, no hour (the engine's). The shadow card: a soft broken wash (1.3 x the stance, opacity 0.30) and a dark ink contact band under the soles (~55 % darker than the quay at game size)",
+   "tone": {
+    "in_card": "already baked into the PNGs: draw them with no curve",
+    "aim": {
+     "lo": 0.0152,
+     "span": 0.3123,
+     "gamma": 1.66
+    },
+    "for": "Maishan by day (any daylight place)"
+   },
+   "note": "each look scaled by its own head top to soles (a: turban top; b: head top, not the staff; c: head top). Three sellers, never two in one pose: a, the pale-turbaned elder, a hand in the purse at his belt; b leans on his staff, his straw hat on his back; c, seen from behind, holds a red cloth spread over his shoulders and out along his arm. Stand them at the stalls' edge (maishan.json marks)",
+   "r18": "2026-12-10 cut_r18.py: a and c recut as sellers (r18: 'the same grey hooded shapes as the guides', c 'half see-through' by the white cloth); tone as cut_c2_ink.py (aim {'lo': 0.0152, 'span': 0.3123, 'gamma': 1.66}, ramp 0.64); c's cloth <= 0.30 and 55 % toward the awning's red; old cards in work/before_r18/",
+   "r20": "2026-12-10 cut_r20.py: set apart from the hooded grey guides by dress and colour, all from the painting's own awning (a orange sash and pale turban, b ochre sash and straw hat, c the one red cloth and pale trousers); no hoods. Recoloured from the r18 cards (same canvas, feet, top, shadows). Old cards in work/before_r20/",
+   "r23": "2026-12-14 cut_r23.py: soft short pale shadows (no stage floor), b's straw hat, a's turban and outline. Old cards and shadows in work/before_r23/"
+  },
+  {
+   "who": "townsfolk",
+   "kind": "paper",
+   "height": 1.7,
+   "height_is": "head top to soles",
+   "passed": false,
+   "source": "refs/cast/C3-egypt-people-1.jpeg (look e: refs/cast/C3-egypt-people-4.jpeg)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "townsfolk_a_stand.png",
+       "feet": [
+        227,
+        739
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        353,
+        788
+       ],
+       "sheet_at": [
+        -23,
+        9
+       ],
+       "shadow": {
+        "file": "townsfolk_a_stand_shadow.png",
+        "feet": [
+         84,
+         38
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_2_07.png) laid on the old pool's axis -0.1 deg, its loaded head under the soles, tail right, 209 px long, peak 0.83; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "a woman with a water jar on her head, one arm raised to it",
+     "height": 2.0,
+     "height_is": "this look's own metres, the jar's top to the soles (the woman herself 1.62 m)",
+     "sign": "Egyptian sign: a clay water jar on her head, steadied with one hand",
+     "r16": "value fitted to the painting behind its mark at the near pair's ratio (figure median 0.50 of it), floor 0.035; inside solid; lower robe and legs to the strand's shadow 0.15; legs >= 1.7 desk px; contact >= 1.4 desk px tall (fix_r16.py; r14 cards in work/before_r16/)",
+     "r19": "r19, one hand for all the shore's townsfolk and servants: values quantile-mapped onto one target (half the painter's own figure on this shore, half the middle of the r16 refit and the near pair: q5 0.048, q50 0.157, q95 0.387), the same warmth (a* 1.3, b* 9.0, each card's own colours kept round it), the same soft edge (a 1.3 painting px ramp, jittered, a faint broken wash bleed, no pale rim), an opaque inside, legs >= 1.7 desk px; a new wash pool under the feet on its own canvas (fixed). fix_r19.py; the r19 cards are in work/before_r19/.",
+     "r24": "r24 (fix_r24.py; the r19 cards in work/before_r24/): values ranked onto 0.6 x the painting's own quay figures + 0.4 x townsfolk b's card (q5 0.090, q50 0.180, q95 0.361: darks lifted), warmed toward the awnings' ochre (a* 1.9, b* 10.5), folds' local contrast +30 %; one soft dry-brush edge (1.6 painting px at the nearest mark, broken by bristle streaks, short dry tails); a soft short contact pool (fixed).",
+     "r27": "r27 mend (fix_r24.py stage mend; r24 cards in paper/work/before_r27/): the dry-brush fray tightened a little (thinning 0.15 over 0.6 W, tails 0.08; r24 0.35 / 0.9 / 0.18), same soft ramp."
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "townsfolk_b_stand.png",
+       "feet": [
+        221,
+        642
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        344,
+        685
+       ],
+       "sheet_at": [
+        184,
+        106
+       ],
+       "shadow": {
+        "file": "townsfolk_b_stand_shadow.png",
+        "feet": [
+         90,
+         23
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_2_04.png) laid on the old pool's axis -0.6 deg, its loaded head under the soles, tail right, 182 px long, peak 0.83; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "an old man walking with a stick",
+     "r24": "r24: card kept (J23's far old man, judged well); its shadow now the soft short contact pool all the shore's people have (fixed; fix_r24.py)."
+    },
+    "c": {
+     "poses": {
+      "stand": {
+       "file": "townsfolk_c_stand.png",
+       "feet": [
+        213,
+        615
+       ],
+       "top": 14,
+       "faces": "left",
+       "size": [
+        332,
+        657
+       ],
+       "sheet_at": [
+        425,
+        133
+       ],
+       "shadow": {
+        "file": "townsfolk_c_stand_shadow.png",
+        "feet": [
+         78,
+         33
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_13.png) laid on the old pool's axis -0.3 deg, its loaded head under the soles, tail right, 170 px long, peak 0.82; old card in work/before_shadows/"
+       }
+      },
+      "turn": {
+       "file": "townsfolk_c_turn.png",
+       "feet": [
+        213,
+        615
+       ],
+       "top": 14,
+       "faces": "left",
+       "size": [
+        482,
+        657
+       ],
+       "shadow": {
+        "file": "townsfolk_c_turn_shadow.png",
+        "feet": [
+         89,
+         30
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_19.png) laid on the old pool's axis -0.5 deg, its loaded head under the soles, tail right, 252 px long, peak 0.82; old card in work/before_shadows/"
+       },
+       "note": "drawing back from the stranger (J 29), third try (r24: the r19 head-only turn did not read at game size): the whole figure faces him, shoulders toward him ('faces' left, as the stand: face it toward the boy), and leans back away from him (7 deg from the soles, 12 more from the hips, 12 more at the neck: the head drawn back), the rear leg stepped back (0.110 x the height at the soles). servant b's tray stays behind her, away from him. Same metres per pixel as the stand (fix_r24.py)."
+      }
+     },
+     "note": "a woman with a basket on her arm, a headcloth",
+     "sign": "Egyptian sign: a headcloth, in the town's dull red",
+     "red": "pair 3 (servant + basket woman): her headcloth",
+     "r19": "r19, one hand for all the shore's townsfolk and servants: values quantile-mapped onto one target (half the painter's own figure on this shore, half the middle of the r16 refit and the near pair: q5 0.048, q50 0.157, q95 0.387), the same warmth (a* 1.3, b* 9.0, each card's own colours kept round it), the same soft edge (a 1.3 painting px ramp, jittered, a faint broken wash bleed, no pale rim), an opaque inside, legs >= 1.7 desk px; a new wash pool under the feet on its own canvas (fixed). fix_r19.py; the r19 cards are in work/before_r19/.",
+     "r24": "r24 (fix_r24.py; the r19 cards in work/before_r24/): values ranked onto 0.6 x the painting's own quay figures + 0.4 x townsfolk b's card (q5 0.090, q50 0.180, q95 0.361: darks lifted), warmed toward the awnings' ochre (a* 1.9, b* 10.5), folds' local contrast +30 %; one soft dry-brush edge (1.6 painting px at the nearest mark, broken by bristle streaks, short dry tails); a soft short contact pool (fixed).",
+     "gown": "wears HIS dark gown (J 29, 'their raiment'): from the shoulders down ranked onto the dress's screen tone (p10 0.064, p50 0.095, p90 0.128) in the dress's umber (wear/paint.py DRESS_HUE), folds kept (fix_r24.py).",
+     "r27": "r27 mend (fix_r24.py stage mend; r24 cards in paper/work/before_r27/): the dry-brush fray tightened a little (thinning 0.15 over 0.6 W, tails 0.08; r24 0.35 / 0.9 / 0.18), same soft ramp. Turn re-warped from the hard shape, edge put on after the warp."
+    },
+    "d": {
+     "poses": {
+      "stand": {
+       "file": "townsfolk_d_stand.png",
+       "feet": [
+        147,
+        433
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        218,
+        464
+       ],
+       "sheet_at": [
+        721,
+        315
+       ],
+       "shadow": {
+        "file": "townsfolk_d_stand_shadow.png",
+        "feet": [
+         49,
+         22
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_13.png) laid on the old pool's axis 0.2 deg, its loaded head under the soles, tail right, 124 px long, peak 0.82; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "a child pointing (the mark 'children who point'); look height 1.15",
+     "height": 1.15,
+     "height_is": "this look's own metres (a child); the who's height is the grown-ups'",
+     "red": "pair 1 (child + water-carrier): the child's tunic in the town's dull red",
+     "r16": "value fitted to the painting behind its mark at the near pair's ratio (figure median 0.50 of it), floor 0.035; inside solid; lower robe and legs to the strand's shadow 0.15; legs >= 1.7 desk px; contact >= 1.4 desk px tall (fix_r16.py; r14 cards in work/before_r16/)",
+     "r19": "r19, one hand for all the shore's townsfolk and servants: values quantile-mapped onto one target (half the painter's own figure on this shore, half the middle of the r16 refit and the near pair: q5 0.048, q50 0.157, q95 0.387), the same warmth (a* 1.3, b* 9.0, each card's own colours kept round it), the same soft edge (a 1.3 painting px ramp, jittered, a faint broken wash bleed, no pale rim), an opaque inside, legs >= 1.7 desk px; a new wash pool under the feet on its own canvas (fixed). fix_r19.py; the r19 cards are in work/before_r19/.",
+     "r24": "r24 (fix_r24.py; the r19 cards in work/before_r24/): values ranked onto 0.6 x the painting's own quay figures + 0.4 x townsfolk b's card (q5 0.090, q50 0.180, q95 0.361: darks lifted), warmed toward the awnings' ochre (a* 1.9, b* 10.5), folds' local contrast +30 %; one soft dry-brush edge (1.6 painting px at the nearest mark, broken by bristle streaks, short dry tails); a soft short contact pool (fixed).",
+     "r27": "r27 mend (fix_r24.py stage mend; r24 cards in paper/work/before_r27/): the dry-brush fray tightened a little (thinning 0.15 over 0.6 W, tails 0.08; r24 0.35 / 0.9 / 0.18), same soft ramp."
+    },
+    "e": {
+     "poses": {
+      "stand": {
+       "file": "townsfolk_e_stand.png",
+       "feet": [
+        149,
+        698
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        252,
+        745
+       ],
+       "sheet_at": [
+        -11,
+        43
+       ],
+       "shadow": {
+        "file": "townsfolk_e_stand_shadow.png",
+        "feet": [
+         61,
+         20
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_14.png) laid on the old pool's axis -0.3 deg, its loaded head under the soles, tail right, 206 px long, peak 0.82; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "a woman carrying a clay water jar on her head, arms at her sides (C3-4, far left)",
+     "source": "refs/cast/C3-egypt-people-4.jpeg",
+     "height": 2.0,
+     "height_is": "this look's own metres, the jar's top to the soles (the woman herself 1.62 m)",
+     "sign": "Egyptian sign: a clay water jar (amphora) on her head, arms at her sides",
+     "r16": "value fitted to the painting behind its mark at the near pair's ratio (figure median 0.50 of it), floor 0.035; inside solid; lower robe and legs to the strand's shadow 0.15; legs >= 1.7 desk px; contact >= 1.4 desk px tall (fix_r16.py; r14 cards in work/before_r16/)",
+     "r19": "r19, one hand for all the shore's townsfolk and servants: values quantile-mapped onto one target (half the painter's own figure on this shore, half the middle of the r16 refit and the near pair: q5 0.048, q50 0.157, q95 0.387), the same warmth (a* 1.3, b* 9.0, each card's own colours kept round it), the same soft edge (a 1.3 painting px ramp, jittered, a faint broken wash bleed, no pale rim), an opaque inside, legs >= 1.7 desk px; a new wash pool under the feet on its own canvas (fixed). fix_r19.py; the r19 cards are in work/before_r19/.",
+     "r24": "r24 (fix_r24.py; the r19 cards in work/before_r24/): values ranked onto 0.6 x the painting's own quay figures + 0.4 x townsfolk b's card (q5 0.090, q50 0.180, q95 0.361: darks lifted), warmed toward the awnings' ochre (a* 1.9, b* 10.5), folds' local contrast +30 %; one soft dry-brush edge (1.6 painting px at the nearest mark, broken by bristle streaks, short dry tails); a soft short contact pool (fixed).",
+     "gown": "wears HIS dark gown (J 29, 'their raiment'): from the shoulders down ranked onto the dress's screen tone (p10 0.064, p50 0.095, p90 0.128) in the dress's umber (wear/paint.py DRESS_HUE), folds kept (fix_r24.py).",
+     "r27": "r27 mend (fix_r24.py stage mend; r24 cards in paper/work/before_r27/): the dry-brush fray tightened a little (thinning 0.15 over 0.6 W, tails 0.08; r24 0.35 / 0.9 / 0.18), same soft ramp."
+    }
+   },
+   "parts": {},
+   "baked": "r14 (cut_c3_ink.py, from the daylight cards): one value curve for all, darks at the town's darkest grey-brown (0.10, never lower), the lightest linen <= 0.60 (a little under the painting's paper, 0.66); each value coloured by egypt.jpg's own town colour at that value (its ochre warmth); the town's dull red on one garment per pair; water jars as fired clay. Alpha (the ink edges) as cut. No haze, no hour (the engine's).",
+   "tone": {
+    "for": "egypt by day (web/assets/paintings/egypt.jpg)",
+    "in_card": "already baked into the PNGs: draw them with no curve",
+    "floor": 0.1,
+    "ceiling": 0.6,
+    "curve": "v = 0.10 + 0.50 * clip((v0 - 0.025) / 0.575)^0.80, soft shoulder; v0 = the daylight card (work/<card>_daylight.png)",
+    "colour": "egypt.jpg town [240, 430, 1070, 700]: colour at each value x 1.30, card's own hue 0.05"
+   },
+   "note": "all from one sheet at one scale; each look scaled by its own head top to soles",
+   "shadow_is": "<card>_shadow.png: a broken ink-wash puddle, dense contact at the soles, the wash running LEFT (away from egypt's haze and light on the right) and fading. Drawn for the card as painted (facing left); when the card is mirrored the light still comes from the right, so the shadow is best NOT mirrored",
+   "pairs": "places B's pairs by day: townsfolk_d + townsfolk_a (jar), servant_a + townsfolk_e (jar; look e replaces b at the mark townsfolk_b), servant_b + townsfolk_c (red headcloth)",
+   "turn": "looks c (townsfolk) and b (servant) have pose 'turn': the near pair, servant_b + townsfolk_c"
+  },
+  {
+   "who": "servant",
+   "kind": "paper",
+   "height": 1.65,
+   "height_is": "head top to soles",
+   "passed": false,
+   "source": "refs/cast/C3-egypt-people-1.jpeg (look e: refs/cast/C3-egypt-people-4.jpeg)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "servant_a_stand.png",
+       "feet": [
+        360,
+        650
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        560,
+        713
+       ],
+       "sheet_at": [
+        808,
+        98
+       ],
+       "shadow": {
+        "file": "servant_a_stand_shadow.png",
+        "feet": [
+         139,
+         31
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_26.png) laid on the old pool's axis -0.3 deg, its loaded head under the soles, tail right, 279 px long, peak 0.83; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "a servant holding a tray out ahead, a bowl on it",
+     "red": "pair 2 (servant + water-carrier e): the servant's skirt",
+     "r16": "value fitted to the painting behind its mark at the near pair's ratio (figure median 0.50 of it), floor 0.035; inside solid; lower robe and legs to the strand's shadow 0.15; legs >= 1.7 desk px; contact >= 1.4 desk px tall (fix_r16.py; r14 cards in work/before_r16/)",
+     "r19": "r19, one hand for all the shore's townsfolk and servants: values quantile-mapped onto one target (half the painter's own figure on this shore, half the middle of the r16 refit and the near pair: q5 0.048, q50 0.157, q95 0.387), the same warmth (a* 1.3, b* 9.0, each card's own colours kept round it), the same soft edge (a 1.3 painting px ramp, jittered, a faint broken wash bleed, no pale rim), an opaque inside, legs >= 1.7 desk px; a new wash pool under the feet on its own canvas (fixed). fix_r19.py; the r19 cards are in work/before_r19/.",
+     "r24": "r24 (fix_r24.py; the r19 cards in work/before_r24/): values ranked onto 0.6 x the painting's own quay figures + 0.4 x townsfolk b's card (q5 0.090, q50 0.180, q95 0.361: darks lifted), warmed toward the awnings' ochre (a* 1.9, b* 10.5), folds' local contrast +30 %; one soft dry-brush edge (1.6 painting px at the nearest mark, broken by bristle streaks, short dry tails); a soft short contact pool (fixed).",
+     "r27": "r27 mend (fix_r24.py stage mend; r24 cards in paper/work/before_r27/): the dry-brush fray tightened a little (thinning 0.15 over 0.6 W, tails 0.08; r24 0.35 / 0.9 / 0.18), same soft ramp."
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "servant_b_stand.png",
+       "feet": [
+        238,
+        632
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        377,
+        675
+       ],
+       "sheet_at": [
+        1079,
+        116
+       ],
+       "shadow": {
+        "file": "servant_b_stand_shadow.png",
+        "feet": [
+         85,
+         39
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_26.png) laid on the old pool's axis -0.3 deg, its loaded head under the soles, tail right, 186 px long, peak 0.82; old card in work/before_shadows/"
+       }
+      },
+      "turn": {
+       "file": "servant_b_turn.png",
+       "feet": [
+        238,
+        632
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        527,
+        675
+       ],
+       "shadow": {
+        "file": "servant_b_turn_shadow.png",
+        "feet": [
+         94,
+         26
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_20.png) laid on the old pool's axis -0.4 deg, its loaded head under the soles, tail right, 267 px long, peak 0.83; old card in work/before_shadows/"
+       },
+       "note": "drawing back from the stranger (J 29), third try (r24: the r19 head-only turn did not read at game size): the whole figure faces him, shoulders toward him ('faces' left, as the stand: face it toward the boy), and leans back away from him (7 deg from the soles, 12 more from the hips, 12 more at the neck: the head drawn back), the rear leg stepped back (0.110 x the height at the soles). servant b's tray stays behind her, away from him. Same metres per pixel as the stand (fix_r24.py)."
+      }
+     },
+     "note": "a servant carrying a tray behind her, at her side",
+     "r19": "r19, one hand for all the shore's townsfolk and servants: values quantile-mapped onto one target (half the painter's own figure on this shore, half the middle of the r16 refit and the near pair: q5 0.048, q50 0.157, q95 0.387), the same warmth (a* 1.3, b* 9.0, each card's own colours kept round it), the same soft edge (a 1.3 painting px ramp, jittered, a faint broken wash bleed, no pale rim), an opaque inside, legs >= 1.7 desk px; a new wash pool under the feet on its own canvas (fixed). fix_r19.py; the r19 cards are in work/before_r19/.",
+     "r24": "r24 (fix_r24.py; the r19 cards in work/before_r24/): values ranked onto 0.6 x the painting's own quay figures + 0.4 x townsfolk b's card (q5 0.090, q50 0.180, q95 0.361: darks lifted), warmed toward the awnings' ochre (a* 1.9, b* 10.5), folds' local contrast +30 %; one soft dry-brush edge (1.6 painting px at the nearest mark, broken by bristle streaks, short dry tails); a soft short contact pool (fixed).",
+     "r27": "r27 mend (fix_r24.py stage mend; r24 cards in paper/work/before_r27/): the dry-brush fray tightened a little (thinning 0.15 over 0.6 W, tails 0.08; r24 0.35 / 0.9 / 0.18), same soft ramp. Turn re-warped from the hard shape, edge put on after the warp: body widened 6 card px a side (shoulders to hem), the tray's cut end closed round."
+    },
+    "a_court": {
+     "poses": {
+      "stand": {
+       "file": "servant_a_court_stand.png",
+       "feet": [
+        360,
+        650
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        560,
+        713
+       ],
+       "shadow": {
+        "file": "servant_a_court_stand_shadow.png",
+        "feet": [
+         129,
+         10
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_25.png) laid on the old pool's axis -0.0 deg, its loaded head under the soles, tail right, 259 px long, peak 0.56; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "a servant holding a tray out ahead, a bowl on it (the court by day)",
+     "source": "servant look a (r16 card), toned for the court",
+     "r17c": "r17c (fix_r17c.py): the court's own ink by day, measured in court.jpg round the near table and the pillars (value ranked onto the pillars' range, p5 0.092 .. p95 0.337, a little under; colour = court.jpg's own colour at each value, 12 % own hue), made solid (holes and pale rim closed); soft dark contact shadow card (fixed). Court only: Egypt keeps a and b.",
+     "for": "court by day (web/assets/paintings/court.jpg); pass variant 'a_court' in the court"
+    },
+    "b_court": {
+     "poses": {
+      "stand": {
+       "file": "servant_b_court_stand.png",
+       "feet": [
+        238,
+        632
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        377,
+        675
+       ],
+       "shadow": {
+        "file": "servant_b_court_stand_shadow.png",
+        "feet": [
+         77,
+         22
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_26.png) laid on the old pool's axis 0.1 deg, its loaded head under the soles, tail right, 161 px long, peak 0.53; old card in work/before_shadows/"
+       }
+      },
+      "turn": {
+       "file": "servant_b_court_turn.png",
+       "feet": [
+        308,
+        632
+       ],
+       "top": 17,
+       "faces": "right",
+       "size": [
+        447,
+        675
+       ],
+       "shadow": {
+        "file": "servant_b_court_turn_shadow.png",
+        "feet": [
+         77,
+         28
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_09.png) laid on the old pool's axis -0.0 deg, its loaded head under the soles, tail left, 162 px long, peak 0.53; old card in work/before_shadows/"
+       },
+       "note": "drawing back from the stranger (J 29), second try (r19: the first read as offering the tray): the whole figure leans ~11 deg away from him (8 deg from the soles, 7 more from the hips), the head turned back to look at him; servant b's tray is taken from the hand toward him and held low in her far hand, at her side away from him, and that hand stays raised a little toward him, open (a soft ink oval, no line). townsfolk c's basket already hangs on her far side. 'faces' is where she LOOKS: mirror it toward the boy and the body leans away. Same metres per pixel as the stand (fix_r19.py)."
+      }
+     },
+     "note": "a servant carrying a tray behind her, at her side (the court by day)",
+     "source": "servant look b (r16 card), toned for the court",
+     "r17c": "r17c (fix_r17c.py): the court's own ink by day, measured in court.jpg round the near table and the pillars (value ranked onto the pillars' range, p5 0.092 .. p95 0.337, a little under; colour = court.jpg's own colour at each value, 12 % own hue), made solid (holes and pale rim closed); soft dark contact shadow card (fixed). Court only: Egypt keeps a and b.",
+     "for": "court by day (web/assets/paintings/court.jpg); pass variant 'b_court' in the court"
+    }
+   },
+   "parts": {},
+   "baked": "r14 (cut_c3_ink.py, from the daylight cards): one value curve for all, darks at the town's darkest grey-brown (0.10, never lower), the lightest linen <= 0.60 (a little under the painting's paper, 0.66); each value coloured by egypt.jpg's own town colour at that value (its ochre warmth); the town's dull red on one garment per pair; water jars as fired clay. Alpha (the ink edges) as cut. No haze, no hour (the engine's).",
+   "tone": {
+    "for": "egypt by day (web/assets/paintings/egypt.jpg)",
+    "in_card": "already baked into the PNGs: draw them with no curve",
+    "floor": 0.1,
+    "ceiling": 0.6,
+    "curve": "v = 0.10 + 0.50 * clip((v0 - 0.025) / 0.575)^0.80, soft shoulder; v0 = the daylight card (work/<card>_daylight.png)",
+    "colour": "egypt.jpg town [240, 430, 1070, 700]: colour at each value x 1.30, card's own hue 0.05"
+   },
+   "note": "all from one sheet at one scale; each look scaled by its own head top to soles",
+   "shadow_is": "<card>_shadow.png: a broken ink-wash puddle, dense contact at the soles, the wash running LEFT (away from egypt's haze and light on the right) and fading. Drawn for the card as painted (facing left); when the card is mirrored the light still comes from the right, so the shadow is best NOT mirrored",
+   "turn": "looks c (townsfolk) and b (servant) have pose 'turn': the near pair, servant_b + townsfolk_c"
+  },
+  {
+   "who": "king",
+   "kind": "paper",
+   "height": 1.75,
+   "height_is": "standing, head top to soles; this card is seated: use the pose's px_per_m (the engine's default, feet-to-top = height, would make him 16 % too large)",
+   "passed": false,
+   "source": "refs/cast/C4-king-of-egypt-2.jpeg",
+   "looks": {
+    "a": {
+     "poses": {
+      "seated": {
+       "file": "king_a_seated.png",
+       "feet": [
+        564,
+        1013
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        761,
+        1024
+       ],
+       "sheet_at": [
+        28,
+        15
+       ],
+       "sheet_scale": 0.87223,
+       "px_per_m": 661.6,
+       "note": "one card: the king and his low cushioned stool. feet = where the stool's legs meet the floor (the middle between its two front legs, sheet px [675, 1176]); his robe stands on the same line. px_per_m from his head top (under the cap, card row 153) to the floor = 1.30 m, so the cap's top stands 1.51 m and the stool's cushion 0.18 m",
+       "shadow": {
+        "file": "king_a_seated_shadow.png",
+        "feet": [
+         564,
+         1013
+        ],
+        "fixed": true
+       }
+      }
+     },
+     "note": "the king of Egypt seated on his low cushioned stool, a fan of black ink in his right hand, the tall dark court cap, eyes half shut; three-quarter, turned to the left"
+    },
+    "shadow": {
+     "poses": {
+      "seated": {
+       "file": "king_shadow_seated.png",
+       "feet": [
+        300,
+        1000
+       ],
+       "top": 20,
+       "faces": "front",
+       "size": [
+        600,
+        1136
+       ],
+       "px_per_m": 152.92,
+       "note": "one card: the king seated facing us as the feast's target shows him (M6c-feast-1), a backlit dark shape: crown spire, head, sloping shoulders, robe spread on the throne, and under him the throne's dark block down to the dais (rows 1000-1113; court.jpg shows only cloud there). feet = the seat line (the throne's shelf, y 2.181, court row 648), the middle of his robe's foot; the block hangs below it to the dais (y 1.44). px_per_m from crown top (row 20) to the seat = 6.41 m, so at tall 1.75 (the entry's height; play's tall is overridden by it) and his place he is 245 painting px tall, 0.84 of the stones (290 px)",
+       "shadow": {
+        "file": "king_shadow_seated_shadow.png",
+        "feet": [
+         300,
+         1000
+        ],
+        "fixed": true,
+        "note": "very faint (alpha 0.16) pool where the throne block meets the dais, card row 1113"
+       }
+      }
+     },
+     "note": "the feast's king (fix_king_shadow.py): the frontal seated king of C4-1 re-proportioned onto the target's silhouette, toned into court.jpg's darkest stone at the throne, modelled low from C4-1's own folds (+0.02..+0.04: the arms at his sides, the drape over his knees, a darker core), a faint warm rim (+0.03) on crown, head and shoulders, a throne block in the stones' own texture under the hem; no face, nothing held. PLAY: variant 'shadow', pose 'seated', at x 0 (centred between the stones; the 'king' mark's x -2.22 / ch3's -2.49 puts him on the left stone), y 2.181, z -24.721, face 0; no mirror. Breathing: scale the card's y about the feet by 1 +/- 0.006 over ~4 s; hold the idle rock (sway.rotation.z) off for him, a seated giant rocking on his seat reads wrong.",
+     "sway": {
+      "how": "scale_y",
+      "amount": 0.006,
+      "period_s": 4.0,
+      "about": "feet",
+      "rock": 0
+     }
+    }
+   },
+   "parts": {},
+   "tone": {
+    "add": -0.0084,
+    "mul": 7.0853,
+    "gamma": 2.14,
+    "cap": 0.62,
+    "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+    "card_p5": 0.045,
+    "card_p95": 0.284,
+    "aim_p5": 0.001,
+    "aim_p95": 0.47,
+    "aim_mean": 0.103,
+    "card_mean_after": 0.103,
+    "warmth": {
+     "toward": [
+      1.113,
+      0.984,
+      0.791
+     ],
+     "k": 0.732,
+     "toward_is": "the court sepia round his place",
+     "aim_b": 3.08,
+     "card_b_before": 2.41,
+     "card_b_after": 3.08
+    },
+    "for": "court by day (web/assets/paintings/court.jpg), aimed at the painter's figure on the steps (targets.json court); the night is the engine's hour tone",
+    "aim_is": "targets.json court (the painter's own figure on the steps by day: p5 0.008, p95 0.474, mean 0.109) less the engine's haze (0.014); the same aim as kinsman look a",
+    "in_card": "already baked into the PNG: draw it with no curve; the engine adds only the air and the hour",
+    "measured_in_court": {
+     "height_px": 58,
+     "p5": 0.009,
+     "p95": 0.431,
+     "mean": 0.112,
+     "b": 3.44,
+     "ground_b": 15.68,
+     "cooler_than_ground_b": 12.24,
+     "edge_px": 1.38,
+     "alpha_edge_px": 1.37
+    },
+    "target_court": {
+     "p5": 0.008,
+     "p95": 0.474,
+     "mean": 0.109,
+     "cooler_than_ground_b": 3.09,
+     "edge_px": 1.34
+    },
+    "baked": "the card is the figure close by in daylight: flat 0.35 baked in, desaturated 0.45 toward a cool grey, the red tassel/tie muted 0.4, opaque inside, a 1 px dry-brush edge; no wash in the court, so no shadow card; no haze, no hour (the engine's)"
+   },
+   "painted_px": {
+    "court": 58
+   },
+   "stage": {
+    "court": {
+     "king": {
+      "at": [
+       635,
+       648
+      ],
+      "faces": "left",
+      "scale": 0.05781
+     }
+    }
+   },
+   "r17c": "fix_r17c.py king: every light of the card (the face, the cushion, the fan) brought under the brightest painted thing near the throne (court.jpg 0.395, cloud masked) after the air at his distance (0.126): card lights <= 0.362, soft shoulder from 0.120, the lights coloured 50 % toward the court's own colour; face p95 0.619 -> 0.362. Shape untouched. Contact shadow: a thin soft seam where the stool and robe meet the throne's shelf (the eye is below the shelf). Do not re-run cut_c4c6.py (it brings back the white face); the r17 card is in work/before_r17c/.",
+   "shadow_look": "2026-12-14 fix_king_shadow.py: look 'shadow' added for the feast (target M6c-feast-1); look 'a' kept as it was. Sources in paper/work/before_king/."
+  },
+  {
+   "who": "king_east",
+   "kind": "paper",
+   "height": 1.75,
+   "height_is": "head top (under the crown: pose 'top') to soles; each crown stands above it (pose 'crown_top', look 'crown_m' metres more)",
+   "passed": false,
+   "source": "refs/cast/C5-kings-of-the-east-3.jpeg (a, b, d, e, f) and -1.jpeg (c)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "king_east_a_stand.png",
+       "feet": [
+        66,
+        637
+       ],
+       "top": 85,
+       "crown_top": 14,
+       "faces": "left",
+       "size": [
+        282,
+        648
+       ],
+       "sheet_at": [
+        75,
+        127
+       ],
+       "shadow": {
+        "file": "king_east_a_stand_shadow.png",
+        "feet": [
+         83,
+         20
+        ],
+        "fixed": true,
+        "size": [
+         311,
+         90
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_24.png) laid on the old pool's axis 0.4 deg, its loaded head under the soles, tail right, 336 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-3.jpeg",
+     "from": "C5-3, first from the left",
+     "note": "a tall flat-topped tiara (a block cap of dark brocade), hands at the breast, a long straight robe falling to a train behind; profile, facing left",
+     "crown_m": 0.23,
+     "for_mark": "kings_1",
+     "tone": {
+      "add": 0.0054,
+      "mul": 18.611,
+      "gamma": 1.957,
+      "cap": 0.62,
+      "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+      "card_p5": 0.011,
+      "card_p95": 0.152,
+      "aim_p5": 0.008,
+      "aim_p95": 0.47,
+      "aim_mean": 0.109,
+      "card_mean_after": 0.109,
+      "warmth": {
+       "toward": [
+        0.97,
+        1.0,
+        1.05
+       ],
+       "k": 0.008,
+       "toward_is": "a cool grey",
+       "aim_b": 3.08,
+       "card_b_before": 3.11,
+       "card_b_after": 1.87,
+       "pale_grey": "the pale parts' chroma pulled toward their own grey by up to 0.6 (smoothstep over value 0.12-0.35): the sheet's ochre made pale folds read as paper showing through (run 6); they stay lighter cloth"
+      },
+      "measured_in_east": {
+       "height_px": 86,
+       "p5": 0.009,
+       "p95": 0.38,
+       "mean": 0.111,
+       "b": 2.05,
+       "ground_b": 8.28,
+       "cooler_than_ground_b": 6.23,
+       "edge_px": 1.33,
+       "alpha_edge_px": 1.42
+      },
+      "at": [
+       616,
+       456
+      ],
+      "scale": 0.13619
+     },
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py kings",
+      "depth_m": 22.0,
+      "aim": {
+       "p5": 0.058,
+       "p50": 0.076,
+       "p95": 0.131,
+       "a": 2.03,
+       "b": 5.22
+      },
+      "fog_behind_head": 0.165,
+      "card": {
+       "scale": 0.13619,
+       "p5": 0.058,
+       "p50": 0.072,
+       "p95": 0.096,
+       "mean": 0.073,
+       "a": 2.02,
+       "b": 5.24
+      },
+      "robe_lit": 0.096,
+      "head_p95": 0.096,
+      "what": "re-toned rank for rank onto east.jpg's own darks at this depth (the colonnade pillars), warmth to the pillars' a*/b*, pale parts under the fog behind the head, faces capped at the robe's lit value; the tone block above is the old court aim"
+     }
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "king_east_b_stand.png",
+       "feet": [
+        75,
+        725
+       ],
+       "top": 134,
+       "crown_top": 12,
+       "faces": "left",
+       "size": [
+        325,
+        736
+       ],
+       "sheet_at": [
+        518,
+        40
+       ],
+       "shadow": {
+        "file": "king_east_b_stand_shadow.png",
+        "feet": [
+         91,
+         16
+        ],
+        "fixed": true,
+        "size": [
+         355,
+         96
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_15.png) laid on the old pool's axis 0.4 deg, its loaded head under the soles, tail right, 366 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-3.jpeg",
+     "from": "C5-3, third from the left",
+     "note": "a horned crown over a high stiff collar, broad shoulders, the robe wide and heavy with a pale-washed train; profile, facing left",
+     "crown_m": 0.36,
+     "for_mark": "kings_2",
+     "tone": {
+      "add": 0.0059,
+      "mul": 56.1934,
+      "gamma": 2.933,
+      "cap": 0.62,
+      "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+      "card_p5": 0.031,
+      "card_p95": 0.195,
+      "aim_p5": 0.008,
+      "aim_p95": 0.47,
+      "aim_mean": 0.109,
+      "card_mean_after": 0.109,
+      "warmth": {
+       "toward": [
+        1.3,
+        0.924,
+        0.612
+       ],
+       "k": 0.07,
+       "toward_is": "the east sepia round his mark",
+       "aim_b": 3.08,
+       "card_b_before": 2.83,
+       "card_b_after": 2.15,
+       "pale_grey": "the pale parts' chroma pulled toward their own grey by up to 0.6 (smoothstep over value 0.12-0.35): the sheet's ochre made pale folds read as paper showing through (run 6); they stay lighter cloth"
+      },
+      "measured_in_east": {
+       "height_px": 85,
+       "p5": 0.01,
+       "p95": 0.377,
+       "mean": 0.109,
+       "b": 2.38,
+       "ground_b": 8.42,
+       "cooler_than_ground_b": 6.04,
+       "edge_px": 1.55,
+       "alpha_edge_px": 1.42
+      },
+      "at": [
+       653,
+       447
+      ],
+      "scale": 0.11858
+     },
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py kings",
+      "depth_m": 23.6,
+      "aim": {
+       "p5": 0.065,
+       "p50": 0.083,
+       "p95": 0.138,
+       "a": 2.33,
+       "b": 5.88
+      },
+      "fog_behind_head": 0.166,
+      "card": {
+       "scale": 0.11858,
+       "p5": 0.065,
+       "p50": 0.079,
+       "p95": 0.101,
+       "mean": 0.079,
+       "a": 2.33,
+       "b": 5.9
+      },
+      "robe_lit": 0.106,
+      "head_p95": 0.106,
+      "what": "re-toned rank for rank onto east.jpg's own darks at this depth (the colonnade pillars), warmth to the pillars' a*/b*, pale parts under the fog behind the head, faces capped at the robe's lit value; the tone block above is the old court aim"
+     }
+    },
+    "c": {
+     "poses": {
+      "stand": {
+       "file": "king_east_c_stand.png",
+       "feet": [
+        70,
+        642
+       ],
+       "top": 101,
+       "crown_top": 12,
+       "faces": "left",
+       "size": [
+        203,
+        653
+       ],
+       "sheet_at": [
+        732,
+        113
+       ],
+       "shadow": {
+        "file": "king_east_c_stand_shadow.png",
+        "feet": [
+         76,
+         18
+        ],
+        "fixed": true,
+        "size": [
+         302,
+         88
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_20.png) laid on the old pool's axis -0.1 deg, its loaded head under the soles, tail right, 230 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-1.jpeg",
+     "from": "C5-1, fifth from the left",
+     "note": "a tall cap with a curled plume, a long staff held before him at the waist, the robe fringed at the hem; profile, facing left",
+     "crown_m": 0.29,
+     "for_mark": "kings_3",
+     "tone": {
+      "add": 0.0011,
+      "mul": 7.2347,
+      "gamma": 1.368,
+      "cap": 0.62,
+      "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+      "card_p5": 0.006,
+      "card_p95": 0.135,
+      "aim_p5": 0.008,
+      "aim_p95": 0.47,
+      "aim_mean": 0.109,
+      "card_mean_after": 0.109,
+      "warmth": {
+       "toward": [
+        1.3,
+        0.924,
+        0.605
+       ],
+       "k": 0.241,
+       "toward_is": "the east sepia round his mark",
+       "aim_b": 3.08,
+       "card_b_before": 1.99,
+       "card_b_after": 1.6,
+       "pale_grey": "the pale parts' chroma pulled toward their own grey by up to 0.6 (smoothstep over value 0.12-0.35): the sheet's ochre made pale folds read as paper showing through (run 6); they stay lighter cloth"
+      },
+      "measured_in_east": {
+       "height_px": 77,
+       "p5": 0.012,
+       "p95": 0.404,
+       "mean": 0.109,
+       "b": 1.84,
+       "ground_b": 8.95,
+       "cooler_than_ground_b": 7.11,
+       "edge_px": 1.53,
+       "alpha_edge_px": 1.39
+      },
+      "at": [
+       702,
+       443
+      ],
+      "scale": 0.12529
+     },
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py kings",
+      "depth_m": 24.4,
+      "aim": {
+       "p5": 0.069,
+       "p50": 0.086,
+       "p95": 0.141,
+       "a": 2.48,
+       "b": 6.21
+      },
+      "fog_behind_head": 0.162,
+      "card": {
+       "scale": 0.12529,
+       "p5": 0.069,
+       "p50": 0.083,
+       "p95": 0.106,
+       "mean": 0.083,
+       "a": 2.47,
+       "b": 6.23
+      },
+      "robe_lit": 0.106,
+      "head_p95": 0.106,
+      "what": "re-toned rank for rank onto east.jpg's own darks at this depth (the colonnade pillars), warmth to the pillars' a*/b*, pale parts under the fog behind the head, faces capped at the robe's lit value; the tone block above is the old court aim"
+     }
+    },
+    "d": {
+     "poses": {
+      "stand": {
+       "file": "king_east_d_stand.png",
+       "feet": [
+        66,
+        684
+       ],
+       "top": 127,
+       "crown_top": 12,
+       "faces": "left",
+       "size": [
+        256,
+        695
+       ],
+       "sheet_at": [
+        311,
+        80
+       ],
+       "shadow": {
+        "file": "king_east_d_stand_shadow.png",
+        "feet": [
+         70,
+         21
+        ],
+        "fixed": true,
+        "size": [
+         311,
+         91
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_30.png) laid on the old pool's axis 0.4 deg, its loaded head under the soles, tail right, 290 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-3.jpeg",
+     "from": "C5-3, second from the left",
+     "note": "a stepped (crenellated) crown, hands folded at the waist, a slim robe with a long train; profile, facing left",
+     "crown_m": 0.36,
+     "for_mark": "kings_4",
+     "tone": {
+      "add": 0.006,
+      "mul": 100.0483,
+      "gamma": 2.661,
+      "cap": 0.62,
+      "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+      "card_p5": 0.017,
+      "card_p95": 0.133,
+      "aim_p5": 0.008,
+      "aim_p95": 0.47,
+      "aim_mean": 0.109,
+      "card_mean_after": 0.109,
+      "warmth": {
+       "toward": [
+        1.299,
+        0.924,
+        0.607
+       ],
+       "k": 0.12,
+       "toward_is": "the east sepia round his mark",
+       "aim_b": 3.08,
+       "card_b_before": 2.62,
+       "card_b_after": 1.87,
+       "pale_grey": "the pale parts' chroma pulled toward their own grey by up to 0.6 (smoothstep over value 0.12-0.35): the sheet's ochre made pale folds read as paper showing through (run 6); they stay lighter cloth"
+      },
+      "measured_in_east": {
+       "height_px": 82,
+       "p5": 0.013,
+       "p95": 0.373,
+       "mean": 0.11,
+       "b": 2.2,
+       "ground_b": 9.14,
+       "cooler_than_ground_b": 6.94,
+       "edge_px": 1.27,
+       "alpha_edge_px": 1.32
+      },
+      "at": [
+       757,
+       443
+      ],
+      "scale": 0.12169
+     },
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py kings",
+      "depth_m": 24.4,
+      "aim": {
+       "p5": 0.069,
+       "p50": 0.086,
+       "p95": 0.141,
+       "a": 2.48,
+       "b": 6.21
+      },
+      "fog_behind_head": 0.166,
+      "card": {
+       "scale": 0.12169,
+       "p5": 0.066,
+       "p50": 0.083,
+       "p95": 0.126,
+       "mean": 0.089,
+       "a": 2.47,
+       "b": 6.23
+      },
+      "robe_lit": 0.133,
+      "head_p95": 0.133,
+      "what": "re-toned rank for rank onto east.jpg's own darks at this depth (the colonnade pillars), warmth to the pillars' a*/b*, pale parts under the fog behind the head, faces capped at the robe's lit value; the tone block above is the old court aim"
+     }
+    },
+    "e": {
+     "poses": {
+      "stand": {
+       "file": "king_east_e_stand.png",
+       "feet": [
+        63,
+        719
+       ],
+       "top": 161,
+       "crown_top": 12,
+       "faces": "left",
+       "size": [
+        249,
+        730
+       ],
+       "sheet_at": [
+        792,
+        46
+       ],
+       "shadow": {
+        "file": "king_east_e_stand_shadow.png",
+        "feet": [
+         58,
+         21
+        ],
+        "fixed": true,
+        "size": [
+         312,
+         91
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_24.png) laid on the old pool's axis -0.1 deg, its loaded head under the soles, tail right, 269 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-3.jpeg",
+     "from": "C5-3, fourth from the left",
+     "note": "a crown with a crescent of two tall horns, slim, one hand forward at the waist, the train sweeping back; profile, facing left",
+     "crown_m": 0.47,
+     "for_mark": "kings_5",
+     "tone": {
+      "add": -0.0328,
+      "mul": 13.081,
+      "gamma": 1.309,
+      "cap": 0.62,
+      "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+      "card_p5": 0.012,
+      "card_p95": 0.083,
+      "aim_p5": 0.008,
+      "aim_p95": 0.47,
+      "aim_mean": 0.109,
+      "card_mean_after": 0.109,
+      "warmth": {
+       "toward": [
+        1.294,
+        0.924,
+        0.612
+       ],
+       "k": 0.486,
+       "toward_is": "the east sepia round his mark",
+       "aim_b": 3.08,
+       "card_b_before": -0.06,
+       "card_b_after": 1.79,
+       "pale_grey": "the pale parts' chroma pulled toward their own grey by up to 0.6 (smoothstep over value 0.12-0.35): the sheet's ochre made pale folds read as paper showing through (run 6); they stay lighter cloth"
+      },
+      "measured_in_east": {
+       "height_px": 85,
+       "p5": 0.017,
+       "p95": 0.327,
+       "mean": 0.111,
+       "b": 2.08,
+       "ground_b": 9.46,
+       "cooler_than_ground_b": 7.38,
+       "edge_px": 0.98,
+       "alpha_edge_px": 1.32
+      },
+      "at": [
+       805,
+       447
+      ],
+      "scale": 0.12559
+     },
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py kings",
+      "depth_m": 23.6,
+      "aim": {
+       "p5": 0.065,
+       "p50": 0.083,
+       "p95": 0.138,
+       "a": 2.33,
+       "b": 5.88
+      },
+      "fog_behind_head": 0.172,
+      "card": {
+       "scale": 0.12559,
+       "p5": 0.066,
+       "p50": 0.078,
+       "p95": 0.128,
+       "mean": 0.085,
+       "a": 2.33,
+       "b": 5.9
+      },
+      "robe_lit": 0.128,
+      "head_p95": 0.128,
+      "what": "re-toned rank for rank onto east.jpg's own darks at this depth (the colonnade pillars), warmth to the pillars' a*/b*, pale parts under the fog behind the head, faces capped at the robe's lit value; the tone block above is the old court aim"
+     }
+    },
+    "f": {
+     "poses": {
+      "stand": {
+       "file": "king_east_f_stand.png",
+       "feet": [
+        93,
+        642
+       ],
+       "top": 120,
+       "crown_top": 12,
+       "faces": "left",
+       "size": [
+        233,
+        653
+       ],
+       "sheet_at": [
+        1175,
+        124
+       ],
+       "shadow": {
+        "file": "king_east_f_stand_shadow.png",
+        "feet": [
+         96,
+         12
+        ],
+        "fixed": true,
+        "size": [
+         292,
+         85
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_14.png) laid on the old pool's axis 0.1 deg, its loaded head under the soles, tail right, 262 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-3.jpeg",
+     "from": "C5-3, sixth from the left (in the mist)",
+     "note": "a tall dark cap with a hooked crest, his hand resting on a walking stick that reaches the ground; profile, facing left",
+     "crown_m": 0.36,
+     "for_mark": "kings_6",
+     "tone": {
+      "add": 0.0019,
+      "mul": 14.0055,
+      "gamma": 1.847,
+      "cap": 0.62,
+      "formula": "value' = min(add + mul * value^gamma, cap) (on the card's value; hue kept)",
+      "card_p5": 0.015,
+      "card_p95": 0.159,
+      "aim_p5": 0.008,
+      "aim_p95": 0.47,
+      "aim_mean": 0.109,
+      "card_mean_after": 0.109,
+      "warmth": {
+       "toward": [
+        1.293,
+        0.924,
+        0.616
+       ],
+       "k": 0.241,
+       "toward_is": "the east sepia round his mark",
+       "aim_b": 3.08,
+       "card_b_before": 2.08,
+       "card_b_after": 1.88,
+       "pale_grey": "the pale parts' chroma pulled toward their own grey by up to 0.6 (smoothstep over value 0.12-0.35): the sheet's ochre made pale folds read as paper showing through (run 6); they stay lighter cloth"
+      },
+      "measured_in_east": {
+       "height_px": 92,
+       "p5": 0.012,
+       "p95": 0.353,
+       "mean": 0.11,
+       "b": 2.25,
+       "ground_b": 9.08,
+       "cooler_than_ground_b": 6.83,
+       "edge_px": 1.26,
+       "alpha_edge_px": 1.34
+      },
+      "at": [
+       840,
+       456
+      ],
+      "scale": 0.14402
+     },
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py kings",
+      "depth_m": 22.0,
+      "aim": {
+       "p5": 0.058,
+       "p50": 0.076,
+       "p95": 0.131,
+       "a": 2.03,
+       "b": 5.22
+      },
+      "fog_behind_head": 0.169,
+      "card": {
+       "scale": 0.14402,
+       "p5": 0.059,
+       "p50": 0.072,
+       "p95": 0.107,
+       "mean": 0.075,
+       "a": 2.03,
+       "b": 5.26
+      },
+      "robe_lit": 0.102,
+      "head_p95": 0.102,
+      "what": "re-toned rank for rank onto east.jpg's own darks at this depth (the colonnade pillars), warmth to the pillars' a*/b*, pale parts under the fog behind the head, faces capped at the robe's lit value; the tone block above is the old court aim"
+     }
+    }
+   },
+   "parts": {},
+   "staging": "ch4 'east': pass variant a..f for kings_1..6 in that order (a beside b, never two alike side by side; c's staff and f's stick are not neighbours). All face left as painted; mirror to turn.",
+   "baked": "each card is the figure in east.jpg's air at its mark: values and warmth of the painting's own darks at that depth baked in (paper/fix_ch4.py, 2026-12-14); draw with no curve, the engine adds only the hour. Soft short contact shadows, fixed",
+   "tone_aim": {
+    "for_": "east by day",
+    "why": "the colonnade's pillars at 20-33 m (east.json has no painted figure): see work/ch4/state.json measure",
+    "pillars": [
+     {
+      "d": 20.65,
+      "p5": 0.06200392544269562,
+      "p50": 0.07409019768238068,
+      "a": 1.7830580472946167,
+      "b": 4.654502868652344
+     },
+     {
+      "d": 26.75,
+      "p5": 0.08888235688209534,
+      "p50": 0.10064706206321716,
+      "a": 2.9198825359344482,
+      "b": 7.191586494445801
+     },
+     {
+      "d": 33.32,
+      "p5": 0.10921569168567657,
+      "p50": 0.11705882847309113,
+      "a": 3.180593252182007,
+      "b": 8.427932739257812
+     }
+    ]
+   },
+   "painted_px": {
+    "east": {
+     "kings_1": 86,
+     "kings_2": 85,
+     "kings_3": 77,
+     "kings_4": 82,
+     "kings_5": 85,
+     "kings_6": 92
+    }
+   }
+  },
+  {
+   "who": "guide",
+   "kind": "paper",
+   "height": 1.8,
+   "height_is": "head top to soles, not the staff; each look by its own",
+   "passed": false,
+   "source": {
+    "a": "refs/cast/C8d-guides-3.jpeg",
+    "b": "refs/cast/C8-guides-3.jpeg"
+   },
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "guide_a_stand.png",
+       "feet": [
+        144,
+        730
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        263,
+        816
+       ],
+       "sheet_at": [
+        352,
+        47
+       ],
+       "shadow": {
+        "file": "guide_a_stand_shadow.png",
+        "feet": [
+         148,
+         15
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_11.png) laid on the old pool's axis -0.0 deg, its loaded head under the soles, tail right, 251 px long, peak 0.73; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "leads: C8d-3's front man, upright staff, the lantern (part 'lantern') hanging on a short cord from his fist on the staff; the stick he reached back with cut away. INK figure for the road and Maishan (2026-12-10, cut_road_ink.py): opaque inside (small holes filled, the hem inked down: no pale holes, no see-through hems), dark warm sepia by rank, broad pale areas brought down, the face a mid wash, the road's paper grain and a wash-blot mottle, a darker rim, a soft knee to 0.32; hair bun cut away; a crisp outline with small dry-brush breaks; its shadow card: an ink contact band under the soles over a soft wider broken wash",
+     "tone": {
+      "ink": {
+       "lo": 0.015,
+       "span": 0.4154,
+       "gamma": 1.6,
+       "broad": 0.65,
+       "thr": 0.1,
+       "vmax": 0.32,
+       "knee": 0.22,
+       "warm_k": 0.565,
+       "ramp": 0.535
+      },
+      "card_after": {
+       "p5": 0.008,
+       "p25": 0.054,
+       "p50": 0.115,
+       "p75": 0.188,
+       "p95": 0.245,
+       "b": 4.74,
+       "max": 0.318
+      },
+      "formula": "value' = lo + span * rank(value)^gamma (span fitted for the mean) on the daylight card (work/guide_a_stand_daylight.png), the face a mid wash, minus broad*(local mean - thr), the hem's last tenth x0.45, b's trousers x0.4, x grain x mottle, rim x0.7, a soft knee from knee to vmax; colour pulled warm_k toward the road rock's sepia",
+      "for": "the road (road.jpg) and Maishan by day (any daylight place)",
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "aim_road": {
+       "p5": 0.021,
+       "p95": 0.4,
+       "mean": 0.124,
+       "b": 4.25,
+       "edge": 1.7,
+       "wash": 41.2,
+       "wash_w": 0.76
+      },
+      "measured_on_road": {
+       "height_px": 109,
+       "foot_width_px": 32,
+       "p5": 0.036,
+       "p95": 0.253,
+       "mean": 0.147,
+       "b": 6.47,
+       "ground_value": 0.436,
+       "ground_b": 14.86,
+       "edge_px": 1.62,
+       "alpha_edge_px": 1.78,
+       "sole_dark_pct": 51.9,
+       "contact_dark_pct": 28.7,
+       "contact_w_foot": 0.78,
+       "at": "1280 wide, painting px [600, 309], 124 painting px tall, the card mipmapped and sampled trilinear as the engine does"
+      },
+      "measured_in_maishan": {
+       "height_px": 134,
+       "foot_width_px": 40,
+       "p5": 0.035,
+       "p95": 0.241,
+       "mean": 0.143,
+       "b": 6.55,
+       "ground_value": 0.526,
+       "ground_b": 24.49,
+       "edge_px": 1.61,
+       "alpha_edge_px": 1.78,
+       "sole_dark_pct": 75.7,
+       "contact_dark_pct": 44.6,
+       "contact_w_foot": 0.8,
+       "at": "the game's 1280x720 frame of maishan (x 417, y 35, k 1.2), feet at painting px [938, 537], 1.75 m"
+      },
+      "shadow": {
+       "soft_opacity": 0.5,
+       "soft_w_over_soles": 1.05,
+       "broken": true,
+       "contact_opacity": 0.993,
+       "contact_half_w_over_soles": 0.74,
+       "contact_aim_pct": 41.2
+      }
+     },
+     "ch2": {
+      "by": "cut_ch2_guides.py (2026-12-14); runs after cut_road_ink.py; old cards in work/before_ch2/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.075), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [62.5, 132]), gripped in the fist ([52.5, 272]), foot planted on the feet line ([27.5, 730]) with a small soft dab under it in the card; the old hard staff and the sheet's thin staff taken off",
+      "fist": "painted: a small rounded ink knot at the robe's values [0.176, 0.227] (p70, p90)",
+      "face": "no brighter than the robe's lit value (p90): {'before_p99': 0.265, 'after_p99': 0.233, 'cap': 0.227}",
+      "shadow": "fixed, short, pale and soft: {'alpha_max': 0.789, 'contact_op': 0.72, 'wash_op': 0.26, 'feet': [144, 730]}",
+      "lantern_light": {
+       "on_robe": {
+        "center": [
+         47.0,
+         352.1
+        ],
+        "width": 73.1,
+        "alpha_max": 0.084,
+        "reach_px": 146.2
+       },
+       "note": "painted in the figure card: dim amber, never a disc"
+      }
+     }
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "guide_b_stand.png",
+       "feet": [
+        166,
+        673
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        325,
+        758
+       ],
+       "sheet_at": [
+        301,
+        99
+       ],
+       "shadow": {
+        "file": "guide_b_stand_shadow.png",
+        "feet": [
+         137,
+         20
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_20.png) laid on the old pool's axis -0.0 deg, its loaded head under the soles, tail right, 262 px long, peak 0.75; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "follows: C8-3's left man in profile; his pole across the shoulder (read as a weapon) cut away and an upright staff put in his raised hand, as on the stair. INK figure for the road and Maishan (2026-12-10, cut_road_ink.py): opaque inside (small holes filled, the hem inked down: no pale holes, no see-through hems), dark warm sepia by rank, broad pale areas brought down, the face a mid wash, the road's paper grain and a wash-blot mottle, a darker rim, a soft knee to 0.32; hair bun cut away; a crisp outline with small dry-brush breaks; its shadow card: an ink contact band under the soles over a soft wider broken wash",
+     "tone": {
+      "ink": {
+       "lo": 0.015,
+       "span": 0.4154,
+       "gamma": 1.6,
+       "broad": 0.65,
+       "thr": 0.1,
+       "vmax": 0.32,
+       "knee": 0.22,
+       "warm_k": 0.565,
+       "ramp": 0.535
+      },
+      "card_after": {
+       "p5": 0.011,
+       "p25": 0.045,
+       "p50": 0.088,
+       "p75": 0.158,
+       "p95": 0.242,
+       "b": 3.98,
+       "max": 0.318
+      },
+      "formula": "value' = lo + span * rank(value)^gamma (span fitted for the mean) on the daylight card (work/guide_b_stand_daylight.png), the face a mid wash, minus broad*(local mean - thr), the hem's last tenth x0.45, b's trousers x0.4, x grain x mottle, rim x0.7, a soft knee from knee to vmax; colour pulled warm_k toward the road rock's sepia",
+      "for": "the road (road.jpg) and Maishan by day (any daylight place)",
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "aim_road": {
+       "p5": 0.021,
+       "p95": 0.4,
+       "mean": 0.124,
+       "b": 4.25,
+       "edge": 1.7,
+       "wash": 41.2,
+       "wash_w": 0.76
+      },
+      "measured_on_road": {
+       "height_px": 108,
+       "foot_width_px": 30,
+       "p5": 0.024,
+       "p95": 0.234,
+       "mean": 0.114,
+       "b": 4.35,
+       "ground_value": 0.418,
+       "ground_b": 14.27,
+       "edge_px": 1.85,
+       "alpha_edge_px": 1.75,
+       "sole_dark_pct": 47.9,
+       "contact_dark_pct": 41.4,
+       "contact_w_foot": 0.93,
+       "at": "1280 wide, painting px [470, 306], 124 painting px tall, the card mipmapped and sampled trilinear as the engine does"
+      },
+      "measured_in_maishan": {
+       "height_px": 122,
+       "foot_width_px": 29,
+       "p5": 0.023,
+       "p95": 0.22,
+       "mean": 0.109,
+       "b": 4.33,
+       "ground_value": 0.503,
+       "ground_b": 22.94,
+       "edge_px": 1.86,
+       "alpha_edge_px": 1.75,
+       "sole_dark_pct": 63.3,
+       "contact_dark_pct": 47.8,
+       "contact_w_foot": 1.07,
+       "at": "the game's 1280x720 frame of maishan (x 417, y 35, k 1.2), feet at painting px [671, 506], 1.75 m"
+      },
+      "shadow": {
+       "soft_opacity": 0.5,
+       "soft_w_over_soles": 1.05,
+       "broken": true,
+       "contact_opacity": 0.838,
+       "contact_half_w_over_soles": 0.56,
+       "contact_aim_pct": 41.2
+      }
+     },
+     "ch2": {
+      "by": "cut_ch2_guides.py (2026-12-14); runs after cut_road_ink.py; old cards in work/before_ch2/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.058), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [84, 98]), gripped in the fist ([81, 164]), foot planted on the feet line ([62, 673]) with a small soft dab under it in the card; the old hard staff and the sheet's thin staff taken off",
+      "fist": "painted: a small rounded ink knot at the robe's values [0.143, 0.21] (p70, p90)",
+      "face": "no brighter than the robe's lit value (p90): {'before_p99': 0.295, 'after_p99': 0.212, 'cap': 0.21}",
+      "shadow": "fixed, short, pale and soft: {'alpha_max': 0.79, 'contact_op': 0.72, 'wash_op': 0.26, 'feet': [166, 673]}"
+     }
+    },
+    "a_stair": {
+     "poses": {
+      "stand": {
+       "file": "guide_a_stair_stand.png",
+       "feet": [
+        144,
+        730
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        263,
+        816
+       ],
+       "sheet_at": [
+        352,
+        47
+       ],
+       "shadow": {
+        "file": "guide_a_stair_stand_shadow.png",
+        "feet": [
+         149,
+         17
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_14.png) laid on the old pool's axis 1.0 deg, its loaded head under the soles, tail right, 251 px long, peak 0.72; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look a_stair on the palace stair: INK figure (2026-12-10): dark warm sepia ink, body 0.03-0.10, the lightest folds eased to just under the stone (<= 0.132), the stair painting's paper grain and a wash-blot mottle multiplied in; CRISP silhouette (~1 card px ramp, ~1.2-1.5 px 10-90 at game size) with only small dry-brush breaks; hair bun cut away; its own shadow card: a dark ink contact band under the soles (~65 % darker than the step, about the feet's width) over a softer wider broken wash",
+     "tone": {
+      "warm_k": 1.0,
+      "ink": {
+       "lo": 0.03,
+       "span": 0.13,
+       "gamma": 2.0,
+       "vmax": 0.132,
+       "knee": 0.095,
+       "vmin": 0.014
+      },
+      "card_after": {
+       "p5": 0.026,
+       "p50": 0.061,
+       "p95": 0.122,
+       "mean": 0.066,
+       "b": 5.17
+      },
+      "formula": "value' = lo + span * rank(value)^gamma on the daylight card (work/guide_a_stand_daylight.png), x grain x mottle, edges x0.78, a soft knee from knee to vmax; colour per value pulled warm_k toward the stair stone's sepia",
+      "for": "the palace stair by day (stairdown.jpg; stair.jpg the same)",
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "measured_on_stairdown": {
+       "height_px": 175,
+       "foot_width_px": 52,
+       "p5": 0.038,
+       "p95": 0.15,
+       "mean": 0.084,
+       "b": 6.8,
+       "ground_b": 11.89,
+       "cooler_than_ground_b": 5.09,
+       "edge_px": 1.65,
+       "alpha_edge_px": 1.66,
+       "sole_dark_pct": 64.9,
+       "contact_dark_pct": 47.9,
+       "contact_w_foot": 0.87,
+       "ground_value": 0.136,
+       "at": "1280 wide, the card mipmapped and sampled trilinear as the engine does"
+      },
+      "stone_value_p10_50_90": [
+       0.097,
+       0.14,
+       0.252
+      ],
+      "shadow": {
+       "soft_opacity": 0.55,
+       "soft_w_over_soles": 1.15,
+       "broken": true,
+       "contact_opacity": 0.953,
+       "contact_band": "under the soles, sole width, 0.04 of the figure's height"
+      }
+     },
+     "r21": {
+      "by": "cut_stair_r21.py (2026-12-10, after r21: pasted 6/6, clear 5/5); runs after cut_stair_ink.py, cut_gate.py, cut_gate_lantern.py; old cards in work/before_r21/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.062, not black), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [62.5, 132]), gripped in the fist (the fist laid over it, at [52.5, 272]), foot planted on the feet line ([27.5, 730]); the sheet's thin staff taken off",
+      "fist": "painted: a small rounded ink knot at the robe's values [0.081, 0.126]",
+      "lantern_light": {
+       "on_robe": {
+        "center": [
+         47.0,
+         352.1
+        ],
+        "width": 73.1,
+        "alpha_max": 0.127,
+        "reach_px": 146.2
+       },
+       "on_step": {
+        "center": [
+         151.0,
+         738.6
+        ],
+        "alpha_max": 0.15,
+        "reach_px": 146.2,
+        "color": [
+         0.716,
+         0.394,
+         0.129
+        ]
+       },
+       "note": "painted in the figure card and the shadow card: dim amber, never a disc"
+      }
+     }
+    },
+    "b_stair": {
+     "poses": {
+      "stand": {
+       "file": "guide_b_stair_stand.png",
+       "feet": [
+        147,
+        673
+       ],
+       "top": 23,
+       "faces": "left",
+       "size": [
+        277,
+        758
+       ],
+       "sheet_at": [
+        301,
+        99
+       ],
+       "shadow": {
+        "file": "guide_b_stair_stand_shadow.png",
+        "feet": [
+         138,
+         18
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_17.png) laid on the old pool's axis 0.7 deg, its loaded head under the soles, tail right, 261 px long, peak 0.72; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look b_stair on the palace stair: INK figure (2026-12-10): dark warm sepia ink, body 0.03-0.10, the lightest folds eased to just under the stone (<= 0.132), the stair painting's paper grain and a wash-blot mottle multiplied in; CRISP silhouette (~1 card px ramp, ~1.2-1.5 px 10-90 at game size) with only small dry-brush breaks; hair bun cut away; the pole over his shoulder cut away and an upright painted staff put in his raised hand (foot at card px [64, 668]); its own shadow card: a dark ink contact band under the soles (~65 % darker than the step, about the feet's width) over a softer wider broken wash",
+     "tone": {
+      "warm_k": 1.0,
+      "ink": {
+       "lo": 0.03,
+       "span": 0.13,
+       "gamma": 2.0,
+       "vmax": 0.132,
+       "knee": 0.095,
+       "vmin": 0.014
+      },
+      "card_after": {
+       "p5": 0.023,
+       "p50": 0.061,
+       "p95": 0.114,
+       "mean": 0.063,
+       "b": 4.82
+      },
+      "formula": "value' = lo + span * rank(value)^gamma on the daylight card (work/guide_b_stand_daylight.png), x grain x mottle, edges x0.78, a soft knee from knee to vmax; colour per value pulled warm_k toward the stair stone's sepia",
+      "for": "the palace stair by day (stairdown.jpg; stair.jpg the same)",
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "measured_on_stairdown": {
+       "height_px": 189,
+       "foot_width_px": 54,
+       "p5": 0.026,
+       "p95": 0.106,
+       "mean": 0.064,
+       "b": 4.78,
+       "ground_b": 11.18,
+       "cooler_than_ground_b": 6.4,
+       "edge_px": 1.89,
+       "alpha_edge_px": 1.8,
+       "sole_dark_pct": 62.9,
+       "contact_dark_pct": 42.6,
+       "contact_w_foot": 0.91,
+       "ground_value": 0.125,
+       "at": "1280 wide, the card mipmapped and sampled trilinear as the engine does"
+      },
+      "stone_value_p10_50_90": [
+       0.097,
+       0.14,
+       0.252
+      ],
+      "shadow": {
+       "soft_opacity": 0.55,
+       "soft_w_over_soles": 1.15,
+       "broken": true,
+       "contact_opacity": 0.997,
+       "contact_band": "under the soles, sole width, 0.04 of the figure's height"
+      }
+     },
+     "r21": {
+      "by": "cut_stair_r21.py (2026-12-10, after r21: pasted 6/6, clear 5/5); runs after cut_stair_ink.py, cut_gate.py, cut_gate_lantern.py; old cards in work/before_r21/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.062, not black), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [84, 98]), gripped in the fist (the fist laid over it, at [81, 164]), foot planted on the feet line ([62, 673]); the sheet's thin staff taken off",
+      "fist": "painted: a small rounded ink knot at the robe's values [0.077, 0.12]"
+     },
+     "two": "2026-12-14 r09 (fix_guides_two.py): leans 5 deg forward about the soles, body +0.022 lighter and 35 % greyer than a_stair (cap 0.135), so two guides close together read as two; old card in work/before_two/"
+    },
+    "a_gate": {
+     "poses": {
+      "stand": {
+       "file": "guide_a_gate_stand.png",
+       "feet": [
+        170,
+        683
+       ],
+       "top": 12,
+       "faces": "front",
+       "size": [
+        311,
+        765
+       ],
+       "sheet_at": [
+        925,
+        88
+       ],
+       "shadow": {
+        "file": "guide_a_gate_stand_shadow.png",
+        "feet": [
+         163,
+         26
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_19.png) laid on the old pool's axis 0.5 deg, its loaded head under the soles, tail left, 343 px long, peak 0.72; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look a_gate: the guide waiting at the gate, facing the boy (front), C8b-guides-4 right man, the lantern on its stick his part lantern_gate; ink treatment as a_stair/b_stair (cut_stair_ink.py: dark warm sepia, body 0.03-0.10, folds and headcloth to ~0.18, the stair's paper grain and a wash-blot mottle, CRISP silhouette (~1.2-1.5 px 10-90 at game size) with small dry-brush breaks, lightest folds just under the stone, staff repainted); shadow: a dark ink contact band under both soles (~65 % darker than the step) over a softer wider broken wash and the staff's foot",
+     "tone": {
+      "card_after": {
+       "p5": 0.027,
+       "p50": 0.076,
+       "p95": 0.145,
+       "mean": 0.079,
+       "b": 6.66
+      },
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "for": "the palace stair gate by day",
+      "measured_at_game_size": {
+       "height_px": 178,
+       "p5": 0.036,
+       "p95": 0.197,
+       "mean": 0.1,
+       "ground_value": 0.135,
+       "edge_px": 1.57,
+       "alpha_edge_px": 1.74,
+       "sole_dark_pct": 64.0,
+       "contact_dark_pct": 48.5,
+       "contact_w_foot": 0.88,
+       "at": "stairdown at 1280, the card mipmapped as the engine draws it"
+      },
+      "shadow": {
+       "contact_opacity": 0.997,
+       "contact_band": "under both soles, their width, 0.04 of the figure's height",
+       "soft": "wider broken wash, opacity 0.62"
+      }
+     },
+     "r21": {
+      "by": "cut_stair_r21.py (2026-12-10, after r21: pasted 6/6, clear 5/5); runs after cut_stair_ink.py, cut_gate.py, cut_gate_lantern.py; old cards in work/before_r21/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.062, not black), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [55.5, 132]), gripped in the fist (the fist laid over it, at [35, 382]), foot planted on the feet line ([28.5, 683]); the sheet's thin staff taken off",
+      "fist": "the sheet's own hand laid back over the stick",
+      "faces": "faces and hands down from front_light's 0.260 to the robe's lit value: median 0.166, p99 0.183",
+      "lantern_light": {
+       "on_robe": {
+        "center": [
+         256.0,
+         497.0
+        ],
+        "width": 68.3,
+        "alpha_max": 0.137,
+        "reach_px": 136.7
+       },
+       "on_step": {
+        "center": [
+         260.0,
+         691.1
+        ],
+        "alpha_max": 0.15,
+        "reach_px": 136.7,
+        "color": [
+         0.716,
+         0.394,
+         0.129
+        ]
+       },
+       "note": "painted in the figure card and the shadow card: dim amber, never a disc"
+      }
+     }
+    },
+    "b_gate": {
+     "poses": {
+      "stand": {
+       "file": "guide_b_gate_stand.png",
+       "feet": [
+        125,
+        662
+       ],
+       "top": 13,
+       "faces": "front",
+       "size": [
+        292,
+        739
+       ],
+       "sheet_at": [
+        850,
+        47
+       ],
+       "shadow": {
+        "file": "guide_b_gate_stand_shadow.png",
+        "feet": [
+         139,
+         30
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_09.png) laid on the old pool's axis 0.6 deg, its loaded head under the soles, tail left, 246 px long, peak 0.72; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look b_gate: the guide waiting at the gate, facing the boy (front), C8b-guides-3 right man, his lantern cut away, top-knot trimmed; ink treatment as a_stair/b_stair (cut_stair_ink.py: dark warm sepia, body 0.03-0.10, folds and headcloth to ~0.18, the stair's paper grain and a wash-blot mottle, CRISP silhouette (~1.2-1.5 px 10-90 at game size) with small dry-brush breaks, lightest folds just under the stone, staff repainted); shadow: a dark ink contact band under both soles (~65 % darker than the step) over a softer wider broken wash and the staff's foot",
+     "tone": {
+      "card_after": {
+       "p5": 0.032,
+       "p50": 0.076,
+       "p95": 0.145,
+       "mean": 0.08,
+       "b": 6.75
+      },
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "for": "the palace stair gate by day",
+      "measured_at_game_size": {
+       "height_px": 192,
+       "p5": 0.039,
+       "p95": 0.14,
+       "mean": 0.081,
+       "ground_value": 0.132,
+       "edge_px": 1.94,
+       "alpha_edge_px": 1.78,
+       "sole_dark_pct": 62.8,
+       "contact_dark_pct": 29.0,
+       "contact_w_foot": 0.8,
+       "at": "stairdown at 1280, the card mipmapped as the engine draws it"
+      },
+      "shadow": {
+       "contact_opacity": 0.997,
+       "contact_band": "under both soles, their width, 0.04 of the figure's height",
+       "soft": "wider broken wash, opacity 0.62"
+      }
+     }
+    },
+    "a_town": {
+     "poses": {
+      "stand": {
+       "file": "guide_a_town_stand.png",
+       "feet": [
+        144,
+        730
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        263,
+        816
+       ],
+       "sheet_at": [
+        352,
+        47
+       ],
+       "shadow": {
+        "file": "guide_a_town_stand_shadow.png",
+        "feet": [
+         145,
+         25
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_13.png) laid on the old pool's axis -8.3 deg, its loaded head under the soles, tail left, 254 px long, peak 0.50; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "Maishan's look of road look 'a' (2026-12-10, cut_town_ink.py, after r15: road ink too dark and hard in the hazy market): the same source cut, toned for Maishan's light: darks at the stalls' shade as seen across the open square, lightest at merchant b's, colour toward the stalls' sepia, a softer outline (~1.9 px at game size), solid inside. Its shadow is a long soft cast down-left like the boy's (fixed: never mirrored)",
+     "tone": {
+      "ink": {
+       "lo": 0.06328125,
+       "span": 0.3185546875,
+       "gamma": 1.6,
+       "broad": 0.35,
+       "thr": 0.16,
+       "vmax": 0.36,
+       "knee": 0.28,
+       "hem": 0.25,
+       "rim": 0.15,
+       "warm_k": 0.708,
+       "ramp": 5.052
+      },
+      "aim": {
+       "p5": 0.071,
+       "p95": 0.271,
+       "b": 8.62,
+       "edge": 1.9
+      },
+      "scene": {
+       "shade_median": 0.071,
+       "shade_p25_p75": [
+        0.047,
+        0.103
+       ],
+       "square": 0.537
+      },
+      "card_after": {
+       "p5": 0.062,
+       "p50": 0.166,
+       "p95": 0.297,
+       "max": 0.355,
+       "mean": 0.17,
+       "b": 9.06
+      },
+      "measured_in_maishan": {
+       "height_px": 131,
+       "p5": 0.073,
+       "p95": 0.285,
+       "mean": 0.178,
+       "b": 9.64,
+       "ground_value": 0.541,
+       "edge_px": 1.67,
+       "alpha_edge_px": 1.9
+      },
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "for": "Maishan by day",
+      "shadow": {
+       "angle_deg": 22.5,
+       "length_over_h": 0.566,
+       "mid_aim_pct": 22.7,
+       "contact_aim_pct": 50,
+       "opacity": 0.374,
+       "contact_opacity": 0.993,
+       "cast_mid_pct": 24.1,
+       "cast_tail_pct": 5.1,
+       "sole_dark_pct": 46.8
+      }
+     },
+     "r23": {
+      "shadow": "r23 (cut_r23.py): a short soft cast, down-left at 22.5 deg (the boy's), 0.33 x height, pale (13.3 pct darker than the square by the soles, fading to nothing), soft-edged and soft-ended, a small slightly darker contact (21.1 pct); fixed. Old file in work/before_r23/",
+      "tone": "darkest 10 % lifted +0.015 (fading out by p25), the blotchy mottle (sigma 6-30 card px) cut 25 %; values [0.063, 0.068, 0.164, 0.279, 0.296] -> [0.075, 0.084, 0.165, 0.27, 0.288] (p5 p10 p50 p90 p95)",
+      "lantern_light": {
+       "on_robe": {
+        "center": [
+         47.0,
+         359.2
+        ],
+        "width": 81.2,
+        "alpha_max": 0.112,
+        "reach_px": 162.5
+       },
+       "note": "painted in the figure card: dim amber, day"
+      }
+     }
+    },
+    "b_town": {
+     "poses": {
+      "stand": {
+       "file": "guide_b_town_stand.png",
+       "feet": [
+        166,
+        673
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        325,
+        758
+       ],
+       "sheet_at": [
+        301,
+        99
+       ],
+       "shadow": {
+        "file": "guide_b_town_stand_shadow.png",
+        "feet": [
+         128,
+         20
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_12.png) laid on the old pool's axis -6.1 deg, its loaded head under the soles, tail left, 256 px long, peak 0.33; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "Maishan's look of road look 'b' (2026-12-10, cut_town_ink.py, after r15: road ink too dark and hard in the hazy market): the same source cut, toned for Maishan's light: darks at the stalls' shade as seen across the open square, lightest at merchant b's, colour toward the stalls' sepia, a softer outline (~1.9 px at game size), solid inside. Its shadow is a long soft cast down-left like the boy's (fixed: never mirrored)",
+     "tone": {
+      "ink": {
+       "lo": 0.06328125,
+       "span": 0.3185546875,
+       "gamma": 1.6,
+       "broad": 0.35,
+       "thr": 0.16,
+       "vmax": 0.36,
+       "knee": 0.28,
+       "hem": 0.25,
+       "rim": 0.15,
+       "warm_k": 0.708,
+       "ramp": 5.052
+      },
+      "aim": {
+       "p5": 0.071,
+       "p95": 0.271,
+       "b": 8.62,
+       "edge": 1.9
+      },
+      "scene": {
+       "shade_median": 0.071,
+       "shade_p25_p75": [
+        0.047,
+        0.103
+       ],
+       "square": 0.537
+      },
+      "card_after": {
+       "p5": 0.058,
+       "p50": 0.141,
+       "p95": 0.275,
+       "max": 0.355,
+       "mean": 0.152,
+       "b": 8.2
+      },
+      "measured_in_maishan": {
+       "height_px": 124,
+       "p5": 0.069,
+       "p95": 0.259,
+       "mean": 0.157,
+       "b": 8.54,
+       "ground_value": 0.53,
+       "edge_px": 2.05,
+       "alpha_edge_px": 1.89
+      },
+      "in_card": "already baked into the PNG: draw it with no curve",
+      "for": "Maishan by day",
+      "shadow": {
+       "angle_deg": 22.5,
+       "length_over_h": 0.566,
+       "mid_aim_pct": 22.7,
+       "contact_aim_pct": 50,
+       "opacity": 0.332,
+       "contact_opacity": 0.993,
+       "cast_mid_pct": 25.6,
+       "cast_tail_pct": 4.0,
+       "sole_dark_pct": 33.8
+      }
+     },
+     "r23": {
+      "shadow": "r23 (cut_r23.py): a short soft cast, down-left at 22.5 deg (the boy's), 0.33 x height, pale (13.5 pct darker than the square by the soles, fading to nothing), soft-edged and soft-ended, a small slightly darker contact (21.0 pct); fixed. Old file in work/before_r23/",
+      "tone": "darkest 10 % lifted +0.015 (fading out by p25), the blotchy mottle (sigma 6-30 card px) cut 25 %; values [0.059, 0.068, 0.14, 0.251, 0.275] -> [0.073, 0.083, 0.141, 0.242, 0.264] (p5 p10 p50 p90 p95)"
+     }
+    },
+    "a_sarbug": {
+     "poses": {
+      "stand": {
+       "file": "guide_a_sarbug_stand.png",
+       "feet": [
+        144,
+        730
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        263,
+        816
+       ],
+       "sheet_at": [
+        352,
+        47
+       ],
+       "shadow": {
+        "file": "guide_a_sarbug_stand_shadow.png",
+        "feet": [
+         149,
+         24
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_16.png) laid on the old pool's axis -0.0 deg, its loaded head under the soles, tail right, 251 px long, peak 0.65; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "Sarbug's look of road look 'a' (the walls by night, ch2 2c; cut_ch2_guides.py): the same cut, values by rank onto Sarbug's own painted darks at the guides' depth (the boundary stone and the gateways: p5 0.073, p50 0.119, p95 0.221, b* 8.8) less the scene's mist (0.15 toward what is behind), colour toward those darks' warm brown; a little warm torch light on the upper edges (the torches stand behind them), never a rim; walking stick, fist and face as the stair's r21",
+     "tone": {
+      "aim": {
+       "seen": {
+        "p5": 0.05,
+        "p50": 0.11,
+        "p95": 0.165,
+        "b": 9.5
+       },
+       "behind_p50": 0.205,
+       "behind_b": 18.55,
+       "card": {
+        "p5": 0.023,
+        "p50": 0.093,
+        "p95": 0.158
+       },
+       "card_b": 7.9,
+       "note": "seen = the stone's and gateways' darks (p5 ~0.05, p50 ~0.11, p75 ~0.15); the card is that less the mist the engine adds (0.15 toward what is behind, > 24 m)"
+      },
+      "card_after": {
+       "p5": 0.011,
+       "p25": 0.061,
+       "p50": 0.096,
+       "p75": 0.13,
+       "p95": 0.158,
+       "b": 5.84,
+       "max": 0.192
+      },
+      "body": {
+       "warm_k": 0.85,
+       "card_b": 5.6,
+       "qmap": {
+        "src": [
+         0.0,
+         0.05,
+         0.5,
+         0.95,
+         1.0
+        ],
+        "dst": [
+         0.01,
+         0.023,
+         0.093,
+         0.158,
+         0.188
+        ]
+       },
+       "road_v": {
+        "p5": 0.008,
+        "p25": 0.04,
+        "p50": 0.11,
+        "p75": 0.186,
+        "p95": 0.245
+       }
+      },
+      "torch_side": {
+       "alpha_max": 0.276,
+       "lift_max": 0.012,
+       "value_max_after": 0.192
+      },
+      "for": "Sarbug by night (sarbug.jpg)",
+      "in_card": "already baked into the PNG: draw it with no curve"
+     },
+     "ch2": {
+      "by": "cut_ch2_guides.py (2026-12-14); runs after cut_road_ink.py; old cards in work/before_ch2/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.062), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [62.5, 132]), gripped in the fist ([52.5, 272]), foot planted on the feet line ([27.5, 730]) with a small soft dab under it in the card; the old hard staff and the sheet's thin staff taken off",
+      "fist": "painted: a small rounded ink knot at the robe's values [0.124, 0.151] (p70, p90)",
+      "face": "no brighter than the robe's lit value (p90): {'before_p99': 0.173, 'after_p99': 0.154, 'cap': 0.151}",
+      "shadow": "fixed, short, pale and soft: {'alpha_max': 0.65, 'contact_op': 0.55, 'wash_op': 0.24, 'warm_pool': {'alpha_max': 0.1, 'reach_px': 160.8}, 'feet': [144, 730]}",
+      "lantern_light": {
+       "on_robe": {
+        "center": [
+         47.0,
+         352.1
+        ],
+        "width": 73.1,
+        "alpha_max": 0.127,
+        "reach_px": 146.2
+       },
+       "note": "painted in the figure card: dim amber, never a disc"
+      }
+     }
+    },
+    "b_sarbug": {
+     "poses": {
+      "stand": {
+       "file": "guide_b_sarbug_stand.png",
+       "feet": [
+        166,
+        673
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        325,
+        758
+       ],
+       "sheet_at": [
+        301,
+        99
+       ],
+       "shadow": {
+        "file": "guide_b_sarbug_stand_shadow.png",
+        "feet": [
+         137,
+         24
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_20.png) laid on the old pool's axis 0.0 deg, its loaded head under the soles, tail right, 262 px long, peak 0.62; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "Sarbug's look of road look 'b' (the walls by night, ch2 2c; cut_ch2_guides.py): the same cut, values by rank onto Sarbug's own painted darks at the guides' depth (the boundary stone and the gateways: p5 0.073, p50 0.119, p95 0.221, b* 8.8) less the scene's mist (0.15 toward what is behind), colour toward those darks' warm brown; a little warm torch light on the upper edges (the torches stand behind them), never a rim; walking stick, fist and face as the stair's r21",
+     "tone": {
+      "aim": {
+       "seen": {
+        "p5": 0.05,
+        "p50": 0.11,
+        "p95": 0.165,
+        "b": 9.5
+       },
+       "behind_p50": 0.205,
+       "behind_b": 18.55,
+       "card": {
+        "p5": 0.023,
+        "p50": 0.093,
+        "p95": 0.158
+       },
+       "card_b": 7.9,
+       "note": "seen = the stone's and gateways' darks (p5 ~0.05, p50 ~0.11, p75 ~0.15); the card is that less the mist the engine adds (0.15 toward what is behind, > 24 m)"
+      },
+      "card_after": {
+       "p5": 0.024,
+       "p25": 0.056,
+       "p50": 0.093,
+       "p75": 0.129,
+       "p95": 0.158,
+       "b": 5.64,
+       "max": 0.188
+      },
+      "body": {
+       "warm_k": 0.859,
+       "card_b": 5.6,
+       "qmap": {
+        "src": [
+         0.0,
+         0.05,
+         0.5,
+         0.95,
+         1.0
+        ],
+        "dst": [
+         0.01,
+         0.023,
+         0.093,
+         0.158,
+         0.188
+        ]
+       },
+       "road_v": {
+        "p5": 0.009,
+        "p25": 0.042,
+        "p50": 0.088,
+        "p75": 0.158,
+        "p95": 0.243
+       }
+      },
+      "torch_side": {
+       "alpha_max": 0.271,
+       "lift_max": 0.012,
+       "value_max_after": 0.188
+      },
+      "for": "Sarbug by night (sarbug.jpg)",
+      "in_card": "already baked into the PNG: draw it with no curve"
+     },
+     "ch2": {
+      "by": "cut_ch2_guides.py (2026-12-14); runs after cut_road_ink.py; old cards in work/before_ch2/",
+      "stick": "a walking stick, not a staff: soft ink edge (1.8 px ramp, value 0.061), the painter's own staff line with its crook, a rounded knob at about 1.5 m (top [84, 98]), gripped in the fist ([81, 164]), foot planted on the feet line ([62, 673]) with a small soft dab under it in the card; the old hard staff and the sheet's thin staff taken off",
+      "fist": "painted: a small rounded ink knot at the robe's values [0.122, 0.151] (p70, p90)",
+      "face": "no brighter than the robe's lit value (p90): {'before_p99': 0.182, 'after_p99': 0.151, 'cap': 0.151}",
+      "shadow": "fixed, short, pale and soft: {'alpha_max': 0.656, 'contact_op': 0.55, 'wash_op': 0.24, 'feet': [166, 673]}"
+     }
+    }
+   },
+   "parts": {
+    "lantern": {
+     "file": "guide_lantern_road.png",
+     "pivot": [
+      70,
+      4
+     ],
+     "on": {
+      "look": "a",
+      "pose": "stand",
+      "at": [
+       47,
+       279
+      ]
+     },
+     "swing": 4,
+     "size": [
+      140,
+      264
+     ],
+     "mirrored": true,
+     "paint": "ch2 (cut_ch2_guides.py, the r21 lantern): a small upright lantern 111 px tall, 73 wide: dark lid, base and thick rim, the body a dim warm amber glow: core 0.363 (rgb [0.486, 0.34, 0.156]), mean 0.255, deep orange at the rim; no spill in the part: its light is painted on the robe (alpha <= 0.10)",
+     "note": "held IN his hand: hangs on a short painted ink cord from just under his fist (look a card px [47, 279]); pivot = the cord's top. Old file in work/before_ch2/",
+     "glow": {
+      "center": [
+       70.0,
+       78.8
+      ],
+      "radius": 36.6,
+      "core_max": 0.363,
+      "body_mean": 0.255,
+      "spill_max": 0.0
+     }
+    },
+    "lantern_stair": {
+     "file": "guide_lantern_stair.png",
+     "pivot": [
+      70,
+      4
+     ],
+     "on": {
+      "look": "a_stair",
+      "pose": "stand",
+      "at": [
+       47,
+       279
+      ]
+     },
+     "swing": 4,
+     "size": [
+      140,
+      264
+     ],
+     "mirrored": true,
+     "paint": "r21 (cut_stair_r21.py): the r17 shape kept (111 px tall, 73 wide: dark lid, base and thick rim at the robe's values), the body a dim warm amber glow: core 0.369 (rgb [0.495, 0.346, 0.158]), mean 0.254, deep orange at the rim; no spill in the part: its light is painted on the robe (figure card) and on the step (shadow card)",
+     "note": "held IN his hand: hangs on a short painted ink cord (10 px) from just under his fist (a_stair card px [47, 279]); pivot = the cord's top. Old file in work/before_r17/",
+     "glow": {
+      "center": [
+       70.0,
+       78.8
+      ],
+      "radius": 36.6,
+      "core_max": 0.369,
+      "body_mean": 0.254,
+      "spill_max": 0.0,
+      "light": "on the a_stair card and its shadow card (alpha <= 0.15)"
+     }
+    },
+    "lantern_gate": {
+     "file": "guide_lantern_gate.png",
+     "pivot": [
+      66,
+      4
+     ],
+     "on": {
+      "look": "a_gate",
+      "pose": "stand",
+      "at": [
+       256,
+       428
+      ]
+     },
+     "swing": 4,
+     "size": [
+      132,
+      248
+     ],
+     "mirrored": false,
+     "paint": "r21 (cut_stair_r21.py): the r17 shape kept (104 px tall, 68 wide: dark lid, base and thick rim at the robe's values), the body a dim warm amber glow: core 0.369 (rgb [0.495, 0.346, 0.158]), mean 0.258, deep orange at the rim; no spill in the part: its light is painted on the robe (figure card) and on the step (shadow card)",
+     "glow": {
+      "center": [
+       66.0,
+       74.6
+      ],
+      "radius": 34.2,
+      "core_max": 0.369,
+      "body_mean": 0.258,
+      "spill_max": 0.0,
+      "light": "on the a_gate card and its shadow card (alpha <= 0.15)"
+     },
+     "note": "held IN his hand: hangs on a short painted ink cord (10 px) from just under his fist (a_gate card px [256, 428]); pivot = the cord's top. Old file in work/before_r17/"
+    },
+    "lantern_town": {
+     "file": "guide_lantern_town.png",
+     "pivot": [
+      78,
+      4
+     ],
+     "on": {
+      "look": "a_town",
+      "pose": "stand",
+      "at": [
+       47,
+       279
+      ]
+     },
+     "swing": 4,
+     "size": [
+      156,
+      291
+     ],
+     "mirrored": true,
+     "paint": "r23 (cut_r23.py, cut_ch2_guides.py's road lantern = cut_stair_r21.make_lantern_r21): a small upright lantern 0.30 m (123 card px of a_town's 718), 81 px wide: dark lid, base and thick rim at the town guides' darks (0.068), the body a warm amber: core 0.383 (rgb [0.514, 0.359, 0.164]), mean 0.274, deeper orange at the rim; no spill in the part: its light is painted on the robe (alpha <= 0.12)",
+     "note": "held IN his hand on look a_town at [47, 279] (unchanged); hangs on a short ink cord, pivot = the cord's top [78, 4]. Old file in work/before_r23/",
+     "glow": {
+      "center": [
+       78.0,
+       86.0
+      ],
+      "radius": 40.6,
+      "core_max": 0.383,
+      "body_mean": 0.274,
+      "spill_max": 0.0,
+      "note": "r23: neither judge saw the r20 lantern; now 0.30 m, amber, as the road's"
+     }
+    },
+    "lantern_sarbug": {
+     "file": "guide_lantern_sarbug.png",
+     "pivot": [
+      70,
+      4
+     ],
+     "on": {
+      "look": "a_sarbug",
+      "pose": "stand",
+      "at": [
+       47,
+       279
+      ]
+     },
+     "swing": 4,
+     "size": [
+      140,
+      264
+     ],
+     "mirrored": true,
+     "paint": "ch2 (cut_ch2_guides.py, the r21 lantern): a small upright lantern 111 px tall, 73 wide: dark lid, base and thick rim, the body a dim warm amber glow: core 0.369 (rgb [0.495, 0.346, 0.158]), mean 0.257, deep orange at the rim; no spill in the part: its light is painted on the robe (alpha <= 0.15) and a faint warm pool round his feet in the shadow card",
+     "note": "held IN his hand: hangs on a short painted ink cord from just under his fist (look a_sarbug card px [47, 279]); pivot = the cord's top. Old file in work/before_ch2/",
+     "glow": {
+      "center": [
+       70.0,
+       78.8
+      ],
+      "radius": 36.6,
+      "core_max": 0.369,
+      "body_mean": 0.257,
+      "spill_max": 0.0
+     }
+    }
+   },
+   "tone": {
+    "add": 0.0019,
+    "mul": 22.5243,
+    "gamma": 5.781,
+    "formula": "value' = add + mul * value^gamma (on the card's value; hue kept)",
+    "card_p5": 0.125,
+    "card_p95": 0.495,
+    "aim_p95": 0.39,
+    "aim_mean": 0.108,
+    "aim_p5": 0.002,
+    "aim_is": "targets.json road (the painter's own pair: p95 0.40, mean 0.124, p5 0.021) less the engine's haze (lerp 0.04 toward what is behind: the painter's darkest 0.021 is that haze)",
+    "for": "road (web/assets/paintings/road.jpg)",
+    "edges": {
+     "feather_px": 1.0,
+     "break": 0.6,
+     "soft": 0.3
+    },
+    "flat": 0.45,
+    "desaturate": 0.3,
+    "rim_mute": 0.5,
+    "baked": "the card is the figure close by in daylight, its scene's values baked in: flat (value pulled toward its own dark-half mean by 'flat'), desaturated toward the painter's grey-sepia, the vermilion rim muted, opaque inside the outline, a 1 px dry-brush edge; no haze and no scene darkening (the engine adds the air by depth and the hour's tone)",
+    "in_card": "this curve is already baked into the PNGs (the card alone hits the road's targets); draw the cards with no curve: the engine adds only the air and the hour"
+   },
+   "stage": {
+    "road": {
+     "guide_a": {
+      "at": [
+       416,
+       305
+      ],
+      "faces": "left"
+     },
+     "guide_b": {
+      "at": [
+       510,
+       305
+      ],
+      "faces": "right"
+     }
+    }
+   },
+   "painted_px": {
+    "road": 124
+   },
+   "note": "the two looks come from two sheets at different scales: give each look px-per-metre from its own head top to soles (a 718 px, b 661 px = 1.80 m); never the two in the same pose side by side"
+  },
+  {
+   "who": "kinsman",
+   "kind": "paper",
+   "height": 1.55,
+   "height_is": "standing; this card is seated",
+   "passed": false,
+   "source": "refs/cast/C9-kinsman-asleep-4.jpeg",
+   "looks": {
+    "a": {
+     "poses": {
+      "asleep": {
+       "file": "kinsman_a_asleep.png",
+       "feet": [
+        373,
+        724
+       ],
+       "top": 14,
+       "faces": "left",
+       "size": [
+        736,
+        768
+       ],
+       "sheet_at": [
+        139,
+        34
+       ],
+       "px_per_m": 617.4,
+       "note": "one card: the youth asleep, his head down on his folded arms (face hidden, below the shoulder line), the table, the cup and the stool. px_per_m from the head top (bun) to the floor line = 1.15 m; so the table top stands 0.74 m, the stool seat 0.38 m. feet = the floor line under the table and stool legs; his own feet rest 30 px lower (he sits forward of them)"
+      }
+     }
+    },
+    "b": {
+     "source": "refs/cast/C6-kinsman-3.jpeg",
+     "poses": {
+      "stand": {
+       "file": "kinsman_b_stand.png",
+       "feet": [
+        117,
+        781
+       ],
+       "top": 29,
+       "faces": "left",
+       "size": [
+        250,
+        810
+       ],
+       "sheet_at": [
+        195,
+        13
+       ],
+       "shadow": {
+        "file": "kinsman_b_stand_shadow.png",
+        "feet": [
+         70,
+         29
+        ],
+        "fixed": true,
+        "size": [
+         556,
+         165
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_13.png) laid on the old pool's axis 0.1 deg, its loaded head under the soles, tail right, 233 px long, peak 0.89; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "standing in profile, facing left, no lantern: Egypt's shore by day (ch3, after J28). Court uses b_court.",
+     "kin_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_kinsman.py build",
+      "scale": 0.1418,
+      "edge_W": 15.3,
+      "seam_px_closed": 186,
+      "shirt_lit": 0.374,
+      "q": [
+       0.051,
+       0.077,
+       0.128,
+       0.287,
+       0.364
+      ],
+      "face_max": 0.371,
+      "a": 0.99,
+      "b": 5.91,
+      "size": [
+       250,
+       810
+      ],
+      "what": "re-taken from the sheet under the r20 outline closed and solid (seam and notch gone); the shore townsfolk's one hand (fix_r19.tone_card onto work/r19/quantiles.json target), faces capped at the shirt's lit value; baked, draw with no curve; the engine adds only the hour"
+     }
+    },
+    "b_lamp": {
+     "source": "refs/cast/C6-kinsman-3.jpeg",
+     "poses": {
+      "stand": {
+       "file": "kinsman_b_lamp_stand.png",
+       "feet": [
+        117,
+        781
+       ],
+       "top": 29,
+       "faces": "left",
+       "size": [
+        250,
+        810
+       ],
+       "sheet_at": [
+        195,
+        13
+       ],
+       "shadow": {
+        "file": "kinsman_b_lamp_stand_shadow.png",
+        "feet": [
+         70,
+         22
+        ],
+        "fixed": true,
+        "size": [
+         768,
+         165
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_14.png) laid on the old pool's axis 0.4 deg, its loaded head under the soles, tail right, 245 px long, peak 0.89; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look b with his lantern (part \"lantern\"): the night shore of Egypt (J24-25)",
+     "kin_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_kinsman.py night",
+      "ratio": [
+       0.308,
+       0.315,
+       0.353
+      ],
+      "lantern_centre": [
+       50.4,
+       514.2
+      ],
+      "screen_q": [
+       0.017,
+       0.029,
+       0.072,
+       0.165,
+       0.21
+      ],
+      "screen_lit_max": 0.268,
+      "screen_face_max": 0.209,
+      "screen_shirt_lit": 0.211,
+      "weight_max": 0.935,
+      "pool_alpha_max": 0.084,
+      "what": "b with a lit side toward the lantern (his front), baked so that after the engine's night (E.toneAt ratio) it shows dim amber; screen_* are values after the hour"
+     }
+    },
+    "b_court": {
+     "poses": {
+      "stand": {
+       "file": "kinsman_b_court_stand.png",
+       "feet": [
+        101,
+        765
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        218,
+        778
+       ],
+       "shadow": {
+        "file": "kinsman_b_court_stand_shadow.png",
+        "feet": [
+         63,
+         28
+        ],
+        "fixed": true,
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_3_12.png) laid on the old pool's axis 0.0 deg, its loaded head under the soles, tail right, 165 px long, peak 0.58; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look b (standing, no lantern) toned for the court by day; pass variant \"b_court\" in the court",
+     "source": "refs/cast/C6-kinsman-3.jpeg (look b card)",
+     "r17c": "r17c (fix_r17c.py): the court's own ink by day, measured in court.jpg round the near table and the pillars (value ranked onto the pillars' range, p5 0.092 .. p95 0.337, a little under; colour = court.jpg's own colour at each value, 12 % own hue), made solid (holes and pale rim closed); soft dark contact shadow card (fixed). Court only: Egypt keeps a and b.",
+     "height_check": "1.55 m head (bun) top to soles over 752 card px; the boy is 1.34 m: the card stands 1.16x the boy. A smaller kinsman on screen is placement, not the card."
+    },
+    "b_load": {
+     "source": "refs/cast/C6-kinsman-3.jpeg",
+     "poses": {
+      "stand": {
+       "file": "kinsman_b_load_stand.png",
+       "feet": [
+        117,
+        781
+       ],
+       "top": 29,
+       "faces": "left",
+       "size": [
+        320,
+        810
+       ],
+       "sheet_at": [
+        195,
+        13
+       ],
+       "shadow": {
+        "file": "kinsman_b_load_stand_shadow.png",
+        "feet": [
+         70,
+         22
+        ],
+        "fixed": true,
+        "size": [
+         556,
+         165
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_1_17.png) laid on the old pool's axis -0.3 deg, its loaded head under the soles, tail right, 236 px long, peak 0.89; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "look b with half the load on his back (J27 onward, by day): the P2 bale (load_a_stand.png) at 0.45 m, undyed linen, slung behind his back, its strap over the shoulder and across the chest. Same feet and top as b",
+     "kin_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_kinsman.py load",
+      "load_scale": 0.5822,
+      "load_px": [
+       151,
+       233
+      ],
+      "at": [
+       124,
+       179
+      ],
+      "size": [
+       320,
+       810
+      ],
+      "bundle_q": [
+       0.048,
+       0.147,
+       0.187,
+       0.243,
+       0.307
+      ],
+      "strap_w_px": 14
+     }
+    }
+   },
+   "parts": {
+    "lantern": {
+     "file": "kinsman_lantern.png",
+     "pivot": [
+      123,
+      60
+     ],
+     "on": {
+      "look": "b_lamp",
+      "pose": "stand",
+      "at": [
+       44,
+       416
+      ]
+     },
+     "swing": 8,
+     "size": [
+      258,
+      273
+     ],
+     "paint": "the guides' lantern (guide_lantern.png, work/lantern_paint.py): warm ochre paper, ink ribs and frame, small warm core; never a bright disc. Pole cut away, its string kept as a short cord",
+     "metres": {
+      "lantern": 0.25,
+      "cord": 0.059
+     },
+     "glow": {
+      "center": [
+       129.4,
+       158.2
+      ],
+      "radius": 55.0,
+      "halo_px": 110.0,
+      "halo_max": 0.128,
+      "color": "amber [255, 184, 102]",
+      "note": "a faint halo in the part's own canvas (padded 60 px each side), alpha <= 0.14"
+     },
+     "measured": {
+      "paper_mean": 0.294,
+      "paper_p95": 0.54
+     },
+     "note": "pivot = the cord's top, held in his hanging front hand (card px [28, 400]); the lantern hangs by his thigh, in front of him",
+     "kin_fix": {
+      "date": "2026-12-14",
+      "core_p99": 0.35,
+      "core_max": 0.375,
+      "paper_p50": 0.162,
+      "halo_alpha_max": 0.14,
+      "was_p99": 0.641,
+      "what": "paper dimmed to a core <= 0.40 (parts are not toned by the hour), halo alpha <= 0.14; on.at moved with the card's 16 px padding"
+     }
+    }
+   }
+  },
+  {
+   "who": "courtier",
+   "kind": "paper",
+   "height": 1.15,
+   "height_is": "seated: head top to the floor line",
+   "passed": false,
+   "source": "refs/cast/C9-kinsman-asleep-1..3 (cut_courtiers.py)",
+   "looks": {
+    "a": {
+     "poses": {
+      "asleep": {
+       "file": "courtier_a_asleep.png",
+       "feet": [
+        684,
+        732
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        966,
+        746
+       ],
+       "px_per_m": 625.22,
+       "note": "a court sleeper at his table, head down on his arms, on a stool (C9 sheet 1), in the court gown; one card with table, cup and stool; feet = the floor line under the legs; toned onto kinsman_a_asleep"
+      }
+     }
+    },
+    "b": {
+     "poses": {
+      "asleep": {
+       "file": "courtier_b_asleep.png",
+       "feet": [
+        469,
+        761
+       ],
+       "top": 12,
+       "faces": "left",
+       "size": [
+        965,
+        775
+       ],
+       "px_per_m": 651.3,
+       "note": "a court sleeper at his table, head down on his arms, on a stool (C9 sheet 2), in the court gown; one card with table, cup and stool; feet = the floor line under the legs; toned onto kinsman_a_asleep"
+      }
+     }
+    },
+    "c": {
+     "poses": {
+      "asleep": {
+       "file": "courtier_c_asleep.png",
+       "feet": [
+        733,
+        778
+       ],
+       "top": 13,
+       "faces": "left",
+       "size": [
+        880,
+        792
+       ],
+       "px_per_m": 665.22,
+       "note": "a court sleeper at his table, head down on his arms, on a stool (C9 sheet 3), in the court gown; one card with table, cup and stool; feet = the floor line under the legs; toned onto kinsman_a_asleep"
+      }
+     }
+    },
+    "d": {
+     "poses": {
+      "asleep": {
+       "file": "courtier_d_asleep.png",
+       "feet": [
+        146,
+        778
+       ],
+       "top": 13,
+       "faces": "right",
+       "size": [
+        880,
+        792
+       ],
+       "px_per_m": 665.22,
+       "note": "a court sleeper at his table, head down on his arms, on a stool (C9 sheet 3 mirrored), in the court gown; one card with table, cup and stool; feet = the floor line under the legs; toned onto kinsman_a_asleep"
+      }
+     }
+    },
+    "e": {
+     "poses": {
+      "asleep": {
+       "file": "courtier_e_asleep.png",
+       "feet": [
+        281,
+        732
+       ],
+       "top": 13,
+       "faces": "right",
+       "size": [
+        966,
+        746
+       ],
+       "px_per_m": 625.22,
+       "note": "a court sleeper at his table, head down on his arms, on a stool (C9 sheet 1 mirrored), in the court gown; one card with table, cup and stool; feet = the floor line under the legs; toned onto kinsman_a_asleep"
+      }
+     }
+    }
+   }
+  },
+  {
+   "who": "lantern",
+   "kind": "paper",
+   "height": 0.42,
+   "passed": false,
+   "source": "web/assets/cast/guide_lantern.png (the guides' lantern, C8d-3), unlit",
+   "looks": {
+    "dark": {
+     "poses": {
+      "stand": {
+       "file": "lantern_dark_stand.png",
+       "feet": [
+        81,
+        213
+       ],
+       "top": 12,
+       "faces": "front",
+       "size": [
+        178,
+        241
+       ],
+       "shadow": {
+        "file": "lantern_dark_stand_shadow.png",
+        "feet": [
+         46,
+         16
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_26.png) laid on the old pool's axis 0.0 deg, its loaded head under the soles, tail left, 92 px long, peak 0.36; old card in work/before_shadows/"
+       }
+      }
+     },
+     "note": "the kinsman's lantern unlit, set on the floor 0.55 m beside him asleep (play places it): paper ~0.24, no halo, no glow, on a small ink wooden foot, its cord slack in a loop over the cap"
+    }
+   },
+   "parts": {},
+   "measured": {
+    "paper_mean": 0.239,
+    "paper_p95": 0.293
+   },
+   "in_card": "already baked into the PNG: draw it with no curve; the engine adds only the air and the hour"
+  },
+  {
+   "who": "noble",
+   "kind": "paper",
+   "height": 1.78,
+   "height_is": "head top (under the hat: pose 'top') to soles; the hat stands above it (pose 'crown_top')",
+   "passed": false,
+   "source": "refs/cast/C5-kings-of-the-east-2.jpeg (the two figures not used for the kings)",
+   "looks": {
+    "a": {
+     "poses": {
+      "stand": {
+       "file": "noble_a_stand.png",
+       "feet": [
+        60,
+        589
+       ],
+       "top": 83,
+       "crown_top": 28,
+       "faces": "right",
+       "size": [
+        161,
+        606
+       ],
+       "sheet_at": [
+        1279,
+        122
+       ],
+       "shadow": {
+        "file": "noble_a_stand_shadow.png",
+        "feet": [
+         57,
+         20
+        ],
+        "fixed": true,
+        "size": [
+         283,
+         82
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_31.png) laid on the old pool's axis 0.4 deg, its loaded head under the soles, tail left, 117 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-2.jpeg",
+     "from": "C5-2, the right-hand figure",
+     "note": "an elder in a round cap, long beard, a plain long robe with a hanging panel at the hip; no crown; profile, facing right",
+     "for_mark": "nobles_1",
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py nobles",
+      "depth_m": 27.0,
+      "aim": {
+       "p5": 0.08,
+       "p50": 0.097,
+       "p95": 0.152,
+       "a": 2.93,
+       "b": 7.24
+      },
+      "card": {
+       "scale": 0.11082,
+       "p5": 0.08,
+       "p50": 0.095,
+       "p95": 0.142,
+       "mean": 0.102,
+       "a": 2.93,
+       "b": 7.22
+      },
+      "robe_lit": 0.137,
+      "head_p95": 0.137
+     }
+    },
+    "b": {
+     "poses": {
+      "stand": {
+       "file": "noble_b_stand.png",
+       "feet": [
+        141,
+        565
+       ],
+       "top": 54,
+       "crown_top": 25,
+       "faces": "front",
+       "size": [
+        282,
+        582
+       ],
+       "sheet_at": [
+        1028,
+        149
+       ],
+       "shadow": {
+        "file": "noble_b_stand_shadow.png",
+        "feet": [
+         102,
+         19
+        ],
+        "fixed": true,
+        "size": [
+         286,
+         83
+        ],
+        "note": "2026-12-14 r09 (fix_shadows.py): one kit ink stroke (k09_4_30.png) laid on the old pool's axis -0.0 deg, its loaded head under the soles, tail left, 317 px long, peak 0.45; old card in work/before_shadows/"
+       }
+      }
+     },
+     "source": "refs/cast/C5-kings-of-the-east-2.jpeg",
+     "from": "C5-2, the broad figure in the winged hat (second from the right)",
+     "note": "a court official in the winged hat (an official's cap, not a crown), long moustache and beard, a broad plain robe to the ground; seen from the front",
+     "for_mark": "nobles_2",
+     "ch4_fix": {
+      "date": "2026-12-14",
+      "tool": "paper/fix_ch4.py nobles",
+      "depth_m": 27.0,
+      "aim": {
+       "p5": 0.08,
+       "p50": 0.097,
+       "p95": 0.152,
+       "a": 2.93,
+       "b": 7.24
+      },
+      "card": {
+       "scale": 0.11352,
+       "p5": 0.08,
+       "p50": 0.094,
+       "p95": 0.129,
+       "mean": 0.098,
+       "a": 2.93,
+       "b": 7.23
+      },
+      "robe_lit": 0.134,
+      "head_p95": 0.134
+     }
+    }
+   },
+   "parts": {},
+   "staging": "ch4 'east': pass variant 'a' for nobles_1 and 'b' for nobles_2. a faces right as painted, b front.",
+   "baked": "in east.jpg's air at 27 m (they stand at 29-30 m and walk to the table at 21 m): draw with no curve"
+  }
+ ]
+}

@@ -1,0 +1,270 @@
+{
+ "name": "stairdown",
+ "what": "chapter 1's leaving: through the gate from hallend onto the landing, then DOWN the stair away from the eye until the cloud takes him",
+ "shot": {
+  "eye": [
+   0.0,
+   4.2092,
+   0.0
+  ],
+  "target": [
+   -0.0474,
+   1.9925,
+   -9.7511
+  ],
+  "fov_h": 68.0643,
+  "shift": [
+   0,
+   0
+  ],
+  "painting": "assets/paintings/stairdown.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "window": {
+   "close": 0.3,
+   "tall": 0.14
+  }
+ },
+ "source": "refs/gallery/16b-stairdown-2.jpeg",
+ "glb": "assets/places/stairdown.glb",
+ "spawn": {
+  "x": -0.056,
+  "y": -0.019,
+  "z": -6.515,
+  "facing": 3.141592653589793
+ },
+ "exits": [
+  {
+   "name": "down",
+   "to": "road",
+   "x": -0.056,
+   "z": -47.043,
+   "r": 0.8,
+   "what": "down the flight into the cloud (its box: the last 5 steps of the walk, from the exit on)",
+   "arrive": "start",
+   "y": -14.55,
+   "box": {
+    "x": [
+     -3.379,
+     2.906
+    ],
+    "z": [
+     -48.766,
+     -46.625
+    ]
+   },
+   "edge": [
+    [
+     -3.329,
+     -48.716
+    ],
+    [
+     2.856,
+     -48.716
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "start": {
+   "x": -0.056,
+   "y": -0.019,
+   "z": -6.515,
+   "facing": 3.141592653589793,
+   "what": "from hallend: through the gate (behind the eye) onto the landing; the frame's foot"
+  },
+  "from_hallend": {
+   "x": -0.056,
+   "y": -0.019,
+   "z": -6.515,
+   "facing": 3.141592653589793,
+   "what": "alias of start"
+  },
+  "gateNear": {
+   "x": -0.056,
+   "y": -0.005,
+   "z": -6.478,
+   "facing": 3.141592653589793,
+   "what": "just past the gate, on the landing (the gate stands at the eye, out of the frame)"
+  },
+  "gate": {
+   "x": -0.056,
+   "y": -0.02,
+   "z": -6.52,
+   "facing": 3.141592653589793,
+   "what": "the gate's line: the frame's foot (its posts are the frame's red sides)"
+  },
+  "guideA": {
+   "x": -0.706,
+   "y": -0.6,
+   "z": -8.137,
+   "facing": 0.3733,
+   "what": "guide A, the lantern-bearer, on the second painted tread below the gate (one lower than B), left of his way, facing up toward the boy"
+  },
+  "guideB": {
+   "x": 0.544,
+   "y": -0.39,
+   "z": -7.551,
+   "facing": -0.5096,
+   "what": "guide B, on the first painted tread below the gate, right of his way, facing up toward the boy"
+  },
+  "behind": {
+   "x": -0.056,
+   "y": -1.17,
+   "z": -9.727,
+   "facing": 3.141592653589793,
+   "what": "guide B's place behind him, down the stair (nearer the eye than mid), facing down"
+  },
+  "aheadMid": {
+   "x": -0.056,
+   "y": -7.2,
+   "z": -26.544,
+   "facing": 3.141592653589793,
+   "what": "guide A's way down, upper (half way to the exit)"
+  },
+  "aheadLow": {
+   "x": -0.056,
+   "y": -15.0,
+   "z": -48.298,
+   "facing": 3.141592653589793,
+   "what": "guide A's way down, lower: past the exit, in the cloud (the walk ends a step on)"
+  },
+  "mid": {
+   "x": -0.056,
+   "y": -8.28,
+   "z": -29.556,
+   "facing": 3.141592653589793,
+   "what": "down the flight, where it narrows into the cloud"
+  },
+  "foot": {
+   "x": -0.056,
+   "y": -14.7,
+   "z": -47.461,
+   "facing": 3.141592653589793,
+   "what": "where the cloud takes him, just past the exit: he goes on down out of the picture"
+  },
+  "turn_gate": {
+   "thing": true,
+   "x": 0.063,
+   "y": 0.0,
+   "z": -6.379,
+   "edge": [
+    [
+     -3.421,
+     -6.379
+    ],
+    [
+     3.548,
+     -6.379
+    ]
+   ],
+   "why": "the frame's foot, the gate's line behind the eye (no way back to the hall's end): the gate stands behind"
+  }
+ },
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "rect": [
+    560,
+    470,
+    900,
+    586
+   ],
+   "dist": 47.0,
+   "drift": [
+    2,
+    0
+   ],
+   "what": "cloud drifting over the stair's far end, where it goes into the cloud; laid over him from 3 m above the exit"
+  }
+ ],
+ "tones": {},
+ "checks": [
+  {
+   "name": "check_1",
+   "x": -0.056,
+   "y": -0.27,
+   "z": -7.217,
+   "facing": 3.141592653589793,
+   "feet": [
+    725.2,
+    779.6
+   ],
+   "height": 169.2
+  },
+  {
+   "name": "check_2",
+   "x": -1.656,
+   "y": -1.275,
+   "z": -10.02,
+   "facing": 3.141592653589793,
+   "feet": [
+    570.4,
+    714.4
+   ],
+   "height": 123.4
+  },
+  {
+   "name": "check_3",
+   "x": 1.544,
+   "y": -3.195,
+   "z": -15.374,
+   "facing": 3.141592653589793,
+   "feet": [
+    832.9,
+    655.3
+   ],
+   "height": 81.8
+  },
+  {
+   "name": "check_4",
+   "x": -0.856,
+   "y": -7.185,
+   "z": -26.502,
+   "facing": 3.141592653589793,
+   "feet": [
+    700.4,
+    606.9
+   ],
+   "height": 47.8
+  },
+  {
+   "name": "check_5",
+   "x": 0.544,
+   "y": -14.4,
+   "z": -46.625,
+   "facing": 3.141592653589793,
+   "feet": [
+    744.7,
+    577.8
+   ],
+   "height": 27.4
+  }
+ ],
+ "scale_ref": {
+  "what": "the painted rope-rail posts (0.9 m): painted 0.43 of their foot's rows below the flight's vanishing row (757, 521); a 1.35 m prince is 1.50 posts",
+  "expected_height_px": {
+   "check_1": 169.2,
+   "check_2": 123.4,
+   "check_3": 81.8,
+   "check_4": 47.8,
+   "check_5": 27.4
+  }
+ },
+ "notes": "made by blender/places/stairdown/scene/build.py (its head has the cues). The landing is all but below the frame: the eye stands high behind the gate.",
+ "mist": {
+  "near": 41.7,
+  "far": 5.0,
+  "most": 0.9,
+  "how": "places-a, 2026-12-10 (the way out brought up the stair): none nearer than 8 m (level) above the exit, then 1/e every 5 m, toward the painting round him",
+  "looks_was": {
+   "near": 41.7,
+   "far": 5.0,
+   "most": 0.9,
+   "how": "places-a, 2026-12-10 (the way out brought up the stair): none nearer than 8 m (level) above the exit, then 1/e every 5 m, toward the painting round him"
+  }
+ }
+}

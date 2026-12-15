@@ -1,0 +1,393 @@
+{
+ "name": "east",
+ "what": "the East resolves (SCRIPT.md 4a): the kings gather on the hall's middle walk; the letter is written, signed, sealed, and rises",
+ "shot": {
+  "painting": "assets/paintings/east.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "eye": [
+   0.0,
+   3.0,
+   -0.0
+  ],
+  "target": [
+   0.0,
+   3.0,
+   -10.0
+  ],
+  "fov_h": 75.214,
+  "shift": [
+   0.01305,
+   -0.05563
+  ],
+  "shift_note": "Blender camera shift (share of the wider side; +y raises the frame): the lens axis at painting px (709, 327)"
+ },
+ "glb": "assets/places/east.glb",
+ "spawn": {
+  "x": 0.412,
+  "y": 0.0,
+  "z": -17.0,
+  "facing": 3.141592653589793
+ },
+ "exits": [
+  {
+   "name": "flight",
+   "to": "flight",
+   "trigger": "story",
+   "x": 0.405,
+   "z": -19.5,
+   "r": 1.0,
+   "what": "the letter rises and flies: the scene gives way to the flight (4b), by the story"
+  }
+ ],
+ "marks": {
+  "start": {
+   "x": 0.412,
+   "z": -17.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where the scene opens (if he is in it): the hall's middle walk above the steps, facing the kings"
+  },
+  "from_court": {
+   "x": 0.412,
+   "z": -17.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where he arrives from the court (its \"sleep\" exit): the middle walk above the steps, facing in toward the kings"
+  },
+  "letter_table": {
+   "x": 0.405,
+   "z": -21.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where the letter is written: a low table in the middle of the walk",
+   "height_m": 0.8
+  },
+  "seal": {
+   "x": 0.405,
+   "z": -21.0,
+   "y": 0.8,
+   "facing": 3.141592653589793,
+   "what": "the letter on the table, where the King seals it with his right hand",
+   "air": true
+  },
+  "king_seals": {
+   "x": 0.405,
+   "z": -22.1,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "the great King, at the table's far side, facing the letter and the steps"
+  },
+  "letter_rise": {
+   "x": 0.405,
+   "z": -19.5,
+   "y": 3.2,
+   "facing": 0.0,
+   "what": "where the letter lifts to fly: above the table, toward the steps and the open end of the hall",
+   "air": true
+  },
+  "kings_1": {
+   "x": -2.157,
+   "z": -22.0,
+   "y": 0.0,
+   "facing": -1.19877,
+   "what": "a king of the East, standing still, dark, facing the table (1 of 6; an arc behind it)",
+   "height_m": 1.9
+  },
+  "kings_2": {
+   "x": -1.398,
+   "z": -23.6,
+   "y": 0.0,
+   "facing": -0.60642,
+   "what": "a king of the East, standing still, dark, facing the table (2 of 6; an arc behind it)",
+   "height_m": 1.9
+  },
+  "kings_3": {
+   "x": -0.168,
+   "z": -24.4,
+   "y": 0.0,
+   "facing": -0.16714,
+   "what": "a king of the East, standing still, dark, facing the table (3 of 6; an arc behind it)",
+   "height_m": 1.9
+  },
+  "kings_4": {
+   "x": 1.232,
+   "z": -24.4,
+   "y": 0.0,
+   "facing": 0.23842,
+   "what": "a king of the East, standing still, dark, facing the table (4 of 6; an arc behind it)",
+   "height_m": 1.9
+  },
+  "kings_5": {
+   "x": 2.402,
+   "z": -23.6,
+   "y": 0.0,
+   "facing": 0.65488,
+   "what": "a king of the East, standing still, dark, facing the table (5 of 6; an arc behind it)",
+   "height_m": 1.9
+  },
+  "kings_6": {
+   "x": 3.043,
+   "z": -22.0,
+   "y": 0.0,
+   "facing": 1.20835,
+   "what": "a king of the East, standing still, dark, facing the table (6 of 6; an arc behind it)",
+   "height_m": 1.9
+  },
+  "nobles_1": {
+   "x": -0.945,
+   "z": -30.0,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "further back: a group of the great ones, standing (each signs in turn)"
+  },
+  "nobles_2": {
+   "x": 2.219,
+   "z": -29.0,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "further back: a group of the great ones, standing (each signs in turn)"
+  },
+  "check_1": {
+   "x": 0.517,
+   "z": -13.584,
+   "y": -0.732,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (745, 586.6) px, a 1.34 m prince 93.2 px tall"
+  },
+  "check_2": {
+   "x": -1.988,
+   "z": -17.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (598, 493.8) px, a 1.34 m prince 74.5 px tall"
+  },
+  "check_3": {
+   "x": 2.799,
+   "z": -18.502,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (852, 480.2) px, a 1.34 m prince 68.4 px tall"
+  },
+  "check_4": {
+   "x": 2.317,
+   "z": -24.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (800, 445.1) px, a 1.34 m prince 52.8 px tall"
+  },
+  "check_5": {
+   "x": -0.512,
+   "z": -31.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (693, 418.5) px, a 1.34 m prince 40.9 px tall"
+  },
+  "turn_far": {
+   "x": 1.229,
+   "z": -51.152,
+   "y": 0.0,
+   "facing": -2.97432,
+   "what": "the walk's far end, where the hall runs on into fog and nothing waits: Only fog lies that way.",
+   "why": "the walk's far end, where the hall runs on into fog and nothing waits: Only fog lies that way.",
+   "edge": [
+    [
+     5.303,
+     -51.251
+    ],
+    [
+     -2.81,
+     -51.251
+    ]
+   ]
+  },
+  "turn_foot": {
+   "x": 0.61,
+   "z": -12.358,
+   "y": -1.362,
+   "facing": 0.06806,
+   "what": "the stair's painted foot, mist and water below it: Below, mist and water.",
+   "why": "the stair's painted foot, mist and water below it: Below, mist and water.",
+   "edge": [
+    [
+     -0.825,
+     -12.258
+    ],
+    [
+     2.031,
+     -12.258
+    ]
+   ]
+  },
+  "turn_left": {
+   "x": -1.791,
+   "z": -31.658,
+   "y": 0.0,
+   "facing": 2.87723,
+   "what": "the left side, the channel with its rim and fall, and the stair's fogged ends: The channel falls away.",
+   "why": "the left side, the channel with its rim and fall, and the stair's fogged ends: The channel falls away.",
+   "edge": [
+    [
+     -2.81,
+     -51.251
+    ],
+    [
+     -0.825,
+     -12.258
+    ]
+   ]
+  },
+  "turn_right": {
+   "x": 3.637,
+   "z": -31.659,
+   "y": 0.0,
+   "facing": -2.84109,
+   "what": "the right side, the channel with its rim and fall, and the stair's side: The channel falls away.",
+   "why": "the right side, the channel with its rim and fall, and the stair's side: The channel falls away.",
+   "edge": [
+    [
+     2.031,
+     -12.258
+    ],
+    [
+     5.303,
+     -51.251
+    ]
+   ]
+  },
+  "turn_pool": {
+   "x": 2.757,
+   "z": -15.44,
+   "y": 0.0,
+   "facing": -3.14159,
+   "what": "the ink thread's pool, the walk held 0.3 m off it: Not into the ink.",
+   "why": "the ink thread's pool, the walk held 0.3 m off it: Not into the ink.",
+   "edge": [
+    [
+     1.862,
+     -15.54
+    ],
+    [
+     3.652,
+     -15.54
+    ]
+   ]
+  }
+ },
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "rect": [
+    200,
+    520,
+    1250,
+    816
+   ],
+   "dist": 11.69,
+   "drift": [
+    6,
+    -1
+   ],
+   "what": "cloud breathing over the bottom steps and the water below"
+  },
+  {
+   "kind": "water",
+   "rect": [
+    380,
+    470,
+    530,
+    560
+   ],
+   "what": "the left channel and its fall"
+  },
+  {
+   "kind": "water",
+   "rect": [
+    930,
+    470,
+    1090,
+    600
+   ],
+   "what": "the right channel and its fall"
+  },
+  {
+   "kind": "drips",
+   "rect": [
+    260,
+    80,
+    1200,
+    400
+   ],
+   "count": 6,
+   "what": "ink hanging from the great beam, the long thread swaying"
+  }
+ ],
+ "checks": [
+  {
+   "name": "check_1",
+   "x": 0.517,
+   "y": -0.732,
+   "z": -13.584,
+   "feet": [
+    745.0,
+    586.6
+   ],
+   "height_px": 93.2,
+   "what": "check mark: feet at (745, 586.6) px, a 1.34 m prince 93.2 px tall"
+  },
+  {
+   "name": "check_2",
+   "x": -1.988,
+   "y": 0.0,
+   "z": -17.0,
+   "feet": [
+    598.5,
+    493.8
+   ],
+   "height_px": 74.5,
+   "what": "check mark: feet at (598, 493.8) px, a 1.34 m prince 74.5 px tall"
+  },
+  {
+   "name": "check_3",
+   "x": 2.799,
+   "y": 0.0,
+   "z": -18.502,
+   "feet": [
+    852.0,
+    480.2
+   ],
+   "height_px": 68.4,
+   "what": "check mark: feet at (852, 480.2) px, a 1.34 m prince 68.4 px tall"
+  },
+  {
+   "name": "check_4",
+   "x": 2.317,
+   "y": 0.0,
+   "z": -24.0,
+   "feet": [
+    800.2,
+    445.1
+   ],
+   "height_px": 52.8,
+   "what": "check mark: feet at (800, 445.1) px, a 1.34 m prince 52.8 px tall"
+  },
+  {
+   "name": "check_5",
+   "x": -0.512,
+   "y": 0.0,
+   "z": -31.0,
+   "feet": [
+    693.4,
+    418.5
+   ],
+   "height_px": 40.9,
+   "what": "check mark: feet at (693, 418.5) px, a 1.34 m prince 40.9 px tall"
+  }
+ ],
+ "hero_height": 1.34,
+ "scale_note": "stair shape from its painted risers (7 tops, 6 feet, rms 2.1 px); size from the hall model's colonnade (+-10.4 m): risers 0.244 m, treads 0.474 m, eye 3.0 m above the hall floor",
+ "note": "no painted figures: the kings are marks, for the cast session's standing figures; adults 1.9 m (a 1.34 m prince at check_4 is 52.8 px)"
+}

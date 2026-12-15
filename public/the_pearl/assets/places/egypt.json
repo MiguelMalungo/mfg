@@ -1,0 +1,942 @@
+{
+ "name": "egypt",
+ "glb": "assets/places/egypt.glb",
+ "painted": true,
+ "shot": {
+  "painting": "assets/paintings/egypt.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "eye": [
+   0.0,
+   1.541,
+   0.0
+  ],
+  "target": [
+   0.0,
+   1.541,
+   -10.0
+  ],
+  "horizontal_fov_deg": 60.0,
+  "vertical_fov_deg": 35.86,
+  "shift_x": 0.0,
+  "shift_y": 0.18956,
+  "principal_px": [
+   728.0,
+   684.0
+  ],
+  "focal_px": 1260.933,
+  "shift_means": "Blender lens shift, a fraction of the wider side: +y moves the frame up, so the optical axis (the horizon of this level camera) lands shift_y*width BELOW the picture centre. principal_px is the painting pixel the optical axis passes through (y down).",
+  "source": "refs/gallery/09-egypt-harbour-3.jpeg",
+  "ground": "the plane y = 0.0000 + 0.00000 z (three.js axes); walk, shadow and marks lie on it",
+  "holds": "the sand from the waterline (y about 772) to the foot of the painting, the whole width. The water, the town across it and the bay are backdrop only: nothing there can be walked.",
+  "prince_px_at": {
+   "figure_painted": 80.0
+  },
+  "paper": {
+   "own": [
+    0.8,
+    0.06
+   ]
+  },
+  "fov_h": 60.0,
+  "shift": [
+   0.0,
+   0.18956
+  ],
+  "focal": 1260.933,
+  "principal": [
+   728.0,
+   684.0
+  ]
+ },
+ "spawn": {
+  "x": 9.216,
+  "y": 0.0,
+  "z": -18.684,
+  "facing": -1.5707963267948966
+ },
+ "exits": [
+  {
+   "name": "town",
+   "to": "court",
+   "where": {
+    "x_max_px": 58
+   },
+   "at": [
+    -9.731,
+    0.0,
+    -17.992
+   ],
+   "what": "the left edge, under the overhang: into the town and up to the king's court",
+   "at_px": [
+    46,
+    792
+   ]
+  },
+  {
+   "name": "road",
+   "to": "sarbug",
+   "where": {
+    "x_min_px": 1398
+   },
+   "at": [
+    9.731,
+    0.0,
+    -17.992
+   ],
+   "what": "the right edge: the road he came by (at dawn, the way home)",
+   "at_px": [
+    1410,
+    792
+   ]
+  },
+  {
+   "name": "bay",
+   "to": "bay",
+   "where": {
+    "x_min_px": 1180,
+    "y_max_px": 781
+   },
+   "at": [
+    9.927,
+    -0.0,
+    -20.454
+   ],
+   "what": "the water's edge at the right, toward the plume: out to the bay (chapter 5)",
+   "at_px": [
+    1340,
+    779
+   ]
+  }
+ ],
+ "marks": {
+  "figure_painted": {
+   "x": -0.754,
+   "y": 0.0,
+   "z": -21.121,
+   "px": [
+    683,
+    776
+   ],
+   "painted_h_px": 80.0,
+   "what": "where the painting stands its one figure (taken out): 80 px tall"
+  },
+  "near": {
+   "x": -5.686,
+   "y": 0.0,
+   "z": -16.751,
+   "px": [
+    300,
+    800
+   ],
+   "what": "near the foot of the picture, under the town"
+  },
+  "lookout": {
+   "x": 9.278,
+   "y": -0.0,
+   "z": -20.454,
+   "px": [
+    1300,
+    779
+   ],
+   "what": "at the water's edge, looking out to the bay where the plume rises"
+  },
+  "kinsman": {
+   "x": 3.664,
+   "y": 0.0,
+   "z": -18.331,
+   "px": [
+    980,
+    790
+   ],
+   "what": "the kinsman from the East"
+  },
+  "townsfolk_a": {
+   "x": -5.892,
+   "y": 0.0,
+   "z": -19.05,
+   "px": [
+    338,
+    786
+   ],
+   "what": "townspeople who stare: with the first servant, far up the strand"
+  },
+  "townsfolk_b": {
+   "x": -2.466,
+   "y": 0.0,
+   "z": -18.506,
+   "px": [
+    560,
+    789
+   ],
+   "what": "townspeople: mid-strand, with the child"
+  },
+  "townsfolk_c": {
+   "x": 8.228,
+   "y": -0.0,
+   "z": -16.897,
+   "px": [
+    1342,
+    799
+   ],
+   "what": "townspeople: with the second servant, near, on the sand"
+  },
+  "townsfolk_d": {
+   "x": -1.959,
+   "y": 0.0,
+   "z": -18.16,
+   "px": [
+    592,
+    791
+   ],
+   "what": "children who point: mid-strand"
+  },
+  "servant_a": {
+   "x": -6.53,
+   "y": 0.0,
+   "z": -19.239,
+   "px": [
+    300,
+    785
+   ],
+   "what": "a servant of the king, far up the strand by the water, with a townsman (cast 1.65 m)"
+  },
+  "servant_b": {
+   "x": 7.112,
+   "y": 0.0,
+   "z": -16.608,
+   "px": [
+    1268,
+    801
+   ],
+   "what": "a second servant, near, on the sand right of the boy's run (cast 1.65 m)"
+  },
+  "far_a": {
+   "x": -8.198,
+   "y": 0.0,
+   "z": -19.431,
+   "px": [
+    196,
+    784
+   ],
+   "what": "J23: a townsman far off up the strand about his own business (dry sand, not the water line)"
+  },
+  "far_b": {
+   "x": 0.955,
+   "y": 0.0,
+   "z": -19.431,
+   "px": [
+    790,
+    784
+   ],
+   "what": "J23: a second far figure, up the strand to the left of the lookout (8 m off), about her own business"
+  },
+  "strip_robe": {
+   "x": -9.189,
+   "y": 0.0,
+   "z": -17.992,
+   "px": [
+    84,
+    792
+   ],
+   "what": "by night and at dawn: their dress, at the town's edge (where their houses are)"
+  },
+  "sleeper_1": {
+   "x": -8.183,
+   "y": 0.0,
+   "z": -16.751,
+   "px": [
+    112,
+    800
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": 1.5707963267948966,
+   "what": "by night: a walker starts here"
+  },
+  "sleeper_2": {
+   "x": -4.502,
+   "y": -0.0,
+   "z": -16.897,
+   "px": [
+    392,
+    799
+   ],
+   "name": "sleeper",
+   "kind": "crawler",
+   "facing": 1.5707963267948966,
+   "what": "by night: a crawler starts here"
+  },
+  "sleeper_3": {
+   "x": 1.146,
+   "y": 0.0,
+   "z": -17.196,
+   "px": [
+    812,
+    797
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": 1.5707963267948966,
+   "what": "by night: a walker starts here"
+  },
+  "sleeper_4": {
+   "x": 0.374,
+   "y": 0.0,
+   "z": -19.627,
+   "px": [
+    752,
+    783
+   ],
+   "name": "sleeper",
+   "kind": "fastcrawler",
+   "facing": 1.5707963267948966,
+   "what": "by night: a fast crawler starts here"
+  },
+  "sleeper_5": {
+   "x": -6.196,
+   "y": 0.0,
+   "z": -20.032,
+   "px": [
+    338,
+    781
+   ],
+   "name": "sleeper",
+   "kind": "crawler",
+   "facing": 1.5707963267948966,
+   "what": "by night: a crawler at the water's edge"
+  },
+  "sleeper_6": {
+   "x": -0.372,
+   "y": 0.0,
+   "z": -16.751,
+   "px": [
+    700,
+    800
+   ],
+   "name": "sleeper",
+   "kind": "runner",
+   "facing": 1.5707963267948966,
+   "what": "by night: a runner"
+  },
+  "sleeper_7": {
+   "x": -9.551,
+   "y": 0.0,
+   "z": -17.505,
+   "px": [
+    40,
+    795
+   ],
+   "name": "sleeper",
+   "kind": "walker",
+   "facing": 1.5707963267948966,
+   "what": "by night: a walker under the overhang, by the way into the town"
+  },
+  "bottle_1": {
+   "x": -7.754,
+   "y": -0.0,
+   "z": -20.454,
+   "px": [
+    250,
+    779
+   ],
+   "name": "bottle",
+   "what": "by night: a bottle at the water's edge (no boats lie on this shore in the painting; the boats are across the water)"
+  },
+  "bottle_2": {
+   "x": 0.674,
+   "y": 0.0,
+   "z": -20.241,
+   "px": [
+    770,
+    780
+   ],
+   "name": "bottle",
+   "what": "by night: a bottle at the water's edge"
+  },
+  "bottle_3": {
+   "x": 7.416,
+   "y": 0.0,
+   "z": -20.241,
+   "px": [
+    1190,
+    780
+   ],
+   "name": "bottle",
+   "what": "by night: a bottle at the water's edge"
+  },
+  "spawn": {
+   "x": 9.216,
+   "y": 0.0,
+   "z": -18.684,
+   "px": [
+    1350,
+    788
+   ],
+   "facing": -1.5707963267948966,
+   "what": "he comes in along the shore from the right (the road in)"
+  }
+ },
+ "sheet_marks": [
+  "near",
+  "kinsman",
+  "townsfolk_c",
+  "lookout",
+  "figure_painted"
+ ],
+ "lights": [
+  {
+   "x": 10.293,
+   "y": 1.27,
+   "z": -18.331,
+   "px": [
+    1436,
+    790
+   ],
+   "name": "lamp_1",
+   "kind": "lantern",
+   "reach_m": 3.0,
+   "flame_m": 1.27,
+   "r": 3.0,
+   "reach": 3.0,
+   "flame_y": 1.27
+  },
+  {
+   "x": 3.954,
+   "y": 1.8,
+   "z": -18.331,
+   "px": [
+    1000,
+    790
+   ],
+   "name": "lamp_2",
+   "kind": "lantern",
+   "reach_m": 3.0,
+   "flame_m": 1.8,
+   "r": 3.0,
+   "reach": 3.0,
+   "flame_y": 1.8
+  },
+  {
+   "x": -1.57,
+   "y": 1.8,
+   "z": -18.331,
+   "px": [
+    620,
+    790
+   ],
+   "name": "lamp_3",
+   "kind": "lantern",
+   "reach_m": 3.0,
+   "flame_m": 1.8,
+   "r": 3.0,
+   "reach": 3.0,
+   "flame_y": 1.8
+  },
+  {
+   "x": -7.589,
+   "y": 1.37,
+   "z": -18.331,
+   "px": [
+    206,
+    790
+   ],
+   "name": "lamp_4",
+   "kind": "lantern",
+   "reach_m": 3.0,
+   "flame_m": 1.37,
+   "r": 3.0,
+   "reach": 3.0,
+   "flame_y": 1.37
+  },
+  {
+   "x": -10.147,
+   "y": 1.8,
+   "z": -18.331,
+   "px": [
+    30,
+    790
+   ],
+   "name": "lamp_5",
+   "kind": "lantern",
+   "reach_m": 3.0,
+   "flame_m": 1.8,
+   "r": 3.0,
+   "reach": 3.0,
+   "flame_y": 1.8
+  }
+ ],
+ "live": [
+  {
+   "kind": "water",
+   "rect_px": [
+    0,
+    688,
+    1456,
+    770
+   ],
+   "what": "slow ripples and the reflections trembling",
+   "rect": [
+    0,
+    688,
+    1456,
+    770
+   ]
+  },
+  {
+   "kind": "plume",
+   "rect_px": [
+    960,
+    380,
+    1456,
+    690
+   ],
+   "source_px": [
+    1230,
+    684
+   ],
+   "what": "the serpent's breath: the white plume far out in the bay rises and sinks, slowly, about every 8 seconds",
+   "rect": [
+    960,
+    380,
+    1456,
+    690
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    380,
+    230,
+    720,
+    470
+   ],
+   "what": "cooking smoke over the town, drifting right",
+   "rect": [
+    380,
+    230,
+    720,
+    470
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    770,
+    460,
+    900,
+    530
+   ],
+   "what": "a second thin smoke",
+   "rect": [
+    770,
+    460,
+    900,
+    530
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the hanging lanterns under the overhang: they sway a little; lit by night",
+   "rect": [
+    241,
+    530,
+    269,
+    566
+   ],
+   "px": [
+    255,
+    548
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the hanging lanterns under the overhang: they sway a little; lit by night",
+   "rect": [
+    249,
+    387,
+    277,
+    423
+   ],
+   "px": [
+    263,
+    405
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the hanging lanterns under the overhang: they sway a little; lit by night",
+   "rect": [
+    304,
+    374,
+    332,
+    410
+   ],
+   "px": [
+    318,
+    392
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the hanging lanterns under the overhang: they sway a little; lit by night",
+   "rect": [
+    327,
+    350,
+    355,
+    386
+   ],
+   "px": [
+    341,
+    368
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the hanging lanterns under the overhang: they sway a little; lit by night",
+   "rect": [
+    356,
+    343,
+    384,
+    379
+   ],
+   "px": [
+    370,
+    361
+   ]
+  },
+  {
+   "kind": "lamp",
+   "what": "the hanging lanterns under the overhang: they sway a little; lit by night",
+   "rect": [
+    328,
+    366,
+    356,
+    402
+   ],
+   "px": [
+    342,
+    384
+   ]
+  },
+  {
+   "kind": "mist",
+   "rect_px": [
+    1140,
+    560,
+    1456,
+    690
+   ],
+   "what": "the far sails drift a hair",
+   "rect": [
+    1140,
+    560,
+    1456,
+    690
+   ]
+  }
+ ],
+ "tones": {
+  "night": {
+   "painting": "assets/paintings/egypt_night.jpg",
+   "source": "refs/gallery/17-egypt-night-4.jpeg (row N1, made over 09-3; within 1 px of the day picture), its walker taken out (egypt/paint_night.py)",
+   "mended_px": [
+    [
+     1380,
+     640,
+     1456,
+     800
+    ],
+    [
+     180,
+     650,
+     280,
+     800
+    ]
+   ],
+   "hides": [
+    {
+     "name": "hide_lamp_1",
+     "foot_v": 790,
+     "poly_px": [
+      [
+       1436,
+       688
+      ],
+      [
+       1441,
+       694
+      ],
+      [
+       1443,
+       696
+      ],
+      [
+       1443,
+       711
+      ],
+      [
+       1437,
+       711
+      ],
+      [
+       1438,
+       790
+      ],
+      [
+       1434,
+       790
+      ],
+      [
+       1434,
+       711
+      ],
+      [
+       1427,
+       711
+      ],
+      [
+       1427,
+       696
+      ],
+      [
+       1431,
+       694
+      ]
+     ]
+    },
+    {
+     "name": "hide_lamp_4",
+     "foot_v": 790,
+     "poly_px": [
+      [
+       206,
+       681
+      ],
+      [
+       211,
+       687
+      ],
+      [
+       214,
+       689
+      ],
+      [
+       214,
+       704
+      ],
+      [
+       208,
+       704
+      ],
+      [
+       208,
+       790
+      ],
+      [
+       204,
+       790
+      ],
+      [
+       204,
+       704
+      ],
+      [
+       199,
+       704
+      ],
+      [
+       199,
+       689
+      ],
+      [
+       201,
+       687
+      ]
+     ]
+    }
+   ],
+   "what": "night: two lanterns on posts on the sand (the chasers' safe lights lamp_1 and lamp_4); the town's lanterns lit, short reflections, the hills and sea blue-grey, a low moon at the right; the sky came out as dusk"
+  },
+  "dawn": {
+   "what": "first light: the paper warms toward rose and the darks stay soft",
+   "saturation": 0.85,
+   "curves": {
+    "r": [
+     [
+      0,
+      0.06
+     ],
+     [
+      0.25,
+      0.3
+     ],
+     [
+      0.5,
+      0.58
+     ],
+     [
+      0.75,
+      0.83
+     ],
+     [
+      1,
+      1.0
+     ]
+    ],
+    "g": [
+     [
+      0,
+      0.04
+     ],
+     [
+      0.25,
+      0.23
+     ],
+     [
+      0.5,
+      0.47
+     ],
+     [
+      0.75,
+      0.7
+     ],
+     [
+      1,
+      0.88
+     ]
+    ],
+    "b": [
+     [
+      0,
+      0.05
+     ],
+     [
+      0.25,
+      0.21
+     ],
+     [
+      0.5,
+      0.4
+     ],
+     [
+      0.75,
+      0.6
+     ],
+     [
+      1,
+      0.76
+     ]
+    ]
+   },
+   "curve": [
+    [
+     0.0,
+     0.05
+    ],
+    [
+     0.25,
+     0.247
+    ],
+    [
+     0.5,
+     0.483
+    ],
+    [
+     0.75,
+     0.71
+    ],
+    [
+     1.0,
+     0.88
+    ]
+   ],
+   "tint": [
+    1.169,
+    0.986,
+    0.845
+   ],
+   "sat": 0.85
+  }
+ },
+ "notes": "Places B (blender/places-b/egypt). One ground, a day and a night painting, dawn as a tone. The shore is about 23 m wide and 7 m deep where he walks. No boats lie on this shore (they are across the water), so the night's bottles stand at the water's edge. Lights by night: none are painted on the shore; the lanterns are across the water.",
+ "sheet_facing": -0.9707963267948966,
+ "pits": [],
+ "turn_back": [
+  {
+   "side": "back",
+   "why": "the water's edge: the sea"
+  },
+  {
+   "side": "front",
+   "why": "the strand's foot: the picture ends there"
+  }
+ ],
+ "checks": [
+  {
+   "mark": "near",
+   "x": -5.686,
+   "y": 0.0,
+   "z": -16.751,
+   "feet": [
+    300,
+    800
+   ]
+  },
+  {
+   "mark": "kinsman",
+   "x": 3.664,
+   "y": 0.0,
+   "z": -18.331,
+   "feet": [
+    980,
+    790
+   ]
+  },
+  {
+   "mark": "townsfolk_c",
+   "x": 8.228,
+   "y": -0.0,
+   "z": -16.897,
+   "feet": [
+    1342,
+    799
+   ]
+  },
+  {
+   "mark": "lookout",
+   "x": 9.278,
+   "y": -0.0,
+   "z": -20.454,
+   "feet": [
+    1300,
+    779
+   ]
+  },
+  {
+   "mark": "figure_painted",
+   "x": -0.754,
+   "y": 0.0,
+   "z": -21.121,
+   "feet": [
+    683,
+    776
+   ],
+   "height": 80.0
+  }
+ ],
+ "painted_figure": {
+  "mark": "figure_painted",
+  "feet_px": [
+   683,
+   776
+  ],
+  "head_px": [
+   683,
+   696.0
+  ],
+  "horizon_px": 684.0
+ }
+}

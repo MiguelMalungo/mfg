@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <base href="/the_pearl/" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>The Pearl</title>
+    <link rel="icon" href="data:," />
+    <style>
+      /* M0: plumbing only. No look decisions here: system fonts, plain colours. */
+      :root { --gold: #d9b45a; --ink: #f2eee4; --own: #cfd6dc; }
+      html, body { margin: 0; height: 100%; background: #20242a; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+      canvas#view { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; outline: none; }
+
+      /* words: a card at the foot of the view. A line of the poem (serif, warm) with its source tag; our own lines
+         (sans, cooler, italic, a rule beside them) look plainly different. */
+      #card { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100vw - 32px), 760px); box-sizing: border-box; text-align: center; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 3; }
+      #card.on { opacity: 1; }
+      #card .src { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: 0.3em; color: var(--gold); opacity: 0.85; margin-bottom: 10px; }
+      #card .t { font-family: Georgia, "Times New Roman", serif; font-size: clamp(18px, 2.6vw, 30px); line-height: 1.25; color: var(--ink); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.8); }
+      #card.own .src { color: var(--own); }
+      #card.own .t { font-family: system-ui, -apple-system, sans-serif; font-style: italic; font-size: clamp(14px, 1.7vw, 19px); color: var(--own); display: inline-block; padding-left: 12px; border-left: 2px solid rgba(207, 214, 220, 0.6); text-align: left; }
+
+      /* the writing on the heart: a thin gold line at the very foot; its brightness is set from code (0..1) */
+      #heart { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100vw - 64px), 420px); height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--gold) 18%, #fff1c4 50%, var(--gold) 82%, transparent); box-shadow: 0 0 10px rgba(217, 180, 90, 0.9); opacity: 0; transition: opacity 0.6s ease; pointer-events: none; z-index: 3; }
+
+      /* something you can act on, and the one instruction on how to look (ours, in the page: no cursor shapes) */
+      #prompt, #hint { position: fixed; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 8px #000, 0 0 2px #000; opacity: 0; transition: opacity 0.35s ease; pointer-events: none; z-index: 3; }
+      #prompt { bottom: calc(48px + env(safe-area-inset-bottom)); }
+      #prompt b { font: 600 11px/1 ui-monospace, Menlo, monospace; border: 1px solid rgba(242, 238, 228, 0.7); border-radius: 3px; padding: 2px 6px; margin-right: 8px; letter-spacing: 0.05em; }
+      #hint { bottom: calc(30px + env(safe-area-inset-bottom)); opacity: 0; font-size: 11px; color: #e6e2d8; }
+      #prompt.on { opacity: 1; }
+      #hint.on { opacity: 0.85; }
+
+      /* the test yard's own warning, so no picture of it is taken for the game */
+      #banner { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); max-width: calc(100vw - 32px); box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 10px; font: 600 11px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: #1b1b1b; background: #f0c419; border-radius: 2px; display: none; pointer-events: none; z-index: 4; }
+      #banner.on { display: block; }
+
+      /* the stick under the left thumb (touch only): a faint ring where it rests, following the thumb when held */
+      #stick { position: fixed; left: 92px; bottom: calc(150px + env(safe-area-inset-bottom)); width: 104px; height: 104px; margin: 0 0 -52px -52px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.12); opacity: 0.45; pointer-events: none; z-index: 3; display: none; }
+      body.touch #stick { display: block; }
+      /* words large enough for a phone */
+      body.touch #hint { left: auto !important; right: 14px !important; transform: none !important; bottom: calc(300px + env(safe-area-inset-bottom)) !important; width: 112px; white-space: normal !important; line-height: 1.35 !important; text-align: center; color: #e9dcc3 !important; }
+      @media (max-height: 480px) { #pp-title .name { font-size: min(11vw, 20vh) !important; } body.touch #hint { bottom: calc(120px + env(safe-area-inset-bottom)) !important; } }
+      body.touch #hint, body.touch #prompt, body.touch .pp-thumb span, body.touch #pp-toast, body.touch #card.own.pp-step .t, body.touch #pp-pause .pp-btn { font-size: 14px !important; }
+      body.touch #pp-jump span, body.touch #pp-title nav .pp-btn.small, body.touch #pp-title nav .pp-btn.sound { font-size: 13px !important; }
+      #stick.held { opacity: 0.9; }
+      #nub { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); }
+
+      #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: #cfd3d8; pointer-events: none; z-index: 5; }
+      #loading.off { display: none; }
+      #dbg { position: fixed; left: 10px; top: calc(40px + env(safe-area-inset-top)); max-width: calc(100vw - 20px); overflow: hidden; font: 11px/1.45 ui-monospace, Menlo, monospace; color: #e8e8e8; text-shadow: 0 0 3px #000; white-space: pre; z-index: 6; pointer-events: none; display: none; }
+      body.debug #dbg { display: block; }
+      #err { position: fixed; inset: auto 0 0 0; max-height: 40vh; overflow: auto; padding: 10px 14px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #ffd9c2; background: rgba(90, 20, 0, 0.9); z-index: 9; display: none; white-space: pre-wrap; }
+    </style>
+    <script src="./published.js"></script><!-- publish.sh: folder lists, for a host that lists none -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/build/three.webgpu.js",
+          "three/webgpu": "./vendor/three/build/three.webgpu.js",
+          "three/tsl": "./vendor/three/build/three.tsl.js",
+          "three/addons/": "./vendor/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <script>
+      // a phone or a tablet (a finger, and no mouse): shows the stick and speaks of taps (input.js reads it too)
+      if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) document.body.classList.add('touch');
+    </script>
+    <canvas id="view" tabindex="0"></canvas>
+    <div id="banner"></div>
+    <div id="card"><div class="src"></div><div class="t"></div></div>
+    <div id="prompt"></div>
+    <div id="hint"></div>
+    <div id="heart"></div>
+    <div id="stick"><div id="nub"></div></div>
+    <div id="loading">loading</div>
+    <div id="dbg"></div>
+    <div id="err"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

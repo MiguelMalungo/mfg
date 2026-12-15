@@ -1,0 +1,16 @@
+{
+ "screens.jpg": {
+  "cells": "4 x 2 of 1024 px, numbered 0..7 left to right, top row first",
+  "from": [
+   "../../../refs/paint-kit/K02-backdrop-near-1.jpeg (768 px square from x 0)",
+   "../../../refs/paint-kit/K02-backdrop-near-1.jpeg (768 px square from x 768)",
+   "../../../refs/paint-kit/K02-backdrop-near-2.jpeg (768 px square from x 700)",
+   "../../../refs/paint-kit/K02-backdrop-near-3.jpeg (768 px square from x 0)",
+   "../../../refs/paint-kit/K02-backdrop-near-4.jpeg (768 px square from x 330)",
+   "../../../refs/paint-kit/K01-backdrop-far-1.jpeg (768 px square from x 380)",
+   "../../../refs/paint-kit/K02-backdrop-near-2.jpeg (768 px square from x 0)",
+   "../../../refs/paint-kit/K01-backdrop-far-4.jpeg (768 px square from x 100)"
+  ],
+  "made_by": "blender/places/paint.py"
+ }
+}

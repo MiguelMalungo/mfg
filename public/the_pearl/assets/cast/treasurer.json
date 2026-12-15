@@ -1,0 +1,103 @@
+{
+ "file": "treasurer.glb",
+ "figure": "the twin treasurers, one figure used twice (blender/cast/treasurer/build.py)",
+ "height": 2.15,
+ "scaled_by": 1.0694,
+ "show": [
+  "robe",
+  "sleeve_Left",
+  "sleeve_Right",
+  "collar",
+  "cap",
+  "head",
+  "hands"
+ ],
+ "carried": "carried_robe",
+ "carried_in": [
+  "receive (from its frame 30)",
+  "carry",
+  "carry_walk",
+  "handover (until its frame 50)"
+ ],
+ "actions": {
+  "stand": {
+   "frames": 121,
+   "seconds": 4.0,
+   "loop": true
+  },
+  "turn": {
+   "frames": 157,
+   "seconds": 5.2,
+   "loop": false
+  },
+  "turn_r": {
+   "frames": 157,
+   "seconds": 5.2,
+   "loop": false
+  },
+  "walk": {
+   "frames": 55,
+   "seconds": 1.8,
+   "loop": true
+  },
+  "receive": {
+   "frames": 73,
+   "seconds": 2.4,
+   "loop": false
+  },
+  "carry": {
+   "frames": 121,
+   "seconds": 4.0,
+   "loop": true
+  },
+  "carry_walk": {
+   "frames": 55,
+   "seconds": 1.8,
+   "loop": true
+  },
+  "hold_out": {
+   "frames": 121,
+   "seconds": 4.0,
+   "loop": true
+  },
+  "hold_out_r": {
+   "frames": 121,
+   "seconds": 4.0,
+   "loop": true
+  },
+  "bow": {
+   "frames": 133,
+   "seconds": 4.4,
+   "loop": false
+  },
+  "handover": {
+   "frames": 139,
+   "seconds": 4.6,
+   "loop": false
+  },
+  "watch": {
+   "frames": 151,
+   "seconds": 5.0,
+   "loop": false
+  },
+  "watch_r": {
+   "frames": 151,
+   "seconds": 5.0,
+   "loop": false
+  }
+ },
+ "walk_speed": 0.381,
+ "carry_walk_speed": 0.381,
+ "sides": "watch, turn, hold_out turn or reach to his own left; watch_r, turn_r, hold_out_r to his right",
+ "one_shot": "receive ends holding the robe (then play carry); turn, bow, handover, watch end where they began",
+ "tris": {
+  "robe": 1632,
+  "collar": 242,
+  "cap": 590,
+  "head": 1120,
+  "hands": 699,
+  "carried_robe": 1368,
+  "sleeve_Left": 816,
+  "sleeve_Right": 816
+ }
+}

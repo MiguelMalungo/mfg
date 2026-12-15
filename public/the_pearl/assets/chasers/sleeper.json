@@ -1,0 +1,68 @@
+{
+ "made_by": "blender/chasers/convert.py",
+ "file": "villagers.glb",
+ "figure": "four villagers, made by blender/chasers/villagers.py",
+ "moves": [
+  {
+   "move": "FastCrawl",
+   "file": "fastcrawl.glb",
+   "from": "RunningCrawl.fbx",
+   "what": "Mixamo \"Running Crawl\", in place",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 21,
+   "fps": 30.0,
+   "seconds": 0.6667,
+   "bytes": 85100
+  },
+  {
+   "move": "Crawl",
+   "file": "crawl.glb",
+   "from": "ZombieCrawl.fbx",
+   "what": "Mixamo \"Zombie Crawl\", in place",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 155,
+   "fps": 30.0,
+   "seconds": 5.1333,
+   "bytes": 198964
+  },
+  {
+   "move": "Run",
+   "file": "run.glb",
+   "from": "ZombieRun.fbx",
+   "what": "Mixamo \"Zombie Run\", in place",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 25,
+   "fps": 30.0,
+   "seconds": 0.8,
+   "bytes": 77468
+  },
+  {
+   "move": "Walk",
+   "file": "walk.glb",
+   "from": "ZombieWalk.fbx",
+   "what": "Mixamo \"Zombie Walk\", in place",
+   "read_with": "import_scene.fbx",
+   "bones": 65,
+   "frames": 122,
+   "fps": 30.0,
+   "seconds": 4.0333,
+   "bytes": 112752
+  }
+ ],
+ "not_used": [],
+ "looks": {
+  "walker": "hair_bowl",
+  "runner": "hair_topknot",
+  "crawler": "hair_long",
+  "fastcrawler": "hair_cloth"
+ },
+ "hair": [
+  "hair_bowl",
+  "hair_topknot",
+  "hair_long",
+  "hair_cloth"
+ ]
+}

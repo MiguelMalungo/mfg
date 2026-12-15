@@ -1,0 +1,28 @@
+{
+  "painting": "assets/paintings/title.jpg",
+  "source": "refs/gallery/06-palace-stair-1.jpeg, unchanged (same bytes), 1456 x 816",
+  "figure": "the painted figure on the stair stays; no figure taken out, no walk",
+  "units": "painting pixels [x0, y0, x1, y1]; values are L 0-255 measured on the painting",
+  "wide": {
+    "lettering": [1080, 60, 1420, 380],
+    "ground": "empty paper sky right of the gate and the pine; mean 179, spread 20, darkest 5% at 144 (ink speckle): dark ink lettering reads",
+    "second": [960, 470, 1440, 700],
+    "second_ground": "the sea of cloud, mean 147, spread 19: for a smaller line (the sub-title or the buttons)",
+    "keep_clear": [[340, 0, 800, 320], [700, 220, 1070, 720], [190, 520, 600, 816]]
+  },
+  "tall": {
+    "note": "a 341-390 px wide window shows a slice about 0.46 of the painting's height in width (377 px of painting at 390 x 844). The gate (x 450-630), the stair and the cloud (x > 930) never fit in one slice.",
+    "a_gate": {
+      "slice_x": [452, 829],
+      "lettering": [470, 560, 810, 700],
+      "ground": "dark misty cliff below the gate, mean 67, spread 16: only light lettering, or a paper wash under it (title.js fades to paper below 44-60% of the height, which serves this)"
+    },
+    "b_cloud": {
+      "slice_x": [690, 1067],
+      "lettering": [760, 30, 1060, 200],
+      "ground": "paper sky, mean 161, spread 13: dark ink lettering reads; the cloud below (x 940-1067, y 470-640, mean 148) holds a second line. The gate is cut off at the slice's left edge."
+    },
+    "lead_said": "over the cloud below the gate: that is a_gate with a paper wash (the cloud proper lies right of the slice), or b_cloud without the gate"
+  },
+  "keep_clear_note": "keep_clear boxes: the gate and its roof, the pine and the pinnacle, the figure and the near stair"
+}

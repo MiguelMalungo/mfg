@@ -1,0 +1,383 @@
+{
+ "name": "stair",
+ "what": "06-2, the last climb (chapter 7, SCRIPT.md 7a): a painting you walk into, seen from its painter's eye",
+ "shot": {
+  "eye": [
+   0.151,
+   -9.573,
+   33.153
+  ],
+  "target": [
+   -2.594,
+   -7.078,
+   23.867
+  ],
+  "shift": [
+   0.0,
+   0.0
+  ],
+  "up": [
+   0.07075,
+   0.96837,
+   0.2393
+  ],
+  "painting": "assets/paintings/stair.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "fov_h": 62.51
+ },
+ "glb": "assets/places/stair.glb",
+ "spawn": {
+  "x": 0.0,
+  "y": -9.916,
+  "z": 22.005,
+  "facing": 3.141592653589793,
+  "what": "at the bottom of the frame, facing up the stair"
+ },
+ "exits": [
+  {
+   "name": "top",
+   "x": 0.0,
+   "z": -5.4,
+   "r": 1.2,
+   "to": "received",
+   "what": "ch.7: through the gate onto the landing",
+   "box": {
+    "x": [
+     -1.05,
+     1.05
+    ],
+    "z": [
+     -6.65,
+     -4.2
+    ]
+   },
+   "edge": [
+    [
+     -1.0,
+     -6.6
+    ],
+    [
+     1.0,
+     -6.6
+    ]
+   ]
+  },
+  {
+   "name": "down",
+   "x": 0.0,
+   "z": 22.2,
+   "r": 0.8,
+   "to": "road",
+   "what": "ch.1 (interim): off the frame's bottom edge into the cloud",
+   "box": {
+    "x": [
+     -0.55,
+     0.55
+    ],
+    "z": [
+     22.328,
+     23.178
+    ]
+   },
+   "edge": [
+    [
+     -0.5,
+     22.878
+    ],
+    [
+     0.5,
+     22.878
+    ]
+   ]
+  }
+ ],
+ "marks": {
+  "start": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": -5.5,
+   "facing": 0.0,
+   "what": "ch.1 (interim, until stairdown exists): on the landing behind the gate, facing down"
+  },
+  "gateNear": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": -4.2,
+   "facing": 0.0,
+   "what": "just before the gate, from the landing side"
+  },
+  "gate": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": -3.0,
+   "facing": 0.0,
+   "what": "under the gate's beam"
+  },
+  "guideA": {
+   "x": -1.1,
+   "y": 0.0,
+   "z": -2.1,
+   "facing": 0.0,
+   "what": "before the west post",
+   "thing": true
+  },
+  "guideB": {
+   "x": 1.1,
+   "y": 0.0,
+   "z": -2.1,
+   "facing": 0.0,
+   "what": "before the east post",
+   "thing": true
+  },
+  "aheadMid": {
+   "x": 0.0,
+   "y": -2.704,
+   "z": 6.0,
+   "facing": 0.0,
+   "what": "guide A's way down, upper"
+  },
+  "aheadLow": {
+   "x": 0.0,
+   "y": -7.21,
+   "z": 16.0,
+   "facing": 0.0,
+   "what": "guide A's way down, lower"
+  },
+  "mid": {
+   "x": 0.0,
+   "y": -4.957,
+   "z": 11.0,
+   "facing": 0.0,
+   "what": "half way down (of the stair the painting shows)"
+  },
+  "behind": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": -1.5,
+   "facing": 0.0,
+   "what": "guide B's place behind him, at the stair's head"
+  },
+  "foot": {
+   "x": 0.0,
+   "y": -9.823,
+   "z": 21.8,
+   "facing": 0.0,
+   "what": "the bottom of the frame; the stair runs on below it into cloud"
+  },
+  "start_climb": {
+   "x": 0.0,
+   "y": -9.915,
+   "z": 22.005,
+   "facing": 3.141592653589793,
+   "what": "ch.7 spawn: the bottom of the frame, facing up"
+  },
+  "gate_left": {
+   "x": -1.1,
+   "y": 0.0,
+   "z": -2.1,
+   "facing": 3.141592653589793,
+   "what": "west post (ch.7)",
+   "thing": true
+  },
+  "gate_right": {
+   "x": 1.1,
+   "y": 0.0,
+   "z": -2.1,
+   "facing": 3.141592653589793,
+   "what": "east post (ch.7)",
+   "thing": true
+  },
+  "painted_figure": {
+   "x": -0.12,
+   "y": -8.412,
+   "z": 18.668,
+   "facing": 3.141592653589793,
+   "what": "where 06-2's own figure stands"
+  },
+  "from_robe": {
+   "x": 0.0,
+   "y": -9.915,
+   "z": 22.005,
+   "facing": 3.141592653589793,
+   "what": "arriving from the robe scene (ch.7): = start_climb"
+  },
+  "turn_foot": {
+   "thing": true,
+   "x": 0.0,
+   "y": -10.309,
+   "z": 22.878,
+   "edge": [
+    [
+     -0.5,
+     22.878
+    ],
+    [
+     0.5,
+     22.878
+    ]
+   ],
+   "why": "the frame's foot, the stair falling away below (ch.7 has no way down; ch.1 leaves here by \"down\"): the stair falls away into cloud"
+  }
+ },
+ "lights": [],
+ "live": [
+  {
+   "kind": "mist",
+   "what": "cloud drifting slowly across the sea of cloud, left and below the stair",
+   "rect": [
+    0,
+    330,
+    760,
+    816
+   ]
+  },
+  {
+   "kind": "mist",
+   "what": "cloud between the palace tiers, right of the gate",
+   "rect": [
+    1180,
+    100,
+    1456,
+    330
+   ]
+  },
+  {
+   "kind": "drips",
+   "what": "ink dripping from the floating rock's underside",
+   "rect": [
+    250,
+    250,
+    330,
+    510
+   ]
+  }
+ ],
+ "tones": {},
+ "hero_height": 1.34,
+ "blocks_note": "block_kerbs, block_gate, block_drop (the frame's bottom edge and the landing's sides); no way down",
+ "model": "assets/places/stair_model.glb",
+ "marks_list_v1": [
+  {
+   "name": "gate_left",
+   "at": [
+    -1.1,
+    0.0,
+    -2.1
+   ],
+   "facing": 0.0,
+   "what": "before the west post of the gate (the guides' place in ch.1; free in ch.7)"
+  },
+  {
+   "name": "gate_right",
+   "at": [
+    1.1,
+    0.0,
+    -2.1
+   ],
+   "facing": 0.0,
+   "what": "before the east post of the gate"
+  },
+  {
+   "name": "gate",
+   "at": [
+    0.0,
+    0.0,
+    -3.0
+   ],
+   "facing": 3.141592653589793,
+   "what": "under the gate's beam"
+  },
+  {
+   "name": "painted_figure",
+   "at": [
+    -0.12,
+    -8.412,
+    18.668
+   ],
+   "facing": 3.141592653589793,
+   "what": "where 06-2's own figure stands"
+  }
+ ],
+ "spawn_note": "spawn is ch.7's (start_climb). Chapter 1's leaving belongs to the scene `stairdown` (its own painting, coming); until it exists the ch.1 marks here (start..foot, exit down) let the play session use 06-2. y on the stair = -0.4506*z.",
+ "scale_ref": {
+  "what": "the solve from the painted figure at check_2 (its 120 px is the independent test there): the 1.34 m prince's height at each check",
+  "expected_height_px": {
+   "check_1": 153.4,
+   "check_3": 78.7,
+   "check_4": 59.5,
+   "check_5": 46.4
+  }
+ },
+ "checks": [
+  {
+   "name": "check_1",
+   "x": 0.3,
+   "y": -9.78,
+   "z": 21.705,
+   "facing": 3.141592653589793,
+   "feet": [
+    1113.7,
+    741.5
+   ],
+   "height_px": 153.4
+  },
+  {
+   "name": "check_2",
+   "x": -0.12,
+   "y": -8.412,
+   "z": 18.668,
+   "facing": 3.141592653589793,
+   "feet": [
+    1062.0,
+    613.0
+   ],
+   "height": 120.0,
+   "height_px": 114.8
+  },
+  {
+   "name": "check_3",
+   "x": -0.3,
+   "y": -5.858,
+   "z": 13.0,
+   "facing": 3.141592653589793,
+   "feet": [
+    1048.5,
+    484.3
+   ],
+   "height_px": 78.7
+  },
+  {
+   "name": "check_4",
+   "x": 0.3,
+   "y": -3.154,
+   "z": 7.0,
+   "facing": 3.141592653589793,
+   "feet": [
+    1078.7,
+    409.5
+   ],
+   "height_px": 59.5
+  },
+  {
+   "name": "check_5",
+   "x": -0.306,
+   "y": -0.18,
+   "z": 0.4,
+   "facing": 3.141592653589793,
+   "feet": [
+    1050.7,
+    363.3
+   ],
+   "height_px": 46.4
+  }
+ ],
+ "mist": {
+  "near": 6,
+  "far": 12,
+  "most": 0.15,
+  "how": "darkest tenth at the marks: 0.05 at 11 m, 0.08 at 15 m, 0.12 at 23 m, 0.14 from 34 m"
+ }
+}

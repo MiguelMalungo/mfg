@@ -1,0 +1,862 @@
+{
+ "name": "court",
+ "what": "the king of Egypt's court (SCRIPT.md 3b by day: found out, the feast, service, the sleep; 4c by night: the letter)",
+ "paintings": {
+  "day": "assets/paintings/court.jpg",
+  "night": "assets/paintings/court_night.jpg"
+ },
+ "shot": {
+  "eye": [
+   0.0,
+   0.857,
+   -0.0
+  ],
+  "target": [
+   0.0,
+   0.857,
+   -10.0
+  ],
+  "shift": [
+   -0.00137,
+   0.19986
+  ],
+  "shift_note": "Blender camera shift (fractions of the width): horizon at row 699, centre of view x 730",
+  "painting": "assets/paintings/court.jpg",
+  "size": [
+   1456,
+   816
+  ],
+  "fov_h": 75.214
+ },
+ "glb": "assets/places/court.glb",
+ "spawn": {
+  "x": 0.0,
+  "y": 0.0,
+  "z": -7.725,
+  "facing": 3.141592653589793,
+  "what": "start"
+ },
+ "exits": [
+  {
+   "name": "harbour",
+   "x": 0.0,
+   "z": -6.725,
+   "r": 2.0,
+   "to": "egypt",
+   "what": "off the near edge, out to the harbour (by day)",
+   "box": {
+    "x": [
+     -4.623,
+     4.623
+    ],
+    "z": [
+     -7.575,
+     -6.375
+    ]
+   },
+   "edge": [
+    [
+     -4.573,
+     -6.975
+    ],
+    [
+     4.573,
+     -6.975
+    ]
+   ]
+  },
+  {
+   "name": "bay",
+   "x": 0.0,
+   "z": -6.725,
+   "r": 2.0,
+   "to": "bay",
+   "what": "off the near edge after the letter (4c), down to the bay (chapter 5); the same place as harbour, used by night",
+   "box": {
+    "x": [
+     -4.623,
+     4.623
+    ],
+    "z": [
+     -7.575,
+     -6.375
+    ]
+   },
+   "edge": [
+    [
+     -4.573,
+     -6.975
+    ],
+    [
+     4.573,
+     -6.975
+    ]
+   ]
+  },
+  {
+   "name": "sleep",
+   "x": -5.7,
+   "z": -10.45,
+   "r": 0.8,
+   "to": "east",
+   "trigger": "story",
+   "what": "he falls asleep at his seat: the picture closes like eyelids, to the East resolving (4a)"
+  }
+ ],
+ "marks": {
+  "start": {
+   "x": 0.0,
+   "z": -7.725,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where he comes in, at the near edge (from the harbour)"
+  },
+  "king": {
+   "x": -2.223,
+   "z": -24.721,
+   "y": 2.181,
+   "facing": 0.0,
+   "what": "the king of Egypt on his throne (the left one, at the foot of the left central pillar): his seated card's stool stands on the throne's shelf (row 648), the cushion on the painted seat, facing out to the eye",
+   "seat_height_m": 0.74,
+   "shelf_y": 2.181,
+   "thing": true
+  },
+  "throne_2": {
+   "x": 2.491,
+   "z": -24.721,
+   "y": 2.181,
+   "facing": 0.0,
+   "what": "the right throne (empty, or the queen's)",
+   "seat_height_m": 0.74,
+   "thing": true
+  },
+  "king_stand": {
+   "x": -1.291,
+   "z": -24.421,
+   "y": 1.44,
+   "facing": 0.0,
+   "what": "where the king stands to speak, on the dais before his throne"
+  },
+  "table_1": {
+   "x": -6.5,
+   "z": -11.5,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a long feast table, 3.2 m along the picture (x), 0.9 m deep, 0.7 m high",
+   "length_m": 3.2,
+   "depth_m": 0.9,
+   "height_m": 0.7,
+   "thing": true
+  },
+  "table_1_seat_1": {
+   "x": -6.95,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 1, near side"
+  },
+  "table_1_seat_2": {
+   "x": -5.7,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 1, near side"
+  },
+  "table_1_seat_3": {
+   "x": -7.3,
+   "z": -12.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 1, far side"
+  },
+  "table_1_seat_4": {
+   "x": -5.7,
+   "z": -12.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 1, far side"
+  },
+  "table_2": {
+   "x": 6.5,
+   "z": -11.5,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a long feast table, 3.2 m along the picture (x), 0.9 m deep, 0.7 m high",
+   "length_m": 3.2,
+   "depth_m": 0.9,
+   "height_m": 0.7,
+   "thing": true
+  },
+  "table_2_seat_1": {
+   "x": 5.7,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 2, near side"
+  },
+  "table_2_seat_2": {
+   "x": 6.95,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 2, near side"
+  },
+  "table_2_seat_3": {
+   "x": 5.7,
+   "z": -12.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 2, far side"
+  },
+  "table_2_seat_4": {
+   "x": 7.3,
+   "z": -12.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 2, far side"
+  },
+  "table_3": {
+   "x": -6.5,
+   "z": -16.5,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a long feast table, 3.2 m along the picture (x), 0.9 m deep, 0.7 m high",
+   "length_m": 3.2,
+   "depth_m": 0.9,
+   "height_m": 0.7,
+   "thing": true
+  },
+  "table_3_seat_1": {
+   "x": -7.3,
+   "z": -15.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 3, near side"
+  },
+  "table_3_seat_2": {
+   "x": -5.7,
+   "z": -15.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 3, near side"
+  },
+  "table_3_seat_3": {
+   "x": -7.3,
+   "z": -17.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 3, far side"
+  },
+  "table_3_seat_4": {
+   "x": -5.7,
+   "z": -17.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 3, far side"
+  },
+  "table_4": {
+   "x": 6.5,
+   "z": -16.5,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a long feast table, 3.2 m along the picture (x), 0.9 m deep, 0.7 m high",
+   "length_m": 3.2,
+   "depth_m": 0.9,
+   "height_m": 0.7,
+   "thing": true
+  },
+  "table_4_seat_1": {
+   "x": 5.7,
+   "z": -15.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 4, near side"
+  },
+  "table_4_seat_2": {
+   "x": 7.3,
+   "z": -15.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a seat at table 4, near side"
+  },
+  "table_4_seat_3": {
+   "x": 5.7,
+   "z": -17.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 4, far side"
+  },
+  "table_4_seat_4": {
+   "x": 7.3,
+   "z": -17.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "a seat at table 4, far side"
+  },
+  "feast_seat": {
+   "x": -5.7,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where he sits for the feast (table_1_seat_2: the near side of the near-left table, facing the thrones)"
+  },
+  "kinsman": {
+   "x": -6.95,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "the kinsman, beside him at the feast (table_1_seat_1); at night asleep there, head on his arms"
+  },
+  "dish_1": {
+   "x": -6.3,
+   "z": -11.25,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "dish 1 of the five, on the table before him (table top 0.7 m)",
+   "thing": true
+  },
+  "dish_2": {
+   "x": -6.0,
+   "z": -11.25,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "dish 2 of the five, on the table before him (table top 0.7 m)",
+   "thing": true
+  },
+  "dish_3": {
+   "x": -5.7,
+   "z": -11.25,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "dish 3 of the five, on the table before him (table top 0.7 m)",
+   "thing": true
+  },
+  "dish_4": {
+   "x": -5.4,
+   "z": -11.25,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "dish 4 of the five, on the table before him (table top 0.7 m)",
+   "thing": true
+  },
+  "dish_5": {
+   "x": -5.1,
+   "z": -11.25,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "dish 5 of the five, on the table before him (table top 0.7 m)",
+   "thing": true
+  },
+  "dishes": {
+   "x": -5.7,
+   "z": -11.25,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "the middle of the five dishes",
+   "thing": true
+  },
+  "jars": {
+   "x": 9.5,
+   "z": -19.5,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "where the jars stand to be carried (the right side, by the great pillar)"
+  },
+  "servants_path_1": {
+   "x": 9.5,
+   "z": -19.0,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "the servants' way: from the jars, between the tables, to the aisle and the foot of the steps"
+  },
+  "servants_path_2": {
+   "x": 6.5,
+   "z": -14.0,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "the servants' way, 2 of 6"
+  },
+  "servants_path_3": {
+   "x": 0.0,
+   "z": -13.8,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "the servants' way, 3 of 6"
+  },
+  "servants_path_4": {
+   "x": -6.5,
+   "z": -14.0,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "the servants' way, 4 of 6"
+  },
+  "servants_path_5": {
+   "x": 0.0,
+   "z": -19.5,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "the servants' way, 5 of 6"
+  },
+  "servants_path_6": {
+   "x": 0.0,
+   "z": -23.821,
+   "y": 1.333,
+   "facing": 3.141592653589793,
+   "what": "the servants' way, 6 of 6: up the steps to the king"
+  },
+  "sweep_1": {
+   "x": -2.0,
+   "z": -9.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a stretch of floor to sweep, 1 of 3 (in the aisle)"
+  },
+  "sweep_2": {
+   "x": 2.0,
+   "z": -13.5,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a stretch of floor to sweep, 2 of 3 (in the aisle)"
+  },
+  "sweep_3": {
+   "x": -2.0,
+   "z": -18.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a stretch of floor to sweep, 3 of 3 (in the aisle)"
+  },
+  "serve": {
+   "x": 5.7,
+   "z": -12.55,
+   "y": 0.0,
+   "facing": 0.0,
+   "what": "where he serves at table (behind a seat at the near-right table)"
+  },
+  "sleep": {
+   "x": -5.7,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "where he falls asleep: his feast seat, head on the table; at night (4c) he wakes here"
+  },
+  "from_egypt": {
+   "x": 0.0,
+   "z": -7.725,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "arriving from the harbour (egypt): the near edge, facing in"
+  },
+  "from_east": {
+   "x": -5.7,
+   "z": -10.45,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "arriving from the east (ch.4c): he wakes at his feast seat"
+  },
+  "letter_alight": {
+   "x": -5.25,
+   "z": -11.2,
+   "y": 0.72,
+   "facing": 0.0,
+   "what": "night (4c): where the letter alights, on the table beside his head",
+   "air": true
+  },
+  "letter_in": {
+   "x": 0.0,
+   "z": -24.521,
+   "y": 6.0,
+   "facing": 3.141592653589793,
+   "what": "night: where the letter comes in, out of the cloud between the central pillars, high",
+   "air": true
+  },
+  "near_table": {
+   "x": -3.6,
+   "z": -8.7,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "the near feast table: the moment draws a low cloth itself (2.0 x 0.8 m, 0.4 m high); the walk keeps 0.3 m round it",
+   "length_m": 2.0,
+   "depth_m": 0.8,
+   "height_m": 0.4,
+   "thing": true
+  },
+  "near_seat": {
+   "x": -4.0,
+   "z": -7.95,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "his place at the near table, on its near side, facing the thrones"
+  },
+  "near_kinsman": {
+   "x": -3.2,
+   "z": -7.95,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "the kinsman, beside him at the near table"
+  },
+  "near_dish_1": {
+   "x": -4.5,
+   "z": -8.55,
+   "y": 0.4,
+   "facing": 0.0,
+   "what": "dish 1 of the five on the near table (top 0.4 m)",
+   "thing": true
+  },
+  "near_dish_2": {
+   "x": -4.2,
+   "z": -8.55,
+   "y": 0.4,
+   "facing": 0.0,
+   "what": "dish 2 of the five on the near table (top 0.4 m)",
+   "thing": true
+  },
+  "near_dish_3": {
+   "x": -3.9,
+   "z": -8.55,
+   "y": 0.4,
+   "facing": 0.0,
+   "what": "dish 3 of the five on the near table (top 0.4 m)",
+   "thing": true
+  },
+  "near_dish_4": {
+   "x": -3.6,
+   "z": -8.55,
+   "y": 0.4,
+   "facing": 0.0,
+   "what": "dish 4 of the five on the near table (top 0.4 m)",
+   "thing": true
+  },
+  "near_dish_5": {
+   "x": -3.3,
+   "z": -8.55,
+   "y": 0.4,
+   "facing": 0.0,
+   "what": "dish 5 of the five on the near table (top 0.4 m)",
+   "thing": true
+  },
+  "near_jars": {
+   "x": 4.2,
+   "z": -8.9,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "where the jars stand to be carried, near (right of the aisle)"
+  },
+  "near_sweep_1": {
+   "x": -0.9,
+   "z": -8.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a stretch of floor to sweep, near, 1 of 3"
+  },
+  "near_sweep_2": {
+   "x": 0.9,
+   "z": -8.7,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a stretch of floor to sweep, near, 2 of 3"
+  },
+  "near_sweep_3": {
+   "x": 2.4,
+   "z": -8.1,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "a stretch of floor to sweep, near, 3 of 3"
+  },
+  "near_serve": {
+   "x": -1.95,
+   "z": -8.9,
+   "y": 0.0,
+   "facing": 1.5707963267948966,
+   "what": "where he serves at the near table (by its right end)"
+  },
+  "check_1": {
+   "x": 2.6,
+   "z": -9.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (1003, 789.0) px, 140.7 px tall"
+  },
+  "check_2": {
+   "x": -3.5,
+   "z": -12.5,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (465, 763.8) px, 101.3 px tall"
+  },
+  "check_3": {
+   "x": 3.5,
+   "z": -16.0,
+   "y": 0.0,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (937, 749.6) px, 79.2 px tall"
+  },
+  "check_4": {
+   "x": -4.2,
+   "z": -22.321,
+   "y": 0.533,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (552, 712.7) px, 56.7 px tall"
+  },
+  "check_5": {
+   "x": 0.0,
+   "z": -22.615,
+   "y": 0.69,
+   "facing": 3.141592653589793,
+   "what": "check mark: feet at (730, 706.0) px, 56.0 px tall (the painted figure stood here: 56 px, feet at row 706)"
+  },
+  "turn_left_frame": {
+   "x": -8.036,
+   "y": 0.0,
+   "z": -11.471,
+   "thing": true,
+   "edge": [
+    [
+     -4.573,
+     -6.975
+    ],
+    [
+     -11.5,
+     -15.968
+    ]
+   ],
+   "why": "the frame's left side, the floor running on out of the picture: only dark lies that way"
+  },
+  "turn_right_frame": {
+   "x": 8.036,
+   "y": 0.0,
+   "z": -11.471,
+   "thing": true,
+   "edge": [
+    [
+     4.573,
+     -6.975
+    ],
+    [
+     11.5,
+     -15.968
+    ]
+   ],
+   "why": "the frame's right side, the floor running on out of the picture: only dark lies that way"
+  },
+  "turn_flight_1": {
+   "x": -8.782,
+   "y": 0.864,
+   "z": -22.941,
+   "thing": true,
+   "edge": [
+    [
+     -11.28,
+     -22.941
+    ],
+    [
+     -6.284,
+     -22.941
+    ]
+   ],
+   "why": "the top of side flight 1 of 4 (left to right), six tenths up, where the painting piles the tables' clutter and the roots: tables and roots crowd the steps"
+  },
+  "turn_flight_2": {
+   "x": -4.189,
+   "y": 0.864,
+   "z": -22.941,
+   "thing": true,
+   "edge": [
+    [
+     -4.726,
+     -22.941
+    ],
+    [
+     -3.651,
+     -22.941
+    ]
+   ],
+   "why": "the top of side flight 2 of 4 (left to right), six tenths up, where the painting piles the tables' clutter and the roots: tables and roots crowd the steps"
+  },
+  "turn_flight_3": {
+   "x": 4.189,
+   "y": 0.864,
+   "z": -22.941,
+   "thing": true,
+   "edge": [
+    [
+     3.651,
+     -22.941
+    ],
+    [
+     4.726,
+     -22.941
+    ]
+   ],
+   "why": "the top of side flight 3 of 4 (left to right), six tenths up, where the painting piles the tables' clutter and the roots: tables and roots crowd the steps"
+  },
+  "turn_flight_4": {
+   "x": 9.406,
+   "y": 0.864,
+   "z": -22.941,
+   "thing": true,
+   "edge": [
+    [
+     6.404,
+     -22.941
+    ],
+    [
+     12.408,
+     -22.941
+    ]
+   ],
+   "why": "the top of side flight 4 of 4 (left to right), six tenths up, where the painting piles the tables' clutter and the roots: tables and roots crowd the steps"
+  },
+  "turn_dais_back": {
+   "x": 0.013,
+   "y": 1.44,
+   "z": -25.521,
+   "thing": true,
+   "edge": [
+    [
+     -1.309,
+     -25.521
+    ],
+    [
+     1.335,
+     -25.521
+    ]
+   ],
+   "why": "the dais's back, between the thrones: cloud behind the thrones"
+  }
+ },
+ "lights": [
+  {
+   "name": "throne_flame_king",
+   "x": -2.484,
+   "y": 2.438,
+   "z": -24.721,
+   "r": 3.0,
+   "tone": "#ffb066",
+   "night": true,
+   "what": "the fire in the niche of the king throne (by night only: 18-court-night-3)"
+  },
+  {
+   "name": "throne_flame_throne_2",
+   "x": 2.525,
+   "y": 2.4,
+   "z": -24.721,
+   "r": 3.0,
+   "tone": "#ffb066",
+   "night": true,
+   "what": "the fire in the niche of the right throne (by night only: 18-court-night-3)"
+  },
+  {
+   "name": "floor_flame_1",
+   "x": -6.467,
+   "y": 0.4,
+   "z": -18.166,
+   "r": 4.0,
+   "tone": "#ffb066",
+   "night": true,
+   "what": "a fire on the floor before the steps (by night only: 18-court-night-3)"
+  },
+  {
+   "name": "floor_flame_2",
+   "x": 3.328,
+   "y": 0.4,
+   "z": -17.091,
+   "r": 4.0,
+   "tone": "#ffb066",
+   "night": true,
+   "what": "a fire on the floor before the steps (by night only: 18-court-night-3)"
+  }
+ ],
+ "live": [
+  {
+   "kind": "mist",
+   "what": "cloud rolling slowly in the openings behind the pillars",
+   "rect": [
+    320,
+    330,
+    1140,
+    676
+   ]
+  },
+  {
+   "kind": "drips",
+   "what": "ink hanging from the roof's dark edge across the top",
+   "rect": [
+    0,
+    120,
+    1456,
+    340
+   ]
+  }
+ ],
+ "tones": {
+  "night": {
+   "painting": "assets/paintings/court_night.jpg"
+  }
+ },
+ "hero_height": 1.34,
+ "scale_note": "from the painted figure on the steps (56 px for 1.34 m) with risers 0.16 m: the eye 0.86 m above the floor",
+ "checks": [
+  {
+   "name": "check_1",
+   "x": 2.6,
+   "y": 0.0,
+   "z": -9.0,
+   "feet": [
+    1003.0,
+    789.0
+   ],
+   "height_px": 140.7
+  },
+  {
+   "name": "check_2",
+   "x": -3.5,
+   "y": 0.0,
+   "z": -12.5,
+   "feet": [
+    465.4,
+    763.8
+   ],
+   "height_px": 101.3
+  },
+  {
+   "name": "check_3",
+   "x": 3.5,
+   "y": 0.0,
+   "z": -16.0,
+   "feet": [
+    936.7,
+    749.6
+   ],
+   "height_px": 79.2
+  },
+  {
+   "name": "check_4",
+   "x": -4.2,
+   "y": 0.533,
+   "z": -22.321,
+   "feet": [
+    552.2,
+    712.7
+   ],
+   "height_px": 56.7
+  },
+  {
+   "name": "check_5",
+   "x": 0.0,
+   "y": 0.69,
+   "z": -22.615,
+   "feet": [
+    730.0,
+    706.0
+   ],
+   "height": 56.0,
+   "height_px": 56.0
+  }
+ ],
+ "mist": {
+  "near": 10,
+  "far": 8,
+  "most": 0.15,
+  "how": "darkest tenth at the marks (noisy, tables and jars): 0.09 at 8 m, 0.15 at 13 m, 0.20 at 19 m"
+ }
+}
