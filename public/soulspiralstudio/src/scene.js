@@ -3,9 +3,8 @@
  *
  * createStage(canvas, opts) loads the place and returns { frame(state), resize(), vesselReady }.
  * frame() is called once per animation frame by main.js (the page's one clock) with:
- *   state.p        where the page is: 0 = hero, 1 = the lantern, 2 = the vessel, 3 = the ember, 4 = the studio, 5 = the end,
- *                  plus how far through that part (0..1)
- *   state.intro    0..1, the opening move from straight above down to the first view
+ *   state.a, b     the two views it is between (POSES, in the page's order), state.mix how far, state.f how far through the part
+ *   state.intro    0..1, the move from straight above down to the first view, behind the list of games
  *   state.px, py   the pointer, -1..1 (already eased); state.t seconds; state.dt
  */
 import * as THREE from 'three';
@@ -274,7 +273,7 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
 
   // in the page's order; each view names its own vessel, light and mood
   const POSES = [
-    // 0 hero
+    // 0 the whole place, behind the list of games
     sph(new V3(0, 1.3, 0), heroAz, 79.5, 46, { fov: 34, lamp: summit, power: 230, vessel: 0, mood: NIGHT, carry: [5.6, 0.0, 4.6], shift: [-0.12, -0.05], ring: 0.5 }),
     // 1 pearl (The Pearl)
     viewFrom(lampP.clone().addScaledVector(P.t, 3.6).addScaledVector(P.n, 0.9).setY(0.85), lampP.clone().addScaledVector(P.t, -2.0).setY(0.95),
@@ -295,7 +294,7 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
   ];
   const MARK_R = M.R1 + M.W;      // the mark's reach from its middle, in metres
   const FLASK_VIEW = POSES.findIndex((p) => p.vessel === 2);      // the sealed vessel's own chapter: before it its contents are black, after it gold
-  // the opening: straight above, far off, turning
+  // before the list of games: straight above, far off, turning
   const INTRO = sph(new V3(0, 0, 0), heroAz - 2.0, 0.6, 205, { fov: 29, lamp: high, power: 1150, vessel: 0, mood: NIGHT, carry: [0, 0, 0], shift: [0, 0], ring: 0.2 });
   // keep the turning between views the short way round
   for (let i = 1; i < POSES.length; i++) {
@@ -356,16 +355,10 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
       cur.theta = lerp(INTRO.theta, heroTheta, e);
       cur.dist = lerp(INTRO.dist, heroDist, Math.pow(e, 1.6));
     }
-    // through the hero's slit the light stands in the opening; once the doors are open the place moves aside for the list
+    // the place stands aside for the list of games
     if (a === 0 && b === 0) {
-      const o = smooth(0, 1, state.heroOpen || 0);
-      // closed: the light stands exactly in the gap, wherever the gap is on this screen; open: the place moves aside for the list
-      cur.shift[0] = lerp(-((state.slitX || 0.58) - 0.5), phone ? 0 : -0.21, o);
+      cur.shift[0] = phone ? 0 : -0.21;
       heroView = true;
-      // seen through the gap the eye is near the summit and the light; as the doors part it draws back to show the whole place
-      cur.dist *= lerp(0.5, 1, o);
-      cur.tgt.y += (1 - o) * 5.2;
-      cur.phi += (1 - o) * 0.06;
     }
     const mood = cur.mood;
 
@@ -469,7 +462,7 @@ export async function createStage(canvas, { onProgress = () => {}, low = false }
     composer.render(dt);
     if (!first && !still) pace(state.rawDt || dt);
     first = false;
-    return { lamp: lampColor, lampScreen: tmp.copy(lampNow).project(camera) };
+    return { lamp: lampColor };
   }
 
   // if the machine cannot keep up, draw fewer pixels rather than fewer frames

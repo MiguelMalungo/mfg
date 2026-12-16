@@ -25,7 +25,7 @@ function fitAll() {
   for (const g of gates) { const sill = $('.gate__sill', g.el); if (sill) g.stage.style.setProperty('--sill-h', (sill.offsetParent ? sill.offsetHeight : 0) + 'px'); }
   const done = new Set();
   for (const g of gates) {
-    if (g.hero) continue;
+    if (g.lead) continue;
     // a gate's words are one line of type cut by its openings: one size and one baseline for all of them
     const blocks = $$('.gate__title', g.el);
     fitTogether(blocks.flatMap((b) => { const r = roomFor(b, PLAIN); return r.lines.map((ln) => ({ ln, ...r })); }));
@@ -39,18 +39,16 @@ function fitAll() {
 /* ---------- the parts of the page ---------- */
 const parts = $$('[data-pose]');
 const END = Math.max(...parts.map((p) => +p.dataset.pose));      // the last view: the mark from above
-const gates = $$('.gate').map((el) => ({ el, stage: $('.gate__stage', el), video: $('.reel__video', el), hero: el.classList.contains('gate--hero'), open: -1, playing: false, paused: false }));
+// the opening has footage and no doors; every game after it has doors
+const gates = $$('.opening, .gate').map((el) => ({ el, stage: $('.gate__stage', el) || el, video: $('.reel__video', el), lead: el.matches('.opening'), open: -1, playing: false, paused: false }));
+const lead = gates.find((g) => g.lead);
 const where = $('#where');
 const hint = $('#hint');
 const ring = $('#ring');
 let tops = [];
-let slitX = 0.58;
-const measure = () => {
-  tops = parts.map((s) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.height]; });
-  slitX = (parseFloat(getComputedStyle(gates[0].stage).getPropertyValue('--x1')) || 58) / 100;      // where the studio's own gap is on this screen
-};
+const measure = () => { tops = parts.map((s) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.height]; }); };
 const partAt = (y) => { let i = 0; for (let k = 0; k < tops.length; k++) if (y >= tops[k][0]) i = k; return i; };
-const NAV = (el) => (el.id === 'studio' ? 'studio' : el.id === 'contact' ? 'contact' : el.matches('.gate--hero, .inside--hero') ? '' : 'games');
+const NAV = (el) => (el.id === 'studio' ? 'studio' : el.id === 'contact' ? 'contact' : el.matches('.opening') ? '' : 'games');
 let shown = -1;
 function showPart(i) {
   if (i === shown) return;
@@ -79,7 +77,9 @@ for (const a of $$('a[href^="#"]')) {
 }
 
 /* ---------- the footage ---------- */
+let leadMarks = [];
 function buildReels(data) {
+  leadMarks = data[lead.el.dataset.reel]?.marks || [];
   for (const g of gates) {
     const key = g.el.dataset.reel;
     if (!key || !data[key]) continue;
@@ -141,13 +141,13 @@ const hand = { tx: 0, ty: 0, x: 0, y: 0, lastMove: -10 };
 if (!coarse) addEventListener('pointermove', (e) => { hand.tx = (e.clientX / innerWidth) * 2 - 1; hand.ty = (e.clientY / innerHeight) * 2 - 1; hand.lastMove = performance.now() / 1000; }, { passive: true });
 
 /* ---------- start ---------- */
-const countEl = $('#loader-count');
-let loadGoal = 0, loadShown = 0;
-const countTick = () => {
-  loadShown += (loadGoal - loadShown) * 0.14;
-  countEl.textContent = String(Math.round(loadShown * 100)).padStart(3, '0');
-  if (!html.classList.contains('is-ready')) requestAnimationFrame(countTick);
-};
+// each scene of the footage has its own part that must not be cut off: the window follows it (styles.css, .opening[data-mark])
+function leadView() {
+  const t = lead.video.currentTime;
+  let k = 0;
+  for (let i = 0; i < leadMarks.length; i++) if (t >= leadMarks[i].t - 0.01) k = i;
+  if (String(k) !== lead.el.dataset.mark) lead.el.dataset.mark = k;
+}
 
 async function start() {
   if (PLAIN) html.classList.add('plain');
@@ -157,7 +157,8 @@ async function start() {
   showPart(partAt(scrollY + innerHeight * 0.5));
   if (PLAIN) {
     html.classList.add('is-ready');
-    for (const g of gates) if (g.video) g.video.controls = true;
+    for (const g of gates) if (g.video) { g.video.controls = true; g.video.autoplay = false; g.video.pause(); }
+    lead.video.addEventListener('timeupdate', leadView);
     const onScroll = () => showPart(partAt(scrollY + innerHeight * 0.5));
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', () => { fitAll(); measure(); });
@@ -165,24 +166,21 @@ async function start() {
     window.__ready = true;
     return;
   }
-  requestAnimationFrame(countTick);
   const low = coarse || innerWidth < 820 || (navigator.hardwareConcurrency || 8) <= 4;
   let stage = null;
   try {
     const { createStage } = await import('./scene.js');
-    stage = await createStage($('#stage'), { low, onProgress: (v) => { loadGoal = Math.max(loadGoal, v * 0.96); } });
+    stage = await createStage($('#stage'), { low });
   } catch (err) {
     console.error(err);
     if (!q.has('nogl')) location.replace(location.pathname + '?nogl');
     return;
   }
-  loadGoal = 1;
   stage.resize(innerWidth, innerHeight);
   const studio = $('#studio'), endLine = $('.end__line'), frameEl = $('.frame');
 
-  const state = { a: 0, b: 0, mix: 1, f: 0, vf: 0, heroOpen: 0, intro: STILL || scrollY > 40 ? 1 : 0, px: 0, py: 0, t: 0, dt: 0.016, still: STILL, presence: 1 };
-  let wasDrawn = false, introFrom = null, last = performance.now(), lampCss = '', frames = 0, lastY = scrollY, speed = 0, presence = 1, calm = 0, hintNow = null, modelsAsked = false;
-  const INTRO_S = 2.6;
+  const state = { a: 0, b: 0, mix: 1, f: 0, vf: 0, intro: 0, px: 0, py: 0, t: 0, dt: 0.016, still: STILL, presence: 1 };
+  let wasDrawn = false, last = performance.now(), lampCss = '', frames = 0, lastY = scrollY, speed = 0, presence = 1, hintNow = null, modelsAsked = false;
 
   function tick(now) {
     const dt = clamp((now - last) / 1000, 0.001, 0.05);
@@ -197,11 +195,10 @@ async function start() {
     speed += (v - speed) * (1 - Math.exp(-dt * 10));
     const hurry = clamp(speed / (vh * 2.4), 0, 1);
     presence += (1 - hurry - presence) * (1 - Math.exp(-dt * (1 - hurry < presence ? 7 : 1.5)));
-    calm = speed < 24 ? Math.min(1, calm + dt / 2.8) : Math.max(0, calm - dt * 3);
-    if (STILL) { presence = 1; calm = 0; }
+    if (STILL) presence = 1;
     state.presence = presence;
     ring.style.strokeDashoffset = ((1 - presence) * 100).toFixed(1);
-    const say = y < 40 ? (coarse ? 'Hold still and it opens' : 'Hold still and it opens. Move to carry the light') : presence < 0.6 ? 'Hurrying dims your light' : '';
+    const say = presence < 0.6 ? 'Hurrying dims your light' : !coarse && parts[shown].matches('.inside--menu') ? 'Move to carry the light' : '';
     if (say !== hintNow) { hintNow = say; if (say) hint.textContent = say; hint.classList.toggle('is-on', !!say); }
     lastY = y;
 
@@ -218,7 +215,6 @@ async function start() {
     state.b = pose;
     state.mix = prev === pose ? 1 : smooth(0.0, pose === END ? 0.55 : 0.3, f);
     state.f = f;
-    state.slitX = slitX;
     state.vf = parts[i].classList.contains('inside') ? f : parts[i].classList.contains('gate') ? 0 : 1;
     // at the end: the clear space between the frame and the last words, where the mark is to stand
     if (pose === END) { state.endTop = frameEl.offsetHeight / vh; state.endBottom = clamp(endLine.getBoundingClientRect().top / vh, 0, 1) - 0.012; }
@@ -229,26 +225,21 @@ async function start() {
       const top = g.el.offsetTop, h = g.el.offsetHeight;
       const near = y + vh * 1.5 > top && y < top + h + vh * 0.5;
       if (!near) { if (g.playing) { g.video.pause(); g.playing = false; } continue; }
+      const want = y + vh > top && y < top + h && !g.paused && !cinema.open && !document.hidden;
+      if (want && !g.playing) { g.video.play().catch(() => {}); g.playing = true; }
+      if (!want && g.playing) { g.video.pause(); g.playing = false; }
+      if (g.lead) { leadView(); if (y < 2) covered = true; continue; }
       const t = clamp((y - top) / (h - vh), 0, 1);
-      const open = STILL ? (t > 0.5 ? 1 : 0) : smooth(g.hero ? 0.1 : 0.16, g.hero ? 0.7 : 0.72, t);
+      const open = STILL ? (t > 0.5 ? 1 : 0) : smooth(0.16, 0.72, t);
       if (Math.abs(presence - (g.pres ?? 1)) > 0.004) { g.pres = presence; g.stage.style.setProperty('--pres', presence.toFixed(3)); }
       if (Math.abs(open - g.open) > 0.0005) { g.open = open; g.stage.style.setProperty('--open', open.toFixed(4)); g.el.classList.toggle('is-open', open > 0.9); }
-      if (g.hero) {
-        // the slit: shut until the place is drawn, then as wide as you are still
-        const born = state.intro < 1 ? smooth(0.04, 0.5, state.intro) : 1;
-        g.stage.style.setProperty('--shut', (1 - born).toFixed(3));
-        g.stage.style.setProperty('--gape', (born * calm * Math.min(innerWidth * 0.012, 18)).toFixed(1) + 'px');      // (less than the doors' own margin)
-        state.heroOpen = open;
-      } else if (g.video) {
-        const want = y + vh > top && y < top + h && !g.paused && !document.hidden;
-        if (want && !g.playing) { g.video.play().catch(() => {}); g.playing = true; }
-        if (!want && g.playing) { g.video.pause(); g.playing = false; }
-        if (y >= top && y <= top + h - vh) covered = true;      // doors and footage fill the window: the scene behind is not seen
-      }
+      if (y >= top && y <= top + h - vh) covered = true;      // doors and footage fill the window: the scene behind is not seen
     }
     if (studio.offsetTop <= y && studio.offsetTop + studio.offsetHeight >= y + vh) covered = true;
 
-    if (introFrom !== null && state.intro < 1) state.intro = clamp((now - introFrom) / 1000 / INTRO_S, 0, 1);
+    // as the opening is drawn away, the place comes down from straight above (the studio's mark) to where the list stands
+    const down = STILL ? 1 : smooth(0.1, 1.15, y / Math.max(1, lead.el.offsetHeight));
+    state.intro += (down - state.intro) * (STILL ? 1 : 1 - Math.exp(-dt * 4));
     // with no hand on the page, the light wanders by itself
     const idle = coarse || now / 1000 - hand.lastMove > 5;
     const gx = STILL ? hand.tx : idle ? Math.sin(state.t * 0.21) * 0.55 : hand.tx;
@@ -263,7 +254,6 @@ async function start() {
     if (draw) {
       const out = stage.frame(state);
       const c = out.lamp;
-      if (state.a === 0 && state.b === 0 && gates[0].open < 0.98) gates[0].stage.style.setProperty('--you', ((0.5 - out.lampScreen.y * 0.5) * 100).toFixed(1) + '%');
       const r = Math.round(clamp(Math.pow(c.r, 1 / 2.2), 0.3, 1) * 255), g2 = Math.round(clamp(Math.pow(c.g, 1 / 2.2), 0.26, 1) * 255), b = Math.round(clamp(Math.pow(c.b, 1 / 2.2), 0.16, 1) * 255);
       const css = `${r}, ${g2}, ${b}`;
       if (css !== lampCss) { lampCss = css; html.style.setProperty('--lamp-rgb', css); html.style.setProperty('--lamp', `rgb(${css})`); }
@@ -271,7 +261,6 @@ async function start() {
     wasDrawn = draw;
     if (++frames === 3) {
       html.classList.add('is-ready');
-      introFrom = performance.now() + (STILL ? -1e7 : 350);
       window.__ready = true;
     }
     requestAnimationFrame(tick);

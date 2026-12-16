@@ -38,11 +38,6 @@
 
 <canvas id="stage" aria-hidden="true"></canvas>
 
-<div class="loader" id="loader" aria-hidden="true">
-  <svg class="loader__mark" viewBox="-55 -55 110 110" width="120" height="120"><use href="#mark"/></svg>
-  <span class="loader__count" id="loader-count">000</span>
-</div>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <g id="mark" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
@@ -62,8 +57,8 @@
     </a>
     <p class="presence" aria-hidden="true">
       <svg class="presence__ring" viewBox="0 0 36 36" width="24" height="24"><circle class="presence__track" cx="18" cy="18" r="14"/><circle class="presence__now" id="ring" cx="18" cy="18" r="14" pathLength="100"/></svg>
-      <span class="presence__where" id="where">Outside</span>
-      <span class="presence__hint" id="hint">Hold still and it opens</span>
+      <span class="presence__where" id="where">New: The Pearl</span>
+      <span class="presence__hint" id="hint"></span>
     </p>
   </div>
   <nav class="frame__nav" aria-label="Sections">
@@ -76,28 +71,38 @@
 
 <main id="main">
 
-  <!-- ============ the studio's door ============ -->
-  <section class="gate gate--hero" id="top" data-bars="1" data-pose="0" data-where="Outside">
-    <div class="gate__stage">
-      <div class="door door--a">
-        <h1 class="sr">First-person games about the first person</h1>
-        <p class="hero__who only-phone">Soul Spiral Studio makes games you play from inside one person. Four so far. Each one hands you a light and a dark place to carry it through.</p>
-        <p class="fit hero__title" aria-hidden="true"><span class="fit__ln">First-person</span><span class="fit__ln">games about</span><span class="fit__ln">the first</span><span class="fit__ln">person.</span></p>
+  <!-- ============ the opening: the newest game ============
+       To open on another game: its footage, its words, its two buttons, and its views of the footage in styles.css (.opening[data-mark]). -->
+  <section class="opening" id="top" data-reel="pl" data-pose="0" data-mark="0" data-where="New: The Pearl" aria-labelledby="new-title">
+    <h1 class="sr">Soul Spiral Studio: first-person games about the first person</h1>
+    <div class="opening__picture">
+      <video class="reel__video" muted loop autoplay playsinline preload="auto" poster="assets/video/pl-reel-poster.webp" aria-label="Footage recorded in The Pearl"><source src="assets/video/pl-reel-s.mp4" type="video/mp4" media="(max-width: 820px)"><source src="assets/video/pl-reel.mp4" type="video/mp4"></video>
+      <div class="reel__bar">
+        <button class="reel__pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
+        <ol class="reel__marks"></ol>
       </div>
-      <div class="door door--z">
-        <p class="hero__who only-desk">Soul Spiral Studio makes games you play from inside one person. Four so far.</p>
-        <p class="hero__sub only-desk">Each one hands you a light and a dark place to carry it through.</p>
-        <p class="hero__you" aria-hidden="true"><i></i>this is you</p>
-      </div>
+    </div>
+    <div class="opening__leaf">
+      <p class="gate__state">New from Soul Spiral Studio</p>
+      <h2 class="sr" id="new-title">The Pearl</h2>
+      <p class="fit opening__title only-desk" aria-hidden="true"><span class="fit__ln">The</span><span class="fit__ln">Pearl</span></p>
+      <p class="fit opening__title only-phone" aria-hidden="true"><span class="fit__ln">The Pearl</span></p>
+      <p class="gate__line">You forget who you are. Then a letter comes.</p>
+    </div>
+    <div class="opening__go">
+      <a class="btn btn--ink" href="/the_pearl" target="_blank" rel="noopener"><span>Play The Pearl</span><i aria-hidden="true">I</i></a>
+      <button class="link" type="button" data-cinema="pl" aria-haspopup="dialog"><span>Watch the trailer</span></button>
+      <a class="link" href="#games"><span>All four games</span></a>
     </div>
   </section>
 
-  <section class="inside inside--hero" data-pose="0" data-where="The monument">
+  <!-- ============ the games, as a list, in front of the monument ============ -->
+  <section class="inside inside--menu" id="games" data-pose="0" data-where="The games" aria-labelledby="games-title">
     <div class="wrap inside__grid">
       <div class="inside__text inside__text--wide">
-        <p class="inside__lead">This is our mark, built as a place. Three walls leave one summit and wind down to the water. The light at the top is yours.</p>
+        <h2 class="inside__lead" id="games-title">Games you play from inside one person. Four so far. Each one hands you a light and a dark place to carry it through.</h2>
         <ol class="index" aria-label="The games">
-          <li><a href="#games"><span class="index__no">I</span><span class="index__name">The Pearl</span><span class="index__state">New, playable now</span></a></li>
+          <li><a href="#the-one-pearl"><span class="index__no">I</span><span class="index__name">The Pearl</span><span class="index__state">New, playable now</span></a></li>
           <li><a href="#the-wild-pendulum"><span class="index__no">II</span><span class="index__name">The Wild Pendulum</span><span class="index__state">Playable now</span></a></li>
           <li><a href="#the-fourth-way"><span class="index__no">III</span><span class="index__name">The Fourth Way</span><span class="index__state">Playable now</span></a></li>
           <li><a href="#shadow-to-gold"><span class="index__no">IV</span><span class="index__name">Shadow to Gold</span><span class="index__state">Playable now</span></a></li>
@@ -106,37 +111,7 @@
     </div>
   </section>
 
-  <!-- ============ I ============ -->
-  <section class="gate" id="games" data-bars="1" data-reel="pl" data-pose="1" data-where="I. The Pearl" aria-labelledby="g1-title">
-    <div class="gate__stage">
-      <div class="gate__behind">
-        <video class="reel__video" muted loop playsinline preload="none" poster="assets/video/pl-reel-poster.webp" aria-label="Footage recorded in The Pearl"><source src="assets/video/pl-reel-s.mp4" type="video/mp4" media="(max-width: 820px)"><source src="assets/video/pl-reel.mp4" type="video/mp4"></video>
-      </div>
-      <div class="door door--a">
-        <h2 class="sr" id="g1-title">One: The Pearl</h2>
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">The</span></p>
-      </div>
-      <div class="door door--z">
-        <div class="gate__meta">
-          <p class="gate__from">After the Hymn of the Pearl</p>
-          <p class="gate__line">You forget who you are. Then a letter comes.</p>
-          <p class="gate__state">New. Playable now, in the browser</p>
-        </div>
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Pearl</span></p>
-      </div>
-      <div class="gate__sill">
-        <p class="gate__from">After the Hymn of the Pearl</p>
-        <p class="gate__line">You forget who you are. Then a letter comes.</p>
-        <p class="gate__state">New. Playable now, in the browser</p>
-      </div>
-      <div class="reel__bar">
-        <button class="reel__pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
-        <span class="reel__what">Recorded in the game</span>
-        <ol class="reel__marks"></ol>
-      </div>
-    </div>
-  </section>
-
+  <!-- ============ I (its footage is the opening) ============ -->
   <section class="inside" id="the-one-pearl" data-pose="1" data-where="I. The pearl">
     <div class="wrap inside__grid">
       <div class="inside__text">
@@ -345,7 +320,7 @@
       <figure class="trailer">
         <button class="trailer__open" type="button" data-cinema="stg" aria-haspopup="dialog">
           <video class="trailer__loop" muted loop playsinline preload="none" poster="assets/video/stg-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/stg-trailer-loop.mp4" type="video/mp4"></video>
-          <span class="trailer__go"><b>Play the trailer</b><i>0:54</i></span>
+          <span class="trailer__go"><b>Play the trailer</b><i>0:54<span class="trailer__snd">, with sound</span></i></span>
         </button>
       </figure>
       <blockquote class="fit quote" data-open><span class="fit__ln">You can&rsquo;t</span><span class="fit__ln">outrun your</span><span class="fit__ln">shadow.</span><span class="fit__ln">You can only</span><span class="fit__ln">turn around.</span></blockquote>

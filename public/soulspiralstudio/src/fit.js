@@ -5,7 +5,7 @@
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 /** The tallest a block's letters may be, as a share of the window's height, by the block's class. */
-export const CAP = { hero__title: 0.168, gate__title: 0.6, quote: 0.15, studio__say: 0.27, end__name: 0.3, page__title: 0.2, piece__title: 0.19 };
+export const CAP = { opening__title: 0.19, gate__title: 0.6, quote: 0.15, studio__say: 0.27, end__name: 0.3, page__title: 0.2, piece__title: 0.19 };
 
 /** What a block of fitted type has to work with: how long a line may be and the tallest its letters may be. */
 export function roomFor(block, plain = false) {
@@ -20,7 +20,6 @@ export function roomFor(block, plain = false) {
   for (const k in CAP) if (block.classList.contains(k)) cap = CAP[k];
   let maxFs = innerHeight * (plain ? Math.min(cap, 0.26) : cap);
   if (upright) maxFs = Math.min(maxFs, innerW / 0.84);
-  if (block.classList.contains('hero__title')) maxFs = Math.min(maxFs, (innerH * 0.96) / (lines.length * 0.8));
   return { upright, lines, along, maxFs };
 }
 
