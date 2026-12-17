@@ -128,7 +128,7 @@ window.GARDEN = {
       title: "Games & Virtual Worlds",
       stage: "budding",
       topics: ["Games", "Art", "AI"],
-      desc: "Soul Spiral Studio: three first-person games to play in the browser, about dreams, self-discovery and soul alchemy. Plus the museum that came first.",
+      desc: "Soul Spiral Studio: four games to play in the browser, about dreams, self-discovery and soul alchemy. Plus the museum that came first.",
       planted: "2024",
       tended: "2026",
       order: 2,
@@ -139,15 +139,27 @@ window.GARDEN = {
         <p>Worlds you move through rather than scroll past — that's the thread here. I built a museum like that, and learned some game development on a course along the way. Then, like a lot of my projects, it went on the shelf. Not abandoned. Shelved. Everything has its timing, and some ideas are seeds that need their own season. The funny part is that the season nearly always comes.</p>
         <p>This one came, and it has a name now: Soul Spiral Studio.</p>
         <h2>Soul Spiral Studio</h2>
-        <p>The studio I make games under. First-person games about the first person: each one is played from inside one person, and hands you a light and a dark place to carry it through. Three so far, all playable now, in the browser.</p>
+        <p>The studio I make games under. First-person games about the first person: games about being one person, each handing you a light and a dark place to carry it through. Four so far, all playable now, in the browser.</p>
         <figure>
           <a class="fig__link" href="/soulspiralstudio" target="_blank" rel="noopener"><img src="/soulspiralstudio/assets/img/share.jpg" width="1200" height="630" alt="The Soul Spiral Studio website. Its headline reads: First-person games about the first person." loading="lazy" /></a>
           <figcaption>The studio has its own site, where each game has its trailer and its way in. <a class="ext" href="/soulspiralstudio" target="_blank" rel="noopener">Visit Soul Spiral Studio ↗&#xFE0E;</a></figcaption>
         </figure>
         <p>With the latest AI it's become wildly easier to make a game, and the season for these came. They're made for the browser first, so anyone can step inside with a click: the worlds are modelled in Blender and drawn with three.js. For bigger worlds there's still Unreal Engine. Real-time world generation is moving so fast that our weirdest dream visions are becoming things you can build, and play.</p>
-        <p>All three are about the same thing: recreating your own dreams and inner life, playing them, and learning about yourself on the way. Each follows a teaching I studied and made a video series on first — Bentov, Gurdjieff, Jung. In every game the thing in your hand is a light, not a weapon, and what you do with it is look. And there's nothing to fail: hurry, and you lose time and distance, nothing else.</p>
+        <p>All four are about the same thing: recreating your own dreams and inner life, playing them, and learning about yourself on the way. Each follows a source I studied first — an old poem, Bentov, Gurdjieff, Jung. In every game the thing in your hand is a light, not a weapon, and what you do with it is look. And there's nothing to fail: hurry, and you lose time and distance, nothing else.</p>
+        <h3>The Pearl</h3>
+        <p>The newest, after an old poem, the Hymn of the Pearl. A king's son goes down into Egypt for one pearl. He eats their food, and forgets who he is. Then a letter comes.</p>
+        <p>It's the first of the games where you see who you are. You guide the prince through paintings in ink and wash, from his father's palace down to the sea, where a serpent lies around the pearl. On the dark roads the sleepers come after him and take his strength; he runs, jumps, and drinks from bottles that say &ldquo;know yourself&rdquo;. Nobody fights, nobody dies, and the serpent is put to sleep with three names. Seven chapters, following the poem.</p>
+        <div class="vids">
+          <a class="play-card" href="/the_pearl" target="_blank" rel="noopener">
+            <img class="play-card__bg" src="/garden/assets/games-pearl-play.webp" alt="" loading="lazy" />
+            <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
+            <span class="play-card__title">The Pearl</span>
+            <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
+            <span class="play-card__note">In the browser · on a computer or a phone</span>
+          </a>
+        </div>
         <h3>The Wild Pendulum</h3>
-        <p>The newest. Inspired by the ideas of Itzhak Bentov: watch a pendulum at the end of its swing, and for one instant it stops. Bentov asked where it is in that instant.</p>
+        <p>Inspired by the ideas of Itzhak Bentov: watch a pendulum at the end of its swing, and for one instant it stops. Bentov asked where it is in that instant.</p>
         <p>The game hangs that pendulum in a teal chamber. Nine pieces on its ledges each open a world — a plain where sound draws in sand, a pond where every shard holds the whole, a watch that stops. You do two things: tune a note, and rest. Each world closes on a field note that says what is physics and what is Bentov's leap.</p>
         <div class="vids">
           <a class="play-card" href="/thewildpendulum" target="_blank" rel="noopener">
@@ -219,7 +231,7 @@ window.GARDEN = {
         </div>
         <h2>Why games</h2>
         <p>Because I think life and reality already are one. We build the game engine in our first two years, and then we spend the rest of it playing this character — one that can feel things, through different levels. A museum you walk through and a dream you play are the same move: stepping inside worlds instead of just looking at. These games are that, played on purpose.</p>
-        <p>Three up out of the ground so far. Stay tuned.</p>`,
+        <p>Four up out of the ground so far. Stay tuned.</p>`,
     },
     {
       slug: "digisol",
