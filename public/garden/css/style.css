@@ -586,6 +586,7 @@ main { position: relative; z-index: 1; }
    gain nothing from the full column */
 .note__body figure.fig--narrow { max-width: 325px; }
 .note__body figure .fig__zoom { display: block; cursor: zoom-in; }
+.note__body figure .fig__link { display: block; }
 /* a picture of another site: the whole frame is the way there */
 .note__body figure .fig__link { display: block; }
 .note__body figure .fig__link img { transition: border-color 0.25s; }

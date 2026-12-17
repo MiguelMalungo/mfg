@@ -128,30 +128,36 @@ window.GARDEN = {
       title: "Games & Virtual Worlds",
       stage: "budding",
       topics: ["Games", "Art", "AI"],
-      desc: "A museum you walk through, an art game, and two games in the making — about dreams, self-discovery and soul alchemy.",
+      desc: "Soul Spiral Studio: three first-person games to play in the browser, about dreams, self-discovery and soul alchemy. Plus the museum that came first.",
       planted: "2024",
       tended: "2026",
       order: 2,
-      href: "https://influc.my.canva.site/mfg",
-      hrefLabel: "Open the museum",
+      href: "/soulspiralstudio",
+      hrefLabel: "Visit Soul Spiral Studio",
       media: ["/garden/assets/games-peek-1.webp", "/garden/assets/games-peek-2.webp"],
       body: `
         <p>Worlds you move through rather than scroll past — that's the thread here. I built a museum like that, and learned some game development on a course along the way. Then, like a lot of my projects, it went on the shelf. Not abandoned. Shelved. Everything has its timing, and some ideas are seeds that need their own season. The funny part is that the season nearly always comes.</p>
-        <h2>A museum to walk through</h2>
-        <p>An interactive, gamified museum app for digital art and NFTs. The idea: collectors and artists should be able to walk through their own work, not scroll past it. I built it alongside <a class="wl" data-note="blend">Serenity</a> — both came out of the same period of playing with AI as a collaborator rather than as a tool.</p>
-        <p>The same instinct on a phone: a gallery you walk through in first person.</p>
+        <p>This one came, and it has a name now: Soul Spiral Studio.</p>
+        <h2>Soul Spiral Studio</h2>
+        <p>The studio I make games under. First-person games about the first person: each one is played from inside one person, and hands you a light and a dark place to carry it through. Three so far, all playable now, in the browser.</p>
+        <figure>
+          <a class="fig__link" href="/soulspiralstudio" target="_blank" rel="noopener"><img src="/soulspiralstudio/assets/img/share.jpg" width="1200" height="630" alt="The Soul Spiral Studio website. Its headline reads: First-person games about the first person." loading="lazy" /></a>
+          <figcaption>The studio has its own site, where each game has its trailer and its way in. <a class="ext" href="/soulspiralstudio" target="_blank" rel="noopener">Visit Soul Spiral Studio ↗&#xFE0E;</a></figcaption>
+        </figure>
+        <p>With the latest AI it's become wildly easier to make a game, and the season for these came. They're made for the browser first, so anyone can step inside with a click: the worlds are modelled in Blender and drawn with three.js. For bigger worlds there's still Unreal Engine. Real-time world generation is moving so fast that our weirdest dream visions are becoming things you can build, and play.</p>
+        <p>All three are about the same thing: recreating your own dreams and inner life, playing them, and learning about yourself on the way. Each follows a teaching I studied and made a video series on first — Bentov, Gurdjieff, Jung. In every game the thing in your hand is a light, not a weapon, and what you do with it is look. And there's nothing to fail: hurry, and you lose time and distance, nothing else.</p>
+        <h3>The Wild Pendulum</h3>
+        <p>The newest. Inspired by the ideas of Itzhak Bentov: watch a pendulum at the end of its swing, and for one instant it stops. Bentov asked where it is in that instant.</p>
+        <p>The game hangs that pendulum in a teal chamber. Nine pieces on its ledges each open a world — a plain where sound draws in sand, a pond where every shard holds the whole, a watch that stops. You do two things: tune a note, and rest. Each world closes on a field note that says what is physics and what is Bentov's leap.</p>
         <div class="vids">
-          <video class="vid vid--wide" style="--ar: 960 / 444" src="/garden/assets/games-walk.mp4" poster="/garden/assets/games-walk-poster.webp" muted loop playsinline preload="none"></video>
+          <a class="play-card" href="/thewildpendulum" target="_blank" rel="noopener">
+            <img class="play-card__bg" src="/garden/assets/games-wild-pendulum-play.webp" alt="" loading="lazy" />
+            <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
+            <span class="play-card__title">The Wild Pendulum</span>
+            <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
+            <span class="play-card__note">In the browser · best with a trackpad or mouse, and sound</span>
+          </a>
         </div>
-        <p>If you'd like your own version — your collection, your space — <a class="ext" href="/contact">get in touch</a>.</p>
-        <h2>A game in the gallery</h2>
-        <p>An art game, set in a gallery. Each round a clue describes an artist — the Spaniard who co-founded Cubism and painted <em>Guernica</em>; the Russian who wrote <em>Concerning the Spiritual in Art</em> — and you play against the clock to get it right. When you do, the screen shouts <em>Right on!!!</em></p>
-        <div class="vids">
-          <video class="vid" style="--ar: 540 / 1124" src="/garden/assets/games-play.mp4" poster="/garden/assets/games-play-poster.webp" muted loop playsinline preload="none"></video>
-        </div>
-        <h2>Two I'm making</h2>
-        <p>With the latest AI it's become wildly easier to make a game, and the season for these two has come. I'm making them now. The first is built for the browser, so anyone can step inside with a click; for bigger worlds there's still Unreal Engine, with the 3D assets modelled in Blender. Real-time world generation is moving so fast that our weirdest dream visions are becoming things you can build, and play.</p>
-        <p>Both are about the same thing: recreating your own dreams and playing them, and learning about yourself on the way. I've made a video series on Instagram for each — the themes the games are built around.</p>
         <h3>The 4th Way</h3>
         <p>After Gurdjieff's Fourth Way: the work of observing yourself while you live, rather than leaving life to do it. <a class="ext" href="https://www.instagram.com/reel/DfDi_2aIItg/" target="_blank" rel="noopener noreferrer">The series on Instagram ↗&#xFE0E;</a></p>
         <p>The first prototype is playable now, in the browser. Here is its trailer, and the way in.</p>
@@ -199,9 +205,21 @@ window.GARDEN = {
           <a href="/garden/assets/games-shadow-map.webp" target="_blank" rel="noopener noreferrer" class="fig__zoom"><img src="/garden/assets/games-shadow-map.webp" alt="Infographic: the mechanics of shadow integration — personal and archetypal shadow, three integration techniques, and the alchemical stages nigredo, albedo and rubedo" loading="lazy" /></a>
           <figcaption>The philosophy behind the game: the shadow, projection, dreams, and the alchemy that turns them to gold. <a class="ext" href="/garden/assets/games-shadow-map.webp" target="_blank" rel="noopener noreferrer">Full size ↗&#xFE0E;</a></figcaption>
         </figure>
+        <h2>A museum to walk through</h2>
+        <p>Before the studio, there was this. An interactive, gamified museum app for digital art and NFTs. The idea: collectors and artists should be able to walk through their own work, not scroll past it. I built it alongside <a class="wl" data-note="blend">Serenity</a> — both came out of the same period of playing with AI as a collaborator rather than as a tool. <a class="ext" href="https://influc.my.canva.site/mfg" target="_blank" rel="noopener noreferrer">Open the museum ↗&#xFE0E;</a></p>
+        <p>The same instinct on a phone: a gallery you walk through in first person.</p>
+        <div class="vids">
+          <video class="vid vid--wide" style="--ar: 960 / 444" src="/garden/assets/games-walk.mp4" poster="/garden/assets/games-walk-poster.webp" muted loop playsinline preload="none"></video>
+        </div>
+        <p>If you'd like your own version — your collection, your space — <a class="ext" href="/contact">get in touch</a>.</p>
+        <h2>A game in the gallery</h2>
+        <p>An art game, set in a gallery. Each round a clue describes an artist — the Spaniard who co-founded Cubism and painted <em>Guernica</em>; the Russian who wrote <em>Concerning the Spiritual in Art</em> — and you play against the clock to get it right. When you do, the screen shouts <em>Right on!!!</em></p>
+        <div class="vids">
+          <video class="vid" style="--ar: 540 / 1124" src="/garden/assets/games-play.mp4" poster="/garden/assets/games-play-poster.webp" muted loop playsinline preload="none"></video>
+        </div>
         <h2>Why games</h2>
         <p>Because I think life and reality already are one. We build the game engine in our first two years, and then we spend the rest of it playing this character — one that can feel things, through different levels. A museum you walk through and a dream you play are the same move: stepping inside worlds instead of just looking at. These games are that, played on purpose.</p>
-        <p>Seeds coming up out of the ground. Stay tuned.</p>`,
+        <p>Three up out of the ground so far. Stay tuned.</p>`,
     },
     {
       slug: "digisol",
