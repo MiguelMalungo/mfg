@@ -41,6 +41,11 @@ try {
 }
 
 E.audio = audio; // (scenes/sound.js sends its sounds through E.audio.bus)
+// (the song turns on the poem's words, whoever puts them up: the feast's slows as he falls asleep; audio.js, VERSES)
+if (audio?.words && E.ui?.card) {
+  const card = E.ui.card.bind(E.ui);
+  E.ui.card = (line, ...a) => (audio.words(line), card(line, ...a));
+}
 
 // (a phone lets sound start only inside a finished tap or a key; the title's own unlock comes 0.8 s after it)
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown'])
@@ -105,7 +110,6 @@ if (storyMode) {
     if (E.picture?.living) E.picture.living.wait = false;
     story.begin();
     audio?.unlock?.();
-    audio?.air?.(0.5);
   };
   if (!at || params.has('title')) {
     const saved = story.resumeAt();
@@ -121,8 +125,7 @@ if (storyMode) {
   title?.makePause?.({
     onPause: (on) => {
       E.state.hold = !!on;
-      audio?.stopAll && on && audio.air?.(0);
-      if (!on) audio?.air?.(0.5);
+      audio?.hush?.(on);
     },
     onMute,
     muted: muted(),

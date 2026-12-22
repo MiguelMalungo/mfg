@@ -101,6 +101,8 @@ const maishan = {
     carryLoad(S);
     if (S.ch.ground) stone(S, 'stall_front', { w: 1.6, h: 0.8, d: 1.0, color: 0x6e5a44, name: 'stall' });
     for (const [id, m] of [['merchantA', 'merchant_a'], ['merchantB', 'merchant_b'], ['merchantC', 'merchant_c']]) await S.cast.add({ id, who: 'merchant', variant: m.slice(-1), at: S.mark(m), tall: 1.7 });
+    // (the porter carries his sack along the stalls and back; the paper one could only stand)
+    { const m = S.mark('merchant_c'); if (m) S.cast.get('merchantC').roam?.([{ x: m.x - 3.8, z: m.z + 0.9 }, { x: m.x + 0.9, z: m.z + 0.2 }], { speed: 0.7, rest: [2, 6] }); }
     // (both start at his side, a step behind and toward the picture's middle, inside the window: the judges saw them
     // far from him and one cut by the left edge in the opening frame; cast-r23)
     {

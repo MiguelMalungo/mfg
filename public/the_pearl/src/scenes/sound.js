@@ -8,10 +8,18 @@
  */
 let ctx = null;
 let out = null;
+let game = null; // the game's own sound (audio.js), when there is one
 const log = [];
 let noiseBuf = null;
 
 function wake(E) {
+  // (The game's sound has no context before the player's first press, and a scene may be built before that: a saved game
+  // opens under the title. So it is only remembered here and asked for its context at each sound, in live(). Then these
+  // sounds always follow the sound button, the pause and audio.js's loudness, and never start a context of their own.)
+  if (E?.audio && 'bus' in E.audio) {
+    game = E.audio;
+    return null;
+  }
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
@@ -30,7 +38,13 @@ function wake(E) {
   resume();
   return ctx;
 }
-const live = () => ctx && ctx.state === 'running';
+const live = () => {
+  if (game) {
+    ctx = game.ctx;
+    out = game.bus;
+  }
+  return !!ctx && !!out && ctx.state === 'running';
+};
 
 function noise() {
   if (noiseBuf) return noiseBuf;
@@ -185,34 +199,13 @@ export function makeSound(E) {
       src.stop(t + 0.5);
     },
     /**
-     * A held sound that follows a level: wind for the flight. Returns { set(level 0..1, pitch 0..1), stop() }.
+     * Once the flight's wind, a held noise that followed the bird's speed. Silent since 2026-12-22: the owner found the
+     * wind made in code disturbing, and the level's song plays instead (audio.js). It still answers { set, stop }, so
+     * flight.js is as it was; the old one is in sound.js.before-songs.
      */
     wind() {
       log.push(['wind']);
-      if (!live()) return { set() {}, stop() {} };
-      const src = ctx.createBufferSource();
-      src.buffer = noise();
-      src.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = 'bandpass';
-      f.Q.value = 0.9;
-      f.frequency.value = 500;
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      src.connect(f).connect(g).connect(out);
-      src.start();
-      return {
-        set(level, pitch = 0.5) {
-          const t = ctx.currentTime;
-          g.gain.setTargetAtTime(0.12 * level, t, 0.2);
-          f.frequency.setTargetAtTime(300 + 900 * pitch, t, 0.3);
-        },
-        stop() {
-          const t = ctx.currentTime;
-          g.gain.setTargetAtTime(0, t, 0.3);
-          src.stop(t + 1.5);
-        },
-      };
+      return { set() {}, stop() {} };
     },
   };
   return S;

@@ -1,0 +1,35 @@
+{
+ "loop": 64,
+ "pre": 0.25,
+ "rate": 24000,
+ "songs": {
+  "1": {
+   "dir": "chrysalis-room",
+   "title": "Chrysalis Room"
+  },
+  "2": {
+   "dir": "the-descent",
+   "title": "The Descent"
+  },
+  "3": {
+   "dir": "the-watch-that-stops",
+   "title": "The Watch That Stops"
+  },
+  "4": {
+   "dir": "the-receiver",
+   "title": "The Receiver"
+  },
+  "5": {
+   "dir": "the-still-pond",
+   "title": "The Still Pond"
+  },
+  "6": {
+   "dir": "the-tide",
+   "title": "The Tide"
+  },
+  "7": {
+   "dir": "the-ladder",
+   "title": "The Ladder"
+  }
+ }
+}

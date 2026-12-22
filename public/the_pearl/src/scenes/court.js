@@ -118,6 +118,8 @@ const TARGET = {
     scrollD: 7.6, // (before him, and before the place's near-table hide shape (8.3..9.1 m), which hid its seal end)
     table: [602, 697, 702, 764], // (t_table: the low table's left end)
     lantern: [796, 696, 838, 767], // (t_lantern: the dark lantern)
+    kneels: 86, // (12-22: the same youth with a real body, on his knees as painted: the painted one's height, px)
+    warmth: [0.86, 0.68, 0.48], // (and the letter's light on him)
     sleeper: [736, 764, 95], // (the kinsman asleep, head on the table: his card's foot and height, px; the card's own
     // table top then stands on the target's row, 705, his head at x 730, just right of the plume)
     head: [600, 692], // (the boy's head, propped toward the table: his own head is brought over it)
@@ -961,13 +963,16 @@ function figOp(run, root, k) {
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m) continue;
       if (!m.userData.courtOp) {
-        const op0 = m.opacity, tr0 = m.transparent;
+        // (a solid body is not blended, or his far side would show through him: he comes and goes as grains of ink)
+        const op0 = m.opacity, tr0 = m.transparent, ah0 = m.alphaHash, body = /^folk_|^person_/.test(root.name) && !tr0;
         m.userData.courtOp = { op0 };
-        m.transparent = true;
+        if (body) m.alphaHash = true;
+        else m.transparent = true;
         m.needsUpdate = true;
         run.onEnd(() => {
           m.opacity = op0;
           m.transparent = tr0;
+          m.alphaHash = ah0;
           m.needsUpdate = true;
           delete m.userData.courtOp;
         });
@@ -1041,8 +1046,12 @@ async function servantsFor(run) {
       // (round 2: all three look a_court, the tray held out level; solid dark as the target's, and a little fuller:
       // the judges read b_court and the thin cards as spindly sticks with no tray)
       const sv = await cast.add({ id: `servant_${i + 1}`, who: 'servant', variant: 'a_court', pose: 'stand', at, face: null, tallExact: first ? 1.6 : tall });
-      sv.root.scale.x *= 1.2; // (the target's are broad robed backs; ours side-on, so a little fuller, not so wide the trays meet)
-      inkDark(run, sv.root, 0.28);
+      // (12-22: they have real bodies now, folk.js, in the painting's dark robes; a paper one is made fuller and darkened as before)
+      if (sv.folk) run.E.look?.figure?.(sv.root, { tone: 0.6 });
+      else {
+        sv.root.scale.x *= 1.2; // (the target's are broad robed backs; ours side-on, so a little fuller, not so wide the trays meet)
+        inkDark(run, sv.root, 0.28);
+      }
       if (first) {
         sv.face?.('hero');
         offerer = sv;
@@ -2088,16 +2097,23 @@ async function wakeThings(run, dHero) {
   const kinMats = [];
   try {
     const cast = await ownCast(run);
-    k = await cast.add({ id: 'kinsman_asleep', who: 'kinsman', variant: 'a', pose: 'asleep', at: { x: kg.x, z: kg.z, facing: 0 }, face: null });
+    k = await cast.add({ id: 'kinsman_asleep', who: 'kinsman', variant: 'a', body: 'a_low', pose: 'asleep', at: { x: kg.x, z: kg.z, facing: 0 }, face: null });
     // (its card's own height as drawn, measured, brought to the target's)
     const r = k.root;
     r.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(r);
     const hNow = box.isEmpty() ? r.userData.tall : box.max.y - box.min.y;
-    if (hNow > 0.05) r.scale.multiplyScalar(pxMetres(run, Wk.sleeper[2], dK) / hNow);
+    if (hNow > 0.05) r.scale.multiplyScalar(pxMetres(run, k.folk ? Wk.kneels : Wk.sleeper[2], dK) / hNow);
     // (lit by the lamp as the target's youth is: the card's hour tone times a warm light, so his shirt, arms and head
     // read; its ink stays ink)
-    r.traverse((o) => {
+    // (12-22: with a real body, folk.js, he is on his knees at the low table as the painting has him, and the letter
+    // before him lights the side of him that is turned to it; its light goes with the night)
+    if (k.folk) {
+      const letter = { x: kg.x - 0.7, z: kg.z + 1.5, y: 1.1, reach: 2.4, tone: Wk.warmth, lit: 1 };
+      E.look?.lamps?.([letter]);
+      run.every(() => void (letter.lit = kinK.value));
+      run.onEnd(() => E.look?.lamps?.(null));
+    } else r.traverse((o) => {
       if (!o.isMesh || !o.material?.map) return;
       const m = o.material;
       // (quick-plates-1, the judge: "a hard-edged model with white highlights": no sharpening of his card (it read

@@ -101,6 +101,8 @@ const egypt = {
       const fm = S.ch.marks?.[id] || S.def.marks?.[id];
       if (!fm || (look && Math.hypot(fm.x - look.x, fm.z - look.z) < 8)) continue;
       S.obj.far.push(await S.cast.add({ id: 'townsfolk_' + id, who: 'townsfolk', variant: v, at: S.mark(id), tall: 1.7 }));
+      // (about their own business up the strand and back, never nearer him; the paper ones could only stand)
+      S.obj.far.at(-1).roam?.([{ x: fm.x + (id === 'far_a' ? 3.2 : -3.4), z: fm.z - 0.1 }, { x: fm.x, z: fm.z }], { speed: id === 'far_a' ? 0.85 : 0.6, rest: [2, 6] });
     }
     S.every(() => {
       if (!S.obj.staring) return;
@@ -204,7 +206,15 @@ const egypt = {
       },
     },
     { act: 'kinsman', skipIf: (S) => nearKin(S) < 2.4 }, // (walking up to him begins it; the lead, 12-14)
-    { do: (S) => S.obj.kinsman && (S.obj.kinsman.enabled = false) },
+    {
+      do: (S) => {
+        if (S.obj.kinsman) S.obj.kinsman.enabled = false;
+        // (12-22: he comes up to him, his lamp in his hand. His word reaches four metres and a phone sees under two to
+        // each side: "there I saw my kinsman" was said there with nobody but the prince on the picture)
+        const k = S.cast.get('kinsman'), h = S.E.hero.pos, d = nearKin(S), to = 1.15 / d;
+        if (k?.folk && d > 1.3) k.walkTo({ x: h.x + (k.pos.x - h.x) * to, z: h.z + (k.pos.z - h.z) * to }, { speed: 1 });
+      },
+    },
     { line: 'J24_25', sec: 7 },
     {
       do: (S) =>

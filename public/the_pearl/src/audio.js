@@ -1,41 +1,89 @@
-// audio.js: every sound of The Pearl, made in code with Web Audio (no files, no downloads). Quiet and soft:
-// all sound goes through one bus -> master gain 0.35 -> gentle lowpass -> soft compressor -> mute gain -> speakers.
+// audio.js: every sound of The Pearl.
 //
-//   import { makeAudio, HOME_NOTES, SONGS } from './audio.js';
+// Each level has its song, and nothing hisses or hums beside it (2026-12-22, the owner: "you can put the songs we have
+// in the pendulum game project one in each level. the sound now is distubing"). The songs are the owner's own, from The
+// Wild Pendulum, each in three parts that are loops of one length (web/tools/songs.py makes them from that project):
+// ground (the long tones), voice (the melody), beat (the drums). SONGS says which level has which; PLACES how much of
+// each part a place hears, after the script's notes on the songs (SCRIPT.md: "a walking song that loses an instrument
+// at each stop"); VERSES what changes when a verse of the poem is said. The wind, the water and the low tone by the
+// sleepers that were here until then are gone (audio.js.before-songs has them). Footsteps, bells and breaths stay,
+// small and soft, under the songs.
+//
+//   import { makeAudio } from './audio.js';
 //   const audio = makeAudio();
-//   audio.unlock()              create/resume the AudioContext; call from a user gesture (the title's start).
-//                               Until then every method below is a silent no-op (bed levels and the song asked
-//                               for are remembered and start on unlock). Returns a promise of true/false.
+//   audio.unlock()              create/resume the AudioContext; call from a user gesture (the title's start). Until then
+//                               all is silent; the song asked for is fetched, and starts on unlock. Returns a promise
+//                               of true/false.
 //   audio.mute(on?)             set or toggle mute (ramped); remembered in localStorage 'pearl.mute'. Returns muted.
 //   audio.muted                 getter
-//   audio.air(level 0..1)       wind bed: filtered noise with slow movement; cross-fades over ~2 s
-//   audio.water(level 0..1)     running water in channels: bandpassed noise with small bubbling; same fade
-//   audio.drone(level 0..1)     low uneasy tone near the sleepers (detuned oscillators, slow beating); same fade
+//   audio.song(level, place)    the level's song as this place hears it. The same song goes on from place to place;
+//                               another level's comes in once the old one has faded. null: no song.
+//   audio.words(line)           a line is shown (what ui.card gets: { src: 'J 35', t }): the song may turn on it
+//   audio.hush(on)              the song draws back (the pause)
 //   audio.step(kind, strength)  one footstep; kind: stone | sand | grass | wood | water | carpet; strength 0..1
 //   audio.breath(on, {period})  the serpent's breath, a long in and out looping every `period` s (default 6)
 //   audio.breathPhase()         -1..1 synced to what is heard: positive = out-breath (time the Speak to it); 0 if off
 //   audio.note(i)               sung note for name i (0 Father, 1 Brother, 2 Mother) = HOME_NOTES[i]; 0.4 s attack, 2.5 s
 //   audio.chime()               small bright two-note sound for taking a thing
-//   audio.song(chapter, url?)   a song per chapter, streamed through an <audio> element at low volume, cross-faded.
-//                               url omitted -> SONGS[chapter]; null -> no song (fades out any playing): not an error.
 //   audio.stopAll(fade = 1)     fade everything out over `fade` seconds
+//   audio.status()              what plays now, for the tests (nobody who builds this can hear it)
+//   audio.air, water, drone     nothing, since 2026-12-22 (story.js and main.js still call them)
 //
 //   _render(seconds, fn)        test helper: runs fn(audio, at) on an OfflineAudioContext, at(t, cb) runs cb(audio)
-//                               at time t; resolves { peak, rms, buffer }.
+//                               at time t; resolves { peak, rms, buffer }. The small sounds only, no songs.
 
-export const HOME_NOTES = [293.66, 329.63, 440.0]; // D4, E4, A4: the first three notes of the home tune (pentatonic)
-export const SONGS = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null }; // the owner brings files later
+export const HOME_NOTES = [293.66, 329.63, 440.0]; // D4, E4, A4: in the songs' own keys (E minor and B minor)
 
-const MASTER = 0.35, FADE = 2, SONG_VOL = 0.3, KEY = 'pearl.mute';
+/* ───────── which song, how much of it, and when it changes: all by these three tables ───────── */
+export const SONGS = {
+  1: { dir: 'chrysalis-room', title: 'Chrysalis Room' }, // The House of the East: the home song
+  2: { dir: 'the-descent', title: 'The Descent' }, // The Road Down
+  3: { dir: 'the-watch-that-stops', title: 'The Watch That Stops' }, // Egypt: the feast and the sleep
+  4: { dir: 'the-receiver', title: 'The Receiver' }, // The Letter
+  5: { dir: 'the-still-pond', title: 'The Still Pond' }, // The Serpent and the Pearl
+  6: { dir: 'the-tide', title: 'The Tide' }, // The Way Home and the Robe
+  7: { dir: 'the-ladder', title: 'The Ladder' }, // The Gate
+};
+// [ground, voice, beat], each 0..1
+const PLACES = {
+  hall: [1, 1, 0], hallend: [1, 1, 0], stair: [1, 0.85, 0.7], //      home; the beat joins as he sets out
+  road: [1, 1, 1], maishan: [1, 1, 0], sarbug: [1, 0, 0], //          the walking song loses an instrument at each stop
+  egypt: [1, 0.85, 0.5], court: [1, 1, 1], //                         the harbour; the feast, the merriest
+  east: [0.35, 1, 0], courtnight: [0.8, 0, 0], //                     one small voice; then the dark, waiting for it
+  bay: [1, 0.45, 0], coils: [1, 0.35, 0], //                          each name lets more of the melody in
+  shore: [1, 0, 0], homeroad: [1, 0, 1], robe: [1, 1, 0.6], //        and gains one back at each place
+  stairup: [1, 0.85, 0.6], received: [1, 1, 0], //                    climbing; then his bow
+};
+// at a verse (its number as on the page; W is the other translation's), until the next one or the next place
+const VERSES = {
+  // the feast's song thins as he forgets, and goes down to half its speed as he falls asleep: the watch that stops
+  court: { 'J 33': { mix: [1, 1, 0.45] }, 'J 34': { mix: [1, 0.8, 0] }, 'J 35': { mix: [0.9, 0.8, 0], rate: 0.5 } },
+  east: { 'J 37': { mix: [1, 1, 0] }, W: { mix: [1, 1, 1] } }, //     answered; and the letter flies
+  courtnight: { W: { mix: [0.8, 1, 0] }, 'J 53': { mix: [1, 1, 0] }, 'J 56': { mix: [1, 1, 0.7] } }, // it speaks; he remembers
+  bay: { W: { mix: [1, 1, 0] } },
+  coils: { 'J 61': { mix: [1, 1, 0.6] } }, //                         the pearl is his
+  received: { 'J 102': { mix: [1, 1, 0.7] } }, //                     "with sweet voices": all of it
+};
+// over the minutes the melody and the beat come and go by themselves, so that a loop of a minute is not heard as one:
+// a number for each 16 s of the song, round and round
+const TURNS = {
+  ground: [1],
+  voice: [1, 1, 1, 1, 0.45, 0.45, 0.8, 1, 1, 1, 1, 1, 0.8, 0.5, 0.35, 0.6],
+  beat: [1, 1, 1, 1, 1, 1, 0.6, 0.3, 0.3, 0.6, 1, 1, 1, 1, 1, 0.6],
+};
+
+const DIR = 'assets/music/', PARTS = ['ground', 'voice', 'beat'];
+const LOOP = 64, PRE = 0.25, RATE = 24000; // (songs.py: a turn's length, what is written before and after it, its rate)
+const SONG_VOL = 0.85, HUSHED = 0.3; // the song's loudness (about -20 LUFS, -23 on a phone's small speaker); and its share while the game is paused
+const SMALL = 0.2; // the small sounds, all together
+const KEY = 'pearl.mute';
 const clamp01 = (v) => Math.min(1, Math.max(0, +v || 0));
+const wait = (sec) => new Promise((r) => setTimeout(r, sec * 1000));
 
 export function makeAudio(opts = {}) {
-  let ctx = null, out = null, muteG = null, noise = null, bubbles = null;
+  let ctx = null, out = null, muteG = null, songG = null, noise = null;
   let isMuted = opts.context ? false : readMute();
-  const want = { air: 0, water: 0, drone: 0 }, beds = {};
-  let br = null;                                   // the serpent's breath while it runs
-  let wantSong = null, cur = null, ticker = 0;     // songs
-  const els = new Set();
+  let br = null; // the serpent's breath while it runs
 
   function readMute() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
   function saveMute() { try { localStorage.setItem(KEY, isMuted ? '1' : '0'); } catch (e) { /* private mode */ } }
@@ -43,20 +91,21 @@ export function makeAudio(opts = {}) {
 
   // ---- graph helpers ----
   function build() {
-    const lp = filt('lowpass', 7500, 0.5), comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.knee.value = 14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
-    out = gain(MASTER); muteG = gain(isMuted ? 0 : 1);
-    out.connect(lp).connect(comp).connect(muteG).connect(ctx.destination);
-    noise = makeNoise(4); bubbles = makeBubbles(6);
+    muteG = gain(isMuted ? 0 : 1); muteG.connect(ctx.destination);
+    songG = gain(SONG_VOL); songG.connect(muteG);
+    // the small sounds: rounded off above and held down, so that none of them stands out of the song
+    const lp = filt('lowpass', 4200, 0.5), comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -26; comp.knee.value = 14; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.25;
+    out = gain(SMALL); out.connect(lp).connect(comp).connect(muteG);
+    noise = makeNoise(4);
   }
   function gain(v) { const g = ctx.createGain(); g.gain.value = v; return g; }
   function filt(type, f, q) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
   function osc(type, f) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; return o; }
   function loop(buf) { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(now(), Math.random() * buf.duration); return s; }
-  function lfo(f, depth, param) { const o = osc('sine', f), g = gain(depth); o.connect(g).connect(param); o.start(now() + Math.random() * 2); return o; }
   function glide(param, v, tau) {                 // smooth move from wherever the value is now
     const t = now();
-    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t); else { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); }
+    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t); else { const at = param.value; param.cancelScheduledValues(t); param.setValueAtTime(at, t); }
     param.setTargetAtTime(v, t, Math.max(0.01, tau));
   }
   function makeNoise(secs) {                       // stereo white noise, two independent channels
@@ -64,82 +113,130 @@ export function makeAudio(opts = {}) {
     for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
     return b;
   }
-  function makeBubbles(secs) {                     // a loop of tiny rising sine blips scattered left and right
-    const sr = ctx.sampleRate, n = secs * sr | 0, b = ctx.createBuffer(2, n, sr), L = b.getChannelData(0), R = b.getChannelData(1);
-    for (let k = 0; k < secs * 13; k++) {
-      const t0 = Math.random() * n | 0, f0 = 320 + Math.random() * 900, len = (0.015 + Math.random() * 0.045) * sr | 0;
-      const amp = 0.04 + Math.random() * 0.1, pan = Math.random();
-      let ph = 0;
-      for (let i = 0; i < len; i++) {
-        const x = i / len; ph += 2 * Math.PI * f0 * (1 + 1.4 * x) / sr;
-        const s = Math.sin(ph) * amp * (1 - Math.exp(-i / (0.002 * sr))) * Math.exp(-4 * x);
-        const j = (t0 + i) % n; L[j] += s * (1 - pan); R[j] += s * pan;
-      }
-    }
-    return b;
-  }
   function curve(fn, n = 1025) { const c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = fn(i / (n - 1) * 2 - 1); return c; }
   const stopLater = (nodes, t) => nodes.forEach((o) => { try { o.stop(t); } catch (e) { /* already stopped */ } });
 
-  // ---- beds: air, water, drone (built on first use, torn down a while after they reach 0) ----
-  const makers = {
-    air() {
-      const src = loop(noise), lp = filt('lowpass', 420, 0.6), sway = gain(0.75), g = gain(0);
-      const l = [lfo(0.06, 260, lp.frequency), lfo(0.17, 90, lp.frequency), lfo(0.045, 0.25, sway.gain)];
-      src.connect(lp).connect(sway).connect(g).connect(out);
-      return { g, scale: 1.0, nodes: [src, ...l] };
-    },
-    water() {
-      const src = loop(noise), bp = filt('bandpass', 1000, 0.6), hp = filt('highpass', 260, 0.7), ripple = gain(0.85), g = gain(0);
-      const bub = loop(bubbles), bubG = gain(0.7);
-      const l = [lfo(0.11, 300, bp.frequency), lfo(0.7, 0.12, ripple.gain), lfo(0.23, 0.08, ripple.gain)];
-      src.connect(bp).connect(hp).connect(ripple).connect(g);
-      bub.connect(bubG).connect(g); g.connect(out);
-      return { g, scale: 0.7, nodes: [src, bub, ...l] };
-    },
-    drone() {
-      const lp = filt('lowpass', 190, 1.5), g = gain(0), body = gain(0.5);
-      const o = [osc('triangle', 55), osc('sawtooth', 55.7), osc('sine', 58.27), osc('sine', 82.6)];   // A1, a beat, a rub, a sour fifth
-      const lv = [0.9, 0.35, 0.3, 0.18];
-      o.forEach((x, i) => { x.connect(gain(lv[i])).connect(lp); x.start(now()); });
-      const l = [lfo(0.08, 60, lp.frequency), lfo(0.13, 0.15, body.gain)];
-      lp.connect(body).connect(g).connect(out);
-      return { g, scale: 0.45, nodes: [...o, ...l] };
-    },
-  };
-  function bed(name, level, tau = FADE / 3) {
-    want[name] = level = clamp01(level);
-    if (!ctx) return;
-    let b = beds[name];
-    if (!b) { if (level <= 0) return; b = beds[name] = makers[name](); }
-    glide(b.g.gain, level * b.scale, tau);
-    if (level <= 0) setTimeout(() => {
-      if (want[name] <= 0 && beds[name] === b) { stopLater(b.nodes, now()); b.g.disconnect(); delete beds[name]; }
-    }, (tau * 6 + 0.5) * 1000);
+  // ---- the songs ----
+  const M = { want: null, place: null, mix: [0, 0, 0], rate: 1, hushed: false, on: null, busy: false, got: null, failed: null };
+  let ticker = 0;
+
+  /** The three parts' files, as they come; the last level's are dropped. A part that is missing is left out. */
+  function fetchSong(level) {
+    if (M.got?.level === level) return M.got.files;
+    const files = Promise.all(PARTS.map((p) => fetch(`${DIR}${SONGS[level].dir}/${p}.m4a`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)));
+    M.got = { level, files };
+    return files;
+  }
+  /** Decoded at the files' own rate, half of a phone's own: a song then takes 37 MB of its memory and not 74. */
+  async function decode(bytes) {
+    if (!bytes) return null;
+    const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+    const by = (c, b) => new Promise((ok, no) => { const p = c.decodeAudioData(b, ok, no); if (p?.then) p.then(ok, no); });
+    try { return await by(new OAC(2, 1, RATE), bytes.slice(0)); } catch (e) { /* (a browser that will not: at its own rate) */ }
+    try { return await by(ctx, bytes); } catch (e) { return null; }
+  }
+  /** Brings what plays to what is wanted: the old song fades and is let go, and only then the new one is unpacked. */
+  async function change() {
+    if (M.busy || opts.context) return;
+    M.busy = true;
+    try {
+      while ((M.on?.level ?? null) !== M.want) {
+        const level = M.want;
+        if (M.failed === level && level !== null) break;     // (asked again at the next place)
+        const files = level !== null && !isMuted ? fetchSong(level) : null;
+        if (!ctx) break;                                      // (locked: it is fetched, and starts on unlock)
+        if (M.on) { const old = M.on; M.on = null; await end(old); continue; }
+        if (!files) break;                                    // (muted: nothing is fetched until the sound is on)
+        const bufs = [];
+        for (const f of await files) bufs.push(await decode(f));
+        M.got = null;
+        if (M.want !== level) continue;
+        if (!bufs.some(Boolean)) { M.failed = level; console.warn('audio: no song for level', level); break; }
+        begin(level, bufs);
+      }
+    } finally { M.busy = false; }
+    follow();
+  }
+  function begin(level, bufs) {
+    const t = now() + 0.08, S = { level, parts: {}, rate: 1, at: 0, last: t };
+    PARTS.forEach((p, i) => {
+      if (!bufs[i]) return;
+      const src = ctx.createBufferSource(), g = gain(0);
+      src.buffer = bufs[i]; src.loop = true; src.loopStart = PRE; src.loopEnd = PRE + LOOP; // (one whole turn, wherever the format put its start)
+      src.connect(g).connect(songG); src.start(t, PRE);       // (all three at one time, so they stay together)
+      S.parts[p] = { src, g, v: 0 };
+    });
+    M.on = S;
+    ticker ||= setInterval(follow, 1000);
+  }
+  async function end(S, sec = 2.6) {
+    for (const p of Object.values(S.parts)) glide(p.g.gain, 0, sec / 4);
+    await wait(sec);
+    for (const p of Object.values(S.parts)) { try { p.src.stop(); } catch (e) { /* stopped */ } p.src.disconnect(); p.src.buffer = null; p.g.disconnect(); }
+  }
+  /** Once a second, and at every change: the parts as this place, this verse and this minute have them. */
+  function follow() {
+    const S = M.on;
+    if (!S || !ctx) { if (ticker && !M.busy) { clearInterval(ticker); ticker = 0; } return; }
+    const t = now();
+    if (t > S.last) { S.at += (t - S.last) * S.rate; S.last = t; }
+    const turn = Math.floor(S.at / 16);
+    PARTS.forEach((p, i) => {
+      const P = S.parts[p], v = M.mix[i] * TURNS[p][turn % TURNS[p].length];
+      if (P && Math.abs(v - P.v) > 0.005) { P.v = v; glide(P.g.gain, v, S.at < 1 ? 1 : 2); } // (some six seconds: nothing jumps)
+    });
+    if (S.rate !== M.rate) { S.rate = M.rate; for (const P of Object.values(S.parts)) glide(P.src.playbackRate, M.rate, 2.4); }
+  }
+  function song(level, place) {
+    M.want = SONGS[level] ? +level : null;
+    M.place = place ?? null;
+    M.mix = PLACES[place] || [1, 1, 0.6];
+    M.rate = 1;
+    M.failed = null;
+    follow(); change();
+  }
+  function words(line) {
+    const v = line?.src && VERSES[M.place]?.[line.src];
+    if (!v) return;
+    if (v.mix) M.mix = v.mix;
+    if (v.rate) M.rate = v.rate;
+    follow();
+  }
+  function hush(on) {
+    M.hushed = !!on;
+    if (ctx) glide(songG.gain, SONG_VOL * (M.hushed ? HUSHED : 1), 0.35);
+  }
+  function status() {
+    const S = M.on, r = (x) => +x.toFixed(3);
+    return {
+      state: ctx?.state ?? 'locked', muted: isMuted, want: M.want, place: M.place, level: S?.level ?? null, title: S ? SONGS[S.level].title : null,
+      mix: M.mix, parts: S ? Object.fromEntries(Object.entries(S.parts).map(([k, p]) => [k, r(p.g.gain.value)])) : null,
+      rate: S ? r(Object.values(S.parts)[0].src.playbackRate.value) : null, at: S ? r(S.at) : null, song: songG ? r(songG.gain.value) : null,
+    };
   }
 
-  // ---- footsteps ----
+  // ---- footsteps: a soft pat, felt more than heard ----
   const STEPS = {          // f: filter centre, q, d: length (s), thump: low knock (Hz, 0 = none), a: loudness
-    stone: { f: 900, q: 1.1, d: 0.09, thump: 95, a: 0.9 },
-    sand: { f: 2400, q: 0.6, d: 0.16, thump: 0, a: 0.6 },
-    grass: { f: 3400, q: 0.5, d: 0.13, thump: 0, a: 0.5 },
-    wood: { f: 520, q: 3, d: 0.11, thump: 130, a: 0.9 },
-    water: { f: 1300, q: 1.4, d: 0.22, thump: 0, a: 0.7 },
-    carpet: { f: 600, q: 0.7, d: 0.08, thump: 70, a: 0.5 },
+    stone: { f: 520, q: 0.9, d: 0.1, thump: 95, a: 0.8 },
+    sand: { f: 1100, q: 0.6, d: 0.17, thump: 0, a: 0.55 },
+    grass: { f: 1500, q: 0.5, d: 0.14, thump: 0, a: 0.45 },
+    wood: { f: 380, q: 1.6, d: 0.11, thump: 120, a: 0.8 },
+    water: { f: 800, q: 1.0, d: 0.22, thump: 0, a: 0.6 },
+    carpet: { f: 420, q: 0.7, d: 0.09, thump: 70, a: 0.5 },
   };
   function step(kind = 'stone', strength = 0.6) {
     if (!ctx) return;
     const s = STEPS[kind] || STEPS.stone, k = clamp01(strength), t = now(), v = 1 + (Math.random() - 0.5) * 0.25;
     const src = ctx.createBufferSource(), f = filt('bandpass', s.f * v * (0.7 + 0.5 * k), s.q), g = gain(0);
     src.buffer = noise; src.playbackRate.value = v;
-    const peak = (0.15 + 0.45 * k) * s.a, d = s.d * v;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const peak = (0.08 + 0.22 * k) * s.a, d = s.d * v;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     src.connect(f).connect(g).connect(out); src.start(t, Math.random() * 3, d + 0.05);
     if (s.thump) {
       const o = osc('sine', s.thump * v), tg = gain(0);
       o.frequency.exponentialRampToValueAtTime(s.thump * v * 0.6, t + 0.07);
-      tg.gain.setValueAtTime(0, t); tg.gain.linearRampToValueAtTime(peak * 0.9, t + 0.004); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-      o.connect(tg).connect(out); o.start(t); o.stop(t + 0.1);
+      tg.gain.setValueAtTime(0, t); tg.gain.linearRampToValueAtTime(peak * 0.8, t + 0.012); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      o.connect(tg).connect(out); o.start(t); o.stop(t + 0.11);
     }
   }
 
@@ -166,7 +263,7 @@ export function makeAudio(opts = {}) {
         br.ph0 += (t - br.t0) / br.period; br.t0 = t; br.period = period;
         br.lfoO.frequency.setValueAtTime(1 / period, t);
       }
-      glide(br.level.gain, 0.9, 0.4);
+      glide(br.level.gain, 0.36, 0.4);
     } else if (br) {
       const b = br; br = null;
       glide(b.level.gain, 0, 0.5); stopLater([b.lfoO, b.src], t + 3);
@@ -194,57 +291,28 @@ export function makeAudio(opts = {}) {
     for (const o of [...os, body, vib]) { o.start(t); o.stop(t + L + 0.05); }
   }
 
-  // ---- chime: two small bell tones (A5 then E6), each with two inharmonic partials ----
+  // ---- chime: two small bell tones (B5 then E6, both in every song's key), each with two inharmonic partials ----
   function chime() {
     if (!ctx) return;
     const t = now();
-    for (const [f, dl] of [[880, 0], [1318.5, 0.12]]) for (const [m, a] of [[1, 0.2], [2.76, 0.05], [5.4, 0.02]]) {
-      const o = osc('sine', f * m), g = gain(0), s = t + dl, d = 1.4 / Math.sqrt(m);
-      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a, s + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+    for (const [f, dl] of [[987.77, 0], [1318.5, 0.14]]) for (const [m, a] of [[1, 0.14], [2.76, 0.02], [5.4, 0.006]]) {
+      const o = osc('sine', f * m), g = gain(0), s = t + dl, d = 1.6 / Math.sqrt(m);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a, s + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, s + d);
       o.connect(g).connect(out); o.start(s); o.stop(s + d + 0.05);
     }
   }
 
-  // ---- songs: <audio> elements, volume faded by a small ticker (mute applies to them too) ----
-  function tick() {
-    if (ticker) return;
-    ticker = setInterval(() => {
-      for (const e of els) {
-        const target = e.dying ? 0 : (isMuted ? 0 : SONG_VOL);
-        const stepV = SONG_VOL * 0.05 / Math.max(0.05, e.fade);
-        const v = e.el.volume, nv = v < target ? Math.min(target, v + stepV) : Math.max(target, v - stepV);
-        try { e.el.volume = nv; } catch (err) { /* iOS ignores volume */ }
-        if (e.dying && nv <= 0) { e.el.pause(); e.el.removeAttribute('src'); e.el.load(); els.delete(e); }
-      }
-      if (!els.size) { clearInterval(ticker); ticker = 0; }
-    }, 50);
-  }
-  function song(chapter, url) {
-    if (url === undefined) url = SONGS[chapter] ?? null;
-    wantSong = { chapter, url };
-    if (!ctx || opts.context || typeof Audio === 'undefined') return;
-    if (cur && cur.url === url) return;
-    if (cur) { cur.dying = true; cur.fade = FADE; cur = null; tick(); }
-    if (!url) return;
-    const el = new Audio(); el.loop = true; el.preload = 'auto'; el.volume = 0; el.src = url;
-    el.addEventListener('error', () => { /* a missing song is not an error */ });
-    const p = el.play(); if (p && p.catch) p.catch(() => {});
-    cur = { el, url, fade: FADE, dying: false }; els.add(cur); tick();
-  }
-
   function stopAll(fade = 1) {
-    const tau = Math.max(0.05, fade) / 3;
-    for (const name of Object.keys(want)) bed(name, 0, tau);
-    if (ctx && br) { const b = br; br = null; glide(b.level.gain, 0, tau); stopLater([b.lfoO, b.src], now() + fade * 2 + 0.5); }
-    for (const e of els) { e.dying = true; e.fade = Math.max(0.05, fade); }
-    cur = null; wantSong = null; if (els.size) tick();
+    if (ctx && br) { const b = br; br = null; glide(b.level.gain, 0, Math.max(0.05, fade) / 3); stopLater([b.lfoO, b.src], now() + fade * 2 + 0.5); }
+    M.want = null;
+    change();
   }
 
   function mute(on) {
     isMuted = on === undefined ? !isMuted : !!on;
     saveMute();
     if (ctx && muteG) glide(muteG.gain, isMuted ? 0 : 1, 0.08);
-    if (els.size) tick();
+    if (!isMuted) { M.failed = null; change(); }              // (a song not fetched while the sound was off)
     return isMuted;
   }
 
@@ -254,8 +322,7 @@ export function makeAudio(opts = {}) {
         const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
         if (!AC) return Promise.resolve(false);
         ctx = new AC(); build();
-        for (const name of Object.keys(want)) if (want[name] > 0) bed(name, want[name]);
-        if (wantSong) song(wantSong.chapter, wantSong.url);
+        hush(M.hushed); change();
       }
       if (ctx.state !== 'running' && ctx.resume) {   // resume() can hang without a gesture: never wait > 1.5 s
         const late = new Promise((r) => setTimeout(r, 1500));
@@ -266,14 +333,21 @@ export function makeAudio(opts = {}) {
   }
 
   if (opts.context) { ctx = opts.context; build(); }   // offline rendering for tests
+  // a page out of sight is silent: another tab, a phone put away. (Where a phone wants a press before it sounds again,
+  // the next one does it: main.js calls unlock at every press while the sound is not running.)
+  else if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    if (ctx) (document.hidden ? ctx.suspend() : ctx.resume())?.catch?.(() => {});
+  });
 
+  const none = () => {};
   return {
     unlock, mute, get muted() { return isMuted; },
-    air: (l) => bed('air', l), water: (l) => bed('water', l), drone: (l) => bed('drone', l),
-    step, breath, breathPhase, note, chime, song, stopAll,
+    air: none, water: none, drone: none,
+    song, words, hush, status, step, breath, breathPhase, note, chime, stopAll,
     get context() { return ctx; },
     get ctx() { return ctx; }, // (the special scenes' sounds go through the same bus: scenes/sound.js)
     get bus() { return out; },
+    get master() { return muteG; }, // (all of it, after the mute: what the tests record)
   };
 }
 

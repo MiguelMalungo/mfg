@@ -17,6 +17,7 @@ import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadMoves, fitMoves } from './moves.js';
 import { paperEntry, makePaper } from './paper.js';
+import { folkFile, addFolk } from './folk.js';
 
 let movesOnce = null; // (the captured moves, loaded once for every figure of every scene)
 let castOnce = null; // (assets/cast/cast.json: each figure's own height, painted heights, looks, and whether judged)
@@ -26,9 +27,13 @@ const castInfo = () =>
     .then((j) => Object.fromEntries((j.figures || []).map((f) => [f.who, f])))
     .catch(() => ({})));
 
+const paperOnly = new URLSearchParams(location.search).has('paper');
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+const bodies = new Set(); // (the folk_*.glb the game has, from the first listing: a special scene makes a cast of its own with no listing)
+
 export function makeCast(E, { scene, nav, have = [] }) {
+  for (const f of have) if (f.startsWith('folk_')) bodies.add(f);
   const people = new Map();
   const birds = [];
   const waiters = [];
@@ -72,15 +77,20 @@ export function makeCast(E, { scene, nav, have = [] }) {
   // the prince and the places' hide* shapes when they are behind them), else into the scene
   const put = (obj) => (E.ink?.stand ? E.ink.stand(obj) : scene.add(obj));
 
+  /** How tall a figure of the cast stands in this place (paper or with a real body). */
+  function cardTall(entry, o, where) {
+    let tall = entry?.painted_tall?.[where] ?? entry?.height ?? o.tall ?? 1.6;
+    // (a look with its own height, as a child among grown townsfolk: that height, in this painting's scale)
+    const own = entry?.looks?.[o.variant]?.height;
+    if (own) tall = own * (entry.painted_tall?.[where] ? tall / (entry.height ?? 1.7) : 1);
+    // (a chapter that sizes a figure against him on screen says so: tallExact wins over the file's heights)
+    return o.tallExact || tall;
+  }
+
   /** A paper figure (paper.js) with the same calls as a 3D one: walkTo, path, face, place, hold, drop, show, pose, answer. */
   async function addPaper(o, entry) {
     const where = E.chapter?.placeName ?? E.chapter?.name;
-    let tall = entry.painted_tall?.[where] ?? entry.height ?? o.tall ?? 1.6;
-    // (a look with its own height, as a child among grown townsfolk: that height, in this painting's scale)
-    const own = entry.looks?.[o.variant]?.height;
-    if (own) tall = own * (entry.painted_tall?.[where] ? tall / (entry.height ?? 1.7) : 1);
-    // (a chapter that sizes a figure against him on screen says so: tallExact wins over the file's heights)
-    if (o.tallExact) tall = o.tallExact;
+    const tall = cardTall(entry, o, where);
     const P = await makePaper(E, entry, o, tall);
     const root = P.root;
     root.name = 'person_' + o.id;
@@ -151,6 +161,18 @@ export function makeCast(E, { scene, nav, have = [] }) {
   async function add(o) {
     const who = o.who || o.id;
     const entry = paperEntry(who, (await castInfo())[who], have);
+    // (one with a real body, folk.js, stands in place of the paper one; ?paper=1 lays the paper ones, to compare)
+    const real = paperOnly ? null : folkFile(who, o.body ?? o.variant, [...bodies]);
+    if (real) {
+      try {
+        const where = E.chapter?.placeName ?? E.chapter?.name;
+        const p = await addFolk({ E, scene, nav, until }, o, real, o.tallExact ?? (who === 'guide' ? entry?.painted_tall?.[where] ?? o.tall ?? 1.75 : cardTall(entry, o, where)));
+        people.set(o.id, p);
+        return p;
+      } catch (e) {
+        console.warn(`cast: ${real} would not stand; the paper ${who} takes its place`, e);
+      }
+    }
     if (entry) {
       try {
         return await addPaper(o, entry);
@@ -358,7 +380,7 @@ export function makeCast(E, { scene, nav, have = [] }) {
       for (let i = waiters.length - 1; i >= 0; i--) if (waiters[i].fn()) waiters.splice(i, 1)[0].resolve();
     },
     dispose() {
-      for (const p of people.values()) p.root.removeFromParent(), p.paper?.shadow?.removeFromParent();
+      for (const p of people.values()) p.root.removeFromParent(), p.paper?.shadow?.removeFromParent(), p.gone?.();
       for (const b of birds) b.root.removeFromParent();
       people.clear();
       birds.length = 0;
