@@ -104,6 +104,7 @@
  * A place has no things to act on yet: it is somewhere to walk and look. The engine (engine.js, placeOf) asks for
  * the json first; if there is none, the name is not a place and the game starts where it always does.
  */
+import { loadLiving } from '../living.js';
 import * as THREE from 'three/webgpu';
 import { makeNav } from '../nav.js';
 import { makeDaylight } from '../light.js';
@@ -584,6 +585,7 @@ export async function readScene(E, ch, url) {
   ch.paint = paintOf(ch.own || ch.info || {}, ch.spawn, true);
   const sh = ch.shot;
   sh.tex = await loadPainting(sh.painting);
+  sh.living = await loadLiving(ch.name, ch.own || ch.info || {}); // (living.js: what of the painting moves; null: it stands still)
   sh.at = readable(sh.tex, sh.size);
   // the way to the brightness, where the file names no light: toward where the painting is lightest, far off along
   // the painter's own line of sight to it (so a figure between the eye and the light is a dark shape against it)

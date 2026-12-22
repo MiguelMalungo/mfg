@@ -342,6 +342,8 @@ export async function makeEngine() {
       await ch.enter?.(from);
       delete document.body.dataset.wait;
       save.set('chapter', name);
+      if (picture.living?.on && shot) picture.living.begin(); // (living.js: the place paints itself on the bare sheet)
+      else picture.living?.whole();
       if (o.instant) {
         fade.done = null;
         picture.u.fade.value = 1;
@@ -384,6 +386,12 @@ export async function makeEngine() {
         d();
       }
     }
+    // (living.js: the ink starts once the old room's paper is lifting, and the frame's place on the painting is told)
+    if (picture.living?.on && shot) {
+      picture.living.frame(shotCam.win);
+      if (picture.u.fade.value > 0.35 && !ui.veilWhole) picture.living.tick(dt);
+    }
+    ui.arriving = !!(picture.living?.on && shot && picture.living.arriving);
     if (!ch) return;
     const free = !state.busy;
     const hands = input.move();

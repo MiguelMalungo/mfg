@@ -1094,7 +1094,7 @@ export function makeWashLook({ renderer, camera, picture }) {
     const cl = painted ? st.paint.cloud : null;
     cloudClear.value.set(...(cl?.clear ?? CLOUD.clear));
     cloudEdge.value = cl?.edge ?? CLOUD.edge;
-    picture.shot?.(st?.shot ? { tex: st.shot.tex, size: st.shot.size, win: st.shot.win, sheet: SHOT.sheet, paper: st.shot.paper ?? null, airTone: !!st.airTone, live: st.live, lights: st.lamps, tone: st.toneA, toneTo: st.toneB, toneMix: st.toneMix } : null);
+    picture.shot?.(st?.shot ? { tex: st.shot.tex, size: st.shot.size, win: st.shot.win, sheet: SHOT.sheet, paper: st.shot.paper ?? null, airTone: !!st.airTone, live: st.live, living: st.shot.living ?? null, lights: st.lamps, tone: st.toneA, toneTo: st.toneB, toneMix: st.toneMix } : null);
     lampsNow(st);
     // (the ink layer the washes under the figures lie in is made now, behind the fade, not at their first frame)
     if (st?.shot && inkTo?.ready) {

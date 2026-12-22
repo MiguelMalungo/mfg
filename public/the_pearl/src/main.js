@@ -78,6 +78,8 @@ if (at && !known.has(at) && /^[a-z0-9][a-z0-9_-]*$/.test(at)) {
 }
 
 const first = storyMode ? story.resumeAt() || story.first : 'yard';
+const titled = storyMode && (!at || params.has('title'));
+if (titled && E.picture?.living) E.picture.living.wait = true; // (living.js: the first place paints itself as the title goes, not under it)
 await E.start(first);
 
 if (storyMode) {
@@ -100,6 +102,7 @@ if (storyMode) {
   };
 
   const playing = () => {
+    if (E.picture?.living) E.picture.living.wait = false;
     story.begin();
     audio?.unlock?.();
     audio?.air?.(0.5);

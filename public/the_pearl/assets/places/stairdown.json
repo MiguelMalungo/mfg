@@ -266,5 +266,44 @@
    "most": 0.9,
    "how": "places-a, 2026-12-10 (the way out brought up the stair): none nearer than 8 m (level) above the exit, then 1/e every 5 m, toward the painting round him"
   }
+ },
+ "living": {
+  "speed": [
+   5,
+   13
+  ],
+  "rows": [
+   120,
+   580
+  ],
+  "roll": 0.13,
+  "relief": 1.1,
+  "swell": 5,
+  "runs": [
+   [
+    410,
+    86,
+    130,
+    14,
+    0.2,
+    1.4
+   ],
+   [
+    632,
+    106,
+    110,
+    18,
+    0.6,
+    1.3
+   ],
+   [
+    720,
+    126,
+    140,
+    13,
+    0.85,
+    1.5
+   ]
+  ]
  }
 }

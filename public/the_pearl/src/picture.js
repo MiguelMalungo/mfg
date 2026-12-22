@@ -50,6 +50,7 @@ import {
   pass, renderOutput, uniform, vec2, vec3, vec4, mix, dot, float, abs, smoothstep, screenUV, screenSize, perspectiveDepthToViewZ, length,
   getViewPosition, screenCoordinate, step, texture, exp, log2, normalize, pow, min, max, sin, cos, fract, floor, Fn, If,
 } from 'three/tsl';
+import { makeLiving, SHEET_TONE } from './living.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 // The fine grain of a painted picture (grain({ fine })): each pixel its own deviation, nothing shared between
@@ -458,6 +459,7 @@ export function makePicture(renderer, camera) {
     glowAt: uniform(new THREE.Vector4(0.5, 0.5, 60, 1)), // where it shows (shares of the painting), how wide its glow lies (the painting's pixels), and how far the thing is turned to the eye (0: hidden behind him)
     glowLow: uniform(new THREE.Vector4(0.5, 0.5, 0, 0)), // the ground a step ahead of him that takes a little of it: where (shares of the painting), and how wide and how deep its pool lies there (the painting's pixels; 0: none)
   };
+  const living = makeLiving(su); // (living.js: a painting's clouds stream, its boughs bend, and it paints itself as he arrives)
   // living ink (a scene's `live`, BUILD.md): how many of each kind a scene may have, and each one's numbers. rect: its
   // strip, in shares of the painting (x0, y0, x1, y1); soft: how far in each side fades (left, top, right, bottom);
   // par: strength, speed, seed, and the distance it lies at (metres; 1e9: behind every figure); tone: its own, and
@@ -868,7 +870,11 @@ export function makePicture(renderer, camera) {
     const toneKind = shotNow?.sig?.tone ?? 'n';
     const hour = (c) => (toneKind === 'n' ? c : toneKind === 'a' ? gradeBy(c, su.lutA, su.gradeA) : mix(gradeBy(c, su.lutA, su.gradeA), gradeBy(c, su.lutB, su.gradeB), su.toneMix));
     const raw = (q) => su.paint.sample(q).rgb;
-    const toned = (q) => (toneKind === 'x' ? mix(gradeBy(raw(q), su.lutA, su.gradeA), gradeBy(su.paintB.sample(q).rgb, su.lutB, su.gradeB), su.toneMix) : hour(raw(q)));
+    // (`by`: what is done to the painting's own colour before the hour's ink; `level`: read that many steps soft)
+    const toned = (q, by = (c) => c, level = null) => {
+      const get = (t) => by(level === null ? t.sample(q).rgb : t.sample(q).level(level).rgb);
+      return toneKind === 'x' ? mix(gradeBy(get(su.paint), su.lutA, su.gradeA), gradeBy(get(su.paintB), su.lutB, su.gradeB), su.toneMix) : hour(get(su.paint));
+    };
     const paint = (uv) => toned(pUV(uv));
     const q0 = pUV(screenUV); // this pixel in the painting: shares of it, and (pp) its own pixels
     const pp = q0.mul(su.size);
@@ -1102,10 +1108,11 @@ export function makePicture(renderer, camera) {
     };
     const fc = shownOf(S, f);
     // the painting here, alive: its own pixels a little moved, its lamps breathing, and what drifts over it
+    if (living.on) disp = disp.add(living.move(pp, T));
     const qd = q0.add(disp.div(su.size));
     // (read and toned once: until 2026-12-10, 06:10 a scene with water did it twice, and that was most of what a
     // frame of the hall had come to cost)
-    const base = toned(qd).mul(gain);
+    const base = (living.on ? toned(qd, (c) => living.air(c, qd.mul(su.size), T)) : toned(qd)).mul(gain);
     let P0 = base.add(glint);
     // (a water's ripples darken it on their shaded sides; the light that runs along it is bare paper showing, as the
     // hour has paper: it only ever lightens)
@@ -1185,8 +1192,11 @@ export function makePicture(renderer, camera) {
       if (o.sway) P0 = mix(P0.mul(float(1).add(o.sway.mul(su.mistSway).mul(smoothstep(0.05, 0.3, lumOf(P0))))), mix(P0, o.tone, a), o.veil);
       else P0 = mix(P0, o.tone, a);
     }
+    if (living.on && living.runs) P0 = mix(P0, vec3(0.11, 0.1, 0.09).mul(lumOf(hour(vec3(0.5))).div(0.5).clamp(0.3, 1)), living.ink(pp, T).mul(float(1).sub(bandA)));
     // ink under the figures (E.ink.under): on the painting, his shadow over it
     P0 = layInk(P0, 'under');
+    // the place painting itself as he arrives (living.js): all of the above comes with its colour
+    if (living.on) P0 = living.arrive(P0, pp, (level) => toned(q0.clamp(0, 0.9999), (c) => c, level), vec3(...SHEET_TONE));
     // his shadow on the painting (as light, then shown: the painting's numbers are the screen's)
     // (where mist lies on the ground, sink(), his shadow falls on the mist: far fainter)
     const sinkOn = step(1e-3, su.sink.y);
@@ -1218,6 +1228,7 @@ export function makePicture(renderer, camera) {
       }
     }
     spill = hour(spill);
+    if (living.on) spill = mix(P0.mul(0.12), spill, living.there); // (bare paper lies round him until the painting is there)
     const spillLum = lumOf(spill);
     const edge = brushEdge(depth, smoothstep(0.45, 0.78, lumOf(mix(P, fc, f))), blots, f, spillLum.mul(spillLum),
       { at: uvF, figOf, paintedOf: (a) => float(1).sub(figOf(a)) });
@@ -1250,7 +1261,8 @@ export function makePicture(renderer, camera) {
         restW = restW.add(float(1).sub(fn).mul(wgt));
         hisOwn = hisOwn.add(cn.mul(fn).mul(wgt));
       }
-      rest = rest.add(shaded(hour(restRaw.div(restW.max(1e-3))), shadeRaw).mul(restW));
+      const restC = hour(restRaw.div(restW.max(1e-3)));
+      rest = rest.add(shaded(living.on ? mix(P0, restC, living.there) : restC, shadeRaw).mul(restW));
       const share = his.div(16);
       band = smoothstep(0, 0.25, share).mul(float(1).sub(smoothstep(0.75, 1, share)));
       col = mix(col, figs.add(rest).div(16), band.mul(max(lu.figSoft, softAt(uvF))));
@@ -1367,6 +1379,8 @@ export function makePicture(renderer, camera) {
     u,
     /** The band's paper where a scene names none (BAND_PAPER): { keep, gain, lift }, plain numbers a trial may change. */
     bandPaper: BAND_PAPER,
+    /** The living painting (living.js): begin() bare paper, tick(dt) it paints itself, whole() at once. */
+    living,
     /** A scene's mist on its painting (MIST): { sway }, a plain number a trial may change. */
     mist: MIST,
     setScene(scene) {
@@ -1479,7 +1493,9 @@ export function makePicture(renderer, camera) {
         paperNow(); // (again, now that the scene's hour is known: it may bring a painting of its own)
         su.mistSway.value = MIST.sway;
         su.lit.value = su.drawn.value = 0; // (until the look says: lamps())
-        sig.key = JSON.stringify([sig.live, sig.birds, sig.waters, sig.tone, sig.lights]);
+        living.set(shotNow.living);
+        sig.living = living.on ? `${living.runs}${living.misty}` : '';
+        sig.key = JSON.stringify([sig.live, sig.birds, sig.waters, sig.tone, sig.lights, sig.living]);
         shotNow.sig = sig;
       }
       if (was !== (shotNow?.sig.key ?? '') && look?.wash) build();
@@ -1499,7 +1515,7 @@ export function makePicture(renderer, camera) {
       if (su.band.value > 0) paperNow();
       if (kind === shotNow.sig.tone) return;
       shotNow.sig.tone = kind;
-      shotNow.sig.key = JSON.stringify([shotNow.sig.live, shotNow.sig.birds, shotNow.sig.waters, kind, shotNow.sig.lights]);
+      shotNow.sig.key = JSON.stringify([shotNow.sig.live, shotNow.sig.birds, shotNow.sig.waters, kind, shotNow.sig.lights, shotNow.sig.living]);
       if (look?.wash) build();
     },
     toneMix(v) {

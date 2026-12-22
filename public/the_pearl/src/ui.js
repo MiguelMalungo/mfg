@@ -415,6 +415,7 @@ export function makeUI() {
   const pickTop = () => {
     card.topShift = 0;
     card.dx = 0;
+    if (ui.arriving) return; // (living.js: the place is still painting itself: half-inked paper is no ground to choose by; the words wait at the top)
     if (!card.h) return; // (on every screen: Maishan's ink blot lies under the top band on a desk too; cast-r20)
     // (on down to 0.4: at the hall's end the band lies across two dark pillars and bright sky, half and half, and the
     // words faded where they crossed; the plain cloud below the pillars holds them on one ground. A wider glow is not
@@ -507,6 +508,7 @@ export function makeUI() {
   };
 
   const ui = {
+    arriving: false, // (engine.js: the place is painting itself, living.js)
     card(line, sec = 6) {
       if (line) queue.push({ line, sec });
     },
@@ -650,6 +652,10 @@ export function makeUI() {
     /** True from the old room's last frame until the paper has lifted off the new one. */
     get veiled() {
       return veilIn >= 0;
+    },
+    /** True while the paper between rooms hides the picture whole, or is still coming (living.js waits for it to lift). */
+    get veilWhole() {
+      return veilIn >= 0 && (veilOut < 0 || t < veilOut);
     },
     get frameHeld() {
       return held.style.display !== 'none';
@@ -944,7 +950,7 @@ export function makeUI() {
       inkCard(ease(Math.min(1, (t - card.at) / IN)) * dip);
       // the ground behind it changes as he walks (pale fog coming over a dark hall): read it again now and then, and
       // change the ink when two reads running agree (proof r04: pale words on pale fog)
-      if (t - (card.toneAt ?? -9) > 0.6) {
+      if (t - (card.toneAt ?? -9) > (ui.arriving ? 0.25 : 0.6)) {
         card.toneAt = t;
         // (the ground under the top band read again too: at a scene's first frames the picture is not drawn yet, so
         // the first read found nothing and the words stayed on the ink; cast-r20, Maishan's J 18)
@@ -956,7 +962,7 @@ export function makeUI() {
         const now = toneBehind();
         const cur = cardEl.classList.contains('light') ? 'light' : 'dark';
         if (now && now !== cur) {
-          if (card.toneWant === now) (cardEl.classList.toggle('light', now === 'light'), (card.toneWant = null));
+          if (card.toneWant === now || ui.arriving) (cardEl.classList.toggle('light', now === 'light'), (card.toneWant = null));
           else card.toneWant = now;
         } else card.toneWant = null;
       }

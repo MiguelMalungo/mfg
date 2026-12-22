@@ -275,11 +275,11 @@ const hall = {
     // (the first line over the hall itself, a little dimmed, not over black: the judges read black as no scene)
     // (his hands are his from the first moment: a stranger held still 20 s took the keys for broken. The words lie over
     // the picture while he finds his feet, and a quiet mark says how to walk until he does)
-    { do: (S) => S.tween(0.6, (k) => S.E.ui.ink?.(0.35 * k)) },
+    { do: (S) => S.tween(0.6, (k) => S.E.ui.ink?.((S.obj.hush ??= S.E.ui.arriving ? 0 : 0.35) * k)) }, // (no dimming while the hall is still painting itself: living.js)
     { line: 'J1_2', sec: 7, wait: false }, // (the nurses in view: they are the nurturers of verse 2)
     { do: (S) => teachWalk(S) },
     { do: (S) => glance(S), wait: false },
-    { do: (S) => S.tween(1.2, (k) => S.E.ui.ink?.(0.35 * (1 - k))), wait: false },
+    { do: (S) => S.tween(1.2, (k) => S.E.ui.ink?.((S.obj.hush ?? 0.35) * (1 - k))), wait: false },
     // (the bird's way: straight to the channel on the load's side, then over it, then to the load. Either channel,
     // crossed anywhere (the plank too), counts; if he finds the load first, by any way, the way is done. Proof's r02
     // stranger walked past a perch the story then waited for, and jumped where no single landing point counted)
