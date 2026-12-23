@@ -36,6 +36,7 @@ import { freeRobe, gild, preloadRobe } from './promise/robe.js';
 import { makeWriting, preload as preloadThread } from './promise/thread.js';
 import { targetLight, preloadTarget, targetInfo } from './promise/target.js';
 import { plate } from './plate.js';
+import { arrived } from '../ahead.js';
 
 export { formLight };
 
@@ -90,9 +91,9 @@ export function promise(E, o = {}) {
   const PHONE_PLATE = 'assets/paintings/hallend-plate-phone.jpg';
   const GRID = [1456, 816];
   let roomSwap = null; // { tex, orig } while the room shows the plate
-  const load = (src) => {
+  const load = async (src) => {
     const im = new Image();
-    im.src = src;
+    im.src = await arrived(src);
     return im.decode().then(() => im, () => null);
   };
   // ({ im, src }: the plate this screen uses)

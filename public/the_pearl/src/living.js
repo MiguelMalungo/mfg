@@ -20,6 +20,7 @@
  * Addresses: ?living=off the paintings as they were; ?arrive=off no painting-in (tests that need the whole picture at once).
  */
 import * as THREE from 'three/webgpu';
+import { arrived } from './ahead.js';
 import { uniform, texture, vec2, vec3, vec4, float, sin, fract, abs, mix, smoothstep, clamp, max, exp, dot, pow, oneMinus, length, Fn, If } from 'three/tsl';
 
 const Q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -33,7 +34,7 @@ const num = (v, d) => (Number.isFinite(v) ? v : d);
 const PAD = 64, N = 512; // (rows between the two; the noise's side, with a pixel of itself round it, so it tiles)
 const pixels = async (url) => {
   const im = new Image();
-  im.src = url;
+  im.src = await arrived(url);
   await im.decode();
   const c = document.createElement('canvas');
   c.width = im.naturalWidth;
@@ -178,9 +179,12 @@ export function makeLiving(su) {
     },
     /**
      * The place painting itself: `whole` the finished picture here, `at(level)` the painting read `level` steps soft in the
-     * hour's ink, `paper` the bare sheet. (Its work is done only while it is on its way.)
+     * hour's ink, `paper` the bare sheet. (Its work is done only while it is on its way.) `past` is 1 on the paper that a
+     * moment's band keeps above and below the painting: there is nothing to paint there, so the sheet only takes that
+     * paper's tone. (Until 2026-12-23 the painting's last row was painted all the way down it: stripes under the court's
+     * meal on a phone, for whoever came to the table before the hall was there.)
      */
-    arrive(whole, p, at, paper) {
+    arrive(whole, p, at, paper, past = float(0)) {
       if (!now || !LIVING.arrive) return whole;
       const lum = (c) => dot(c, vec3(0.3, 0.59, 0.11));
       return Fn(() => {
@@ -200,7 +204,7 @@ export function makeLiving(su) {
           const wa = smoothstep(0, 0.13, T.sub(w)), g = at(oneMinus(wa).mul(4)), gl = lum(g), wr = T.sub(w).sub(0.02).div(0.016);
           c = mix(c, mix(vec3(gl.mul(1.06), gl, gl.mul(0.91)), g, 0.35), wa).mul(oneMinus(exp(wr.mul(wr).negate()).mul(0.08)));
           // then the colour, and everything else the place has
-          out.assign(mix(c, whole, smoothstep(0, 0.12, T.sub(rd))));
+          out.assign(mix(mix(c, whole, smoothstep(0, 0.12, T.sub(rd))), mix(sheet, whole, smoothstep(0.35, 0.95, T)), past));
         });
         return out;
       })();

@@ -44,6 +44,7 @@ import { plate as platePainting } from './plate.js';
 import { paper } from './veil.js';
 import { makeSound, NAME_NOTES } from './sound.js';
 import { LINES, OWN } from './lines.js';
+import { arrived, soon } from '../ahead.js';
 
 const DIR = 'src/scenes/standin/';
 const DIR4 = 'src/scenes/bay/';
@@ -226,7 +227,7 @@ export async function play(E, o = {}) {
     `position:fixed;left:0;top:0;z-index:4;pointer-events:none;display:flex;gap:10px;padding:6px 18px;opacity:0;transition:opacity .8s ease`;
   const seals = [0, 1, 2].map(() => {
     const s = document.createElement('img');
-    s.src = DIR4 + 'seal5.png';
+    s.src = soon(DIR4 + 'seal5.png');
     s.alt = '';
     s.style.cssText = `width:${SEAL_PX}px;height:${SEAL_PX}px;opacity:.16;display:block`;
     count.append(s);
@@ -588,9 +589,9 @@ export async function play(E, o = {}) {
    */
   // (a phone, judge round 1: the room's painting takes the plate's picture under the dark, and gives it back)
   let roomSwap = null;
-  const plateImP = typeof Image === 'undefined' || !tall ? Promise.resolve(null) : (() => {
+  const plateImP = typeof Image === 'undefined' || !tall ? Promise.resolve(null) : (async () => {
     const im = new Image();
-    im.src = PLATE;
+    im.src = await arrived(PLATE);
     return im.decode().then(() => im, () => null);
   })();
   let plateIm = null;

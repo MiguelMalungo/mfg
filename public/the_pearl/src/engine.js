@@ -33,6 +33,7 @@ import { makeHero, SPEED } from './hero.js';
 import { loadMoves } from './moves.js';
 import { makeUI } from './ui.js';
 import { makeSave } from './save.js';
+import { ahead } from './ahead.js';
 
 const $ = (id) => document.getElementById(id);
 const NOMOVE = { x: 0, y: 0, mode: 'run', k: 0 };
@@ -279,6 +280,8 @@ export async function makeEngine() {
 
   /* ───────── from one chapter to another ───────── */
   /** Goes to a chapter: fade out, leave, load once, enter, fade in. { instant } skips the fades. */
+  const READY = params.get('ready') !== 'off'; // (?ready=off: to compare)
+  let making = 0; // 1: the place in hand is not drawn yet, 2: nor does its time run
   async function go(name, o = {}) {
     if (state.busy) return false;
     state.busy = true;
@@ -299,6 +302,7 @@ export async function makeEngine() {
       picture.inkClear();
       ui.clearCards();
       ui.prompt(null);
+      await ahead.open(name); // (its files, all at once or out of memory: ahead.js)
       if (!reg.ch) {
         const mod = await reg.load();
         inkFor = []; // (ink laid while it is made is its own)
@@ -312,8 +316,12 @@ export async function makeEngine() {
           inkFor = null;
         }
       }
+      // (again: while the new place was coming the frames went on, and each laid the old one's ink back, inkSync. The
+      // light of the coils lay on the water at the shore, seen 2026-12-23)
+      picture.inkClear();
       ch = reg.ch;
       ch.scene.add(hero.root);
+      making = READY ? 1 : 0; // (not drawn until he and everyone are there and their paints are built: picture.ready)
       picture.setScene(ch.scene);
       // the chapter's eye: fixed (a scene's shot), or the follow camera
       held = null;
@@ -340,6 +348,14 @@ export async function makeEngine() {
         lensUp();
       }
       await ch.enter?.(from);
+      if (making) {
+        tick(1 / 60); // (one step, not drawn: what the place lays on the sheet in its first step changes the sheet)
+        making = 2; // (and time stands still, as it did while the page stood still for them)
+        await picture.ready();
+        making = 0;
+        adapt.t0 = performance.now(); // (the stop is not slowness: the draw scale is not to go down for it)
+        adapt.n = 0;
+      }
       delete document.body.dataset.wait;
       save.set('chapter', name);
       if (picture.living?.on && shot) picture.living.begin(); // (living.js: the place paints itself on the bare sheet)
@@ -353,6 +369,7 @@ export async function makeEngine() {
         await fadeTo(1, 0.8);
       }
     } finally {
+      making = 0;
       state.busy = false;
       delete document.body.dataset.wait;
     }
@@ -372,6 +389,7 @@ export async function makeEngine() {
   const lookShut = () => !!(E.momentHold || E.heldStill || document.body.classList.contains('pp-plate') || document.body.classList.contains('pp-held'));
   const lookHint = { play: 0, shown: 0 };
   function tick(dt = 1 / 60, byHand = false) {
+    if (making === 2) return; // (go: its paints are being built; a test's own steps wait as well)
     if (byHand) newFrame();
     state.t += dt;
     state.frame++;
@@ -452,7 +470,7 @@ export async function makeEngine() {
     ui.update(state.t);
     look?.update(dt);
     inkSync();
-    picture.render();
+    if (!making) picture.render();
     state.calls = renderer.info.render.drawCalls;
     state.tris = renderer.info.render.triangles;
   }
@@ -466,7 +484,7 @@ export async function makeEngine() {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     state.rafFrames++;
-    if (state.hold || innerWidth < 8 || innerHeight < 8) return;
+    if (state.hold || making === 2 || innerWidth < 8 || innerHeight < 8) return;
     times.push(now);
     if (times.length > 600) times.shift();
     tick(dt);
@@ -613,6 +631,7 @@ export async function makeEngine() {
       return ch;
     },
     loadGLB: (url) => loader.loadAsync(url),
+    ahead, // (the next place's files, brought early: ahead.js)
     /** Registers a chapter: load() returns its module (a dynamic import). */
     add: (name, load) => (chapters[name] = { load, ch: null }),
     start: async (first) => {

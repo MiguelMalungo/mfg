@@ -1196,7 +1196,7 @@ export function makePicture(renderer, camera) {
     // ink under the figures (E.ink.under): on the painting, his shadow over it
     P0 = layInk(P0, 'under');
     // the place painting itself as he arrives (living.js): all of the above comes with its colour
-    if (living.on) P0 = living.arrive(P0, pp, (level) => toned(q0.clamp(0, 0.9999), (c) => c, level), vec3(...SHEET_TONE));
+    if (living.on) P0 = living.arrive(P0, pp, (level) => toned(q0.clamp(0, 0.9999), (c) => c, level), vec3(...SHEET_TONE), bandA);
     // his shadow on the painting (as light, then shown: the painting's numbers are the screen's)
     // (where mist lies on the ground, sink(), his shadow falls on the mist: far fainter)
     const sinkOn = step(1e-3, su.sink.y);
@@ -1385,6 +1385,43 @@ export function makePicture(renderer, camera) {
     mist: MIST,
     setScene(scene) {
       scenePass.scene = scene;
+    },
+    /**
+     * Has everything the scene in hand is drawn with built, side by side, before it is first drawn. A browser that
+     * comes to it as it draws builds one after another and the page stands still for each: on Safari's engine (every
+     * iPhone) thirteen for the stair, two seconds and more. Nothing may be drawn meanwhile (engine.js, `making`).
+     * Never more than `most` ms: what is not built by then is built as it is drawn, as it all was before.
+     */
+    async ready(most = 12000) {
+      pipeline._update(); // (before the two settings below are changed: it holds the sheet to those it was made under)
+      const tm = renderer.toneMapping, cs = renderer.outputColorSpace, rt = renderer.getRenderTarget(), mrt = renderer.getMRT(), cx = renderer.contextNode;
+      let over = false, t = 0;
+      renderer.toneMapping = THREE.NoToneMapping; // (as the pipeline draws its passes, or they would be built for nothing)
+      renderer.outputColorSpace = THREE.ColorManagement.workingColorSpace;
+      const build = async () => {
+        for (const p of [scenePass, ...Object.values(inkLayers).filter((l) => l.scene.children.length).map((l) => l.pass)]) if (!over) await p.compileAsync(renderer);
+        if (over) return;
+        // (then the sheet itself, everything laid together: this place's own; it draws the passes once, whole now. The
+        // sheet's corners are three.js's own step, put on it only while it draws: borrowed, or it is built twice)
+        const sheet = pipeline._quadMesh, m = sheet.material, before = m.vertexNode;
+        let corners = null;
+        sheet.render({ render: () => (corners = m.vertexNode) });
+        m.vertexNode = corners;
+        await renderer.compileAsync(sheet, sheet.camera).finally(() => (m.vertexNode = before));
+      };
+      try {
+        await Promise.race([build(), new Promise((done) => (t = setTimeout(done, most)))]);
+      } catch (e) {
+        console.warn('picture.ready:', e); // (then it is built as it is drawn, as before)
+      } finally {
+        over = true;
+        clearTimeout(t);
+        renderer.toneMapping = tm;
+        renderer.outputColorSpace = cs;
+        renderer.setRenderTarget(rt); // (a pass that is still being built holds the renderer to its own)
+        renderer.setMRT(mrt);
+        renderer.contextNode = cx;
+      }
     },
     /** The scene of an ink layer ('under' | 'stand' | 'over'), made with its pass the first time it is asked for. */
     ink(layer) {

@@ -48,6 +48,7 @@ import { makeAct } from './act.js';
 import { makeHeart } from './heart.js';
 import { makeCast } from './cast.js';
 import { wear, wearUpdate } from './wear.js';
+import { ahead } from './ahead.js';
 
 const NOMOVE = { x: 0, y: 0, mode: 'run', k: 0 };
 
@@ -299,6 +300,8 @@ export async function makeStory(E, chapters, opts = {}) {
       (E.late ?? ((f) => f()))(() => au?.song?.(def.chapter, def.name));
       opening(S);
       await def.setup?.(S);
+      // (from here on the next place comes, while he plays this one; a visit's first place: once the title is up)
+      (E.late ?? ((f) => f()))(() => story.scene === def.name && ahead.here(def.name, order[at + 1]?.name));
       edgeWords(S);
       if (S.cast.standins) E.ui.banner(ground ? 'TEST GROUND, NOT THE GAME’S LOOK · STAND-IN FIGURES' : 'STAND-IN FIGURES, NOT FOR JUDGING');
       const from0 = E.params.get('at') === def.name && params.has('beat') && !story.beatTaken ? Math.max(0, +params.get('beat') || 0) : 0;

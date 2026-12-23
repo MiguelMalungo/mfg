@@ -22277,7 +22277,7 @@ const _vector4 = /*@__PURE__*/ new Vector4();
 const _shadowSide = { [ FrontSide ]: BackSide, [ BackSide ]: FrontSide, [ DoubleSide ]: DoubleSide };
 
 // The time in milliseconds an async compilation works before it yields to the main thread.
-const _compileYieldInterval = 8;
+const _compileYieldInterval = 60; // (The Pearl, 2026-12-23: 8 in three.js r187. The game prepares a place under a covered screen, picture.ready)
 
 // The maximum number of pipelines an async compilation creates at the same time.
 // Too many pipelines in flight stall the rendering of new frames.

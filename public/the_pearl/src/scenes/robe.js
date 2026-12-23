@@ -62,6 +62,7 @@ import { plate } from './plate.js';
 import { LINES, OWN } from './lines.js';
 import { makeSound } from './sound.js';
 import { loadInk, makeDrain, makeFall } from './robe/ink.js';
+import { arrived } from '../ahead.js';
 
 const V3 = THREE.Vector3;
 const Q = THREE.Quaternion;
@@ -132,15 +133,15 @@ const PLATE = {
 };
 // (the plate's picture, asked for once, so the event's swap has it ready: but not as the module loads. The hall
 // imports this file for the robe he wears there, and every first visit paid 1.8 MB for chapter 6's picture before the
-// title. Now a minute into the game, in the background, or when the mirror is made ready, whichever is first; 12-15)
+// title. Asked for when the mirror is made ready, 12-15; by then ahead.js has it here, brought while he is in this
+// room, 12-23: it was a timer's before, a minute into the game, and took the line from whatever place he was in then)
 let PLATE_IMG = null;
 const plateImage = () =>
-  (PLATE_IMG ||= typeof Image === 'undefined' ? Promise.resolve(null) : (() => {
+  (PLATE_IMG ||= typeof Image === 'undefined' ? Promise.resolve(null) : (async () => {
     const im = new Image();
-    im.src = PLATE.plate;
+    im.src = await arrived(PLATE.plate);
     return im.decode().then(() => im, () => null);
   })());
-if (typeof setTimeout !== 'undefined') setTimeout(plateImage, 60000);
 /** The room's painting back to its own picture, the card taken away, the chapter's leave given back. */
 function dropPlates(E, ch = E.chapter, keep = false) {
   const P = ch?.__robePlates;
