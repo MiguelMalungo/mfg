@@ -42,6 +42,16 @@ const nextConfig: NextConfig = {
       },
       // The NFT museum was folded into Games & Virtual Worlds.
       { source: "/garden/nfts-ai", destination: "/garden#games", permanent: true },
+      // Angels & Demons, the phone game (a test version). Copied in from its own
+      // project by its tools/publish.mjs (public/angels_n_demons). It keeps itself
+      // on the phone and installs to the home screen, and for both its page has to
+      // lie inside its own folder: so the short address is sent on to the page
+      // itself instead of being rewritten like the browser games below.
+      {
+        source: "/angels_n_demons",
+        destination: "/angels_n_demons/index.html",
+        permanent: false,
+      },
       ...Object.entries(VANITY_PROJECTS).map(([vanity, url]) => ({
         source: `/${vanity}`,
         destination: url,
@@ -82,6 +92,12 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Angels & Demons is a test version and not announced yet: every file of
+      // it asks search engines to leave it out. Take this out when it is released.
+      {
+        source: "/angels_n_demons/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       // belt-and-braces: keep the unlisted CV out of search indexes
       {
         source: "/cv/:path*",

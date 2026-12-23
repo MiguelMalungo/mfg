@@ -1,0 +1,1 @@
+import{a as e,et as t,i as n,q as r,tn as i}from"./three.core-CX-HbF2M.js";var a=new e;a.setAttribute(`position`,new n(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));function o(e){let t=new r(a,e);return t.frustumCulled=!1,t}var s=new r(a);s.frustumCulled=!1;var c=new i;c.add(s);var l=new t;function u(e,t,n){s.material=t,e.setRenderTarget(n),e.render(c,l)}export{u as n,o as t};

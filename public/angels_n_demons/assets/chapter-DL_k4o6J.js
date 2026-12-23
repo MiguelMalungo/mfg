@@ -1,0 +1,1 @@
+var e={seal:19,demon:{id:`sallos`,height:3.1,hand:`left`},angel:{id:`leuviah`},place:{kit:`gate`,length:34},above:`street`,start:{player:5,demon:17},likeness:{size:.046},pass:{light:`lit`,look:`ahead`},clips:{"leuviah-apparition":{sounds:[{cue:`arrival`,at:0}]},"sallos-apparition":{sounds:[{cue:`apparition`,at:1.4}]}}};export{e as default};

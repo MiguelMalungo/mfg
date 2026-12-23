@@ -1,0 +1,1 @@
+var e=(e=12)=>new Promise(t=>setTimeout(t,e));async function t(t){let n=t.getContext(),r=n.fenceSync(n.SYNC_GPU_COMMANDS_COMPLETE,0);if(r){n.flush();do await e();while(!n.isContextLost()&&n.getSyncParameter(r,n.SYNC_STATUS)!==n.SIGNALED);n.deleteSync(r)}}export{t as n,e as t};
