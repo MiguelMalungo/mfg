@@ -294,7 +294,9 @@ export async function makeStory(E, chapters, opts = {}) {
       au?.air?.(def.sound?.air ?? 0.4);
       au?.water?.(def.sound?.water ?? 0);
       au?.drone?.(def.sound?.drone ?? 0);
-      au?.song?.(def.chapter, def.name); // (each level its song, each place its share of it: audio.js)
+      // (each level its song, each place its share of it: audio.js. A visit's first place asks for it once the title is up
+      // (main.js, E.late): it cannot sound before the first press, and its 2 MB kept a phone waiting for the title)
+      (E.late ?? ((f) => f()))(() => au?.song?.(def.chapter, def.name));
       opening(S);
       await def.setup?.(S);
       edgeWords(S);

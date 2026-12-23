@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three/webgpu';
 import { overHead, pointOn, flank } from './common.js';
+import { readyFolk } from '../folk.js';
 
 const PI = Math.PI;
 
@@ -145,10 +146,18 @@ const hall = {
       S.onLeave(() => (stopHold(), held && (S.E.shotCam?.hold?.(null), S.E.shotCam?.lean?.(null))));
     }
     if (offer) {
-      // (after the take: the same pose with empty hands, 'a_given' (the cast, C10c), so the bundle is never in two places)
+      // (after the take: the same pose with empty hands, 'a_given' (the cast, C10c), so the bundle is never in two places.
+      // She is fetched once the title is up (main.js, E.late), for a phone's line; should he take the bundle before she is
+      // there, it goes out of nurse A's hands, and she follows when she comes)
       const after = (variant) => S.cast.add({ id: 'nurseA_after', who: 'nurse', variant, pose: 'stand', at: S.mark('nurseA'), tallExact: over('nurseA'), face: 'hero' });
-      S.obj.nurseAfter = await after('a_given').catch(() => after('a'));
-      S.obj.nurseAfter.show(false);
+      (S.E.late ?? ((f) => f()))(async () => {
+        const n = await after('a_given').catch(() => after('a'));
+        if (!S.alive) return n.root.removeFromParent();
+        n.show(false);
+        S.obj.nurseAfter = n;
+        if (S.obj.handed) handOver();
+        else if (n.folk) S.obj.nurseReady = readyFolk(n, S.every);
+      });
     } else {
       nA?.show?.(false);
       await S.cast.add({ id: 'nurseA', who: 'nurse', variant: 'a', pose: 'stand', at: S.mark('nurseA'), tallExact: over('nurseA'), face: { ...S.mark('load') } });
@@ -170,6 +179,13 @@ const hall = {
     const floorLoad = card ? card.root : bundle;
     // (the load is taken from beside it or from beside either nurse, whichever way he faces: proof's stranger went to
     // the people, knelt by them and pressed there, and nothing answered)
+    const handOver = () => {
+      S.obj.handed = true;
+      S.obj.nurseReady?.();
+      const A = S.cast.get('nurseA');
+      if (S.obj.nurseAfter) (A?.show(false), S.obj.nurseAfter.show(true));
+      else A?.root.traverse((n) => /^load/.test(n.name) && (n.visible = false));
+    };
     const take = () => {
       if (S.obj.hasLoad) return;
       S.obj.hasLoad = true;
@@ -181,7 +197,7 @@ const hall = {
       // that his hands are down at it and gripping)
       S.wait(1.05).then(() => {
         card?.show(false);
-        if (offer) (S.cast.get('nurseA')?.show(false), S.obj.nurseAfter?.show(true)); // (she lets it go to him)
+        if (offer) handOver(); // (she lets it go to him)
         bundle.removeFromParent();
         bundle.position.set(0, E_heroH(S) * 0.42, -0.22);
         bundle.scale.setScalar(0.62);

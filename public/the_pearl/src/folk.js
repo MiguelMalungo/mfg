@@ -51,6 +51,34 @@ export function folkFile(who, variant, have) {
   return [v, v.split('_')[0]].map((n) => `folk_${who}_${n}.glb`).find((f) => have.includes(f)) ?? null;
 }
 
+/**
+ * Makes a hidden figure ready to be shown in a single frame: its parts are drawn beforehand, one more a frame, far under
+ * the floor. (A part's paint is made the first time it is drawn. A whole body's at once held a slow phone's picture for
+ * 0.3 s, and in chapter 1 that was the very moment the bundle is given.) `every` is the scene's S.every. Returns a
+ * function that ends it at once and leaves the figure as it was, hidden.
+ */
+export function readyFolk(p, every) {
+  const parts = [], y = p.root.position.y;
+  p.root.traverse((n) => n.isMesh && n.visible && parts.push(n));
+  for (const n of parts) n.visible = false;
+  p.root.position.y = y - 40;
+  p.show(true);
+  let i = 0, rest = 0, stop = null;
+  const end = () => {
+    if (!stop) return;
+    stop();
+    stop = null;
+    for (const n of parts) n.visible = true;
+    p.root.position.y = y;
+    p.show(false);
+  };
+  stop = every(() => {
+    if (i < parts.length) parts[i++].visible = true;
+    else if (++rest > 6) end();
+  });
+  return end;
+}
+
 export async function addFolk({ E, scene, nav, until }, o, file, tall) {
   const g = await E.loadGLB(`assets/cast/${file}`);
   const body = g.scene;

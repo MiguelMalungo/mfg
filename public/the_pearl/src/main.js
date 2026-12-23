@@ -41,6 +41,17 @@ try {
 }
 
 E.audio = audio; // (scenes/sound.js sends its sounds through E.audio.bus)
+
+// What the first place needs but its title does not (the song, a figure's second state) waits here until the title is up,
+// so that a phone's line brings the title first. From then on E.late(f) runs f at once.
+let titleUp = false;
+const waiting = [];
+E.late = (f) => (titleUp ? f() : waiting.push(f));
+const lateNow = () => {
+  titleUp = true;
+  for (const f of waiting.splice(0)) f();
+};
+
 // (the song turns on the poem's words, whoever puts them up: the feast's slows as he falls asleep; audio.js, VERSES)
 if (audio?.words && E.ui?.card) {
   const card = E.ui.card.bind(E.ui);
@@ -107,6 +118,7 @@ if (storyMode) {
   };
 
   const playing = () => {
+    lateNow();
     if (E.picture?.living) E.picture.living.wait = false;
     story.begin();
     audio?.unlock?.();
@@ -114,7 +126,9 @@ if (storyMode) {
   if (!at || params.has('title')) {
     const saved = story.resumeAt();
     const canResume = !!saved && saved !== story.first;
-    const choice = title?.showTitle ? await title.showTitle({ canResume, onMute, muted: muted() }) : 'new';
+    const asked = title?.showTitle ? title.showTitle({ canResume, onMute, muted: muted() }) : 'new';
+    lateNow(); // (the title is on the page)
+    const choice = await asked;
     if (choice === 'new' && E.chapter?.name !== story.first) {
       E.save.set('scene', null);
       await E.go(story.first, { instant: true });
@@ -132,3 +146,4 @@ if (storyMode) {
     onTitle: () => location.reload(),
   });
 }
+lateNow(); // (a bare place, with no title)
