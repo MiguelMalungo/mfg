@@ -425,6 +425,7 @@ export function makePicture(renderer, camera) {
     win: uniform(new THREE.Vector4(0, 0, 1, 1)),
     bandRows: uniform(new THREE.Vector2(0, 1)), // the rows the band holds, in shares of the painting's height (paper outside them)
     band: uniform(0), // a moment's band (camera.js band()): 1 where the window runs past the painting's top and foot as paper
+    inkIn: uniform(0), // 1 while a thing laid under him asks for it (userData.within): that ink ends at the band's torn edge, as the painting does, and lies on no paper
     rise: uniform(0), // the rise (rise()): 0 the painting, 1 the whole frame bare, lit paper
     sheet: uniform(0),
     // (a scene's own band paper, where its file names one (shot.paper): 0 none (the band's average), 1 a colour, 2 the
@@ -838,11 +839,12 @@ export function makePicture(renderer, camera) {
      * is nearer; `air`: { tone, at(metres) }, the air with distance laid on it first, as it is on the figures.
      * (uvF and depth are this function's own, further down: read where the figures are read.)
      */
-    const layInk = (c, layer, deep = false, air = null) => {
+    const layInk = (c, layer, deep = false, air = null, share = null) => {
       const L = inkLayers[layer];
       if (!L) return c;
       const s = L.pass.getTextureNode('output').sample(uvF);
       let a = s.a.clamp(0, 1);
+      if (share) a = a.mul(share); // (how much of it is laid here)
       let shown = renderOutput(vec4(s.rgb.div(s.a.max(1e-3)), 1), THREE.NoToneMapping, THREE.SRGBColorSpace).rgb.clamp(0, 1);
       if (deep) {
         const mine = L.pass.getTextureNode('depth').sample(uvF).r;
@@ -1194,7 +1196,7 @@ export function makePicture(renderer, camera) {
     }
     if (living.on && living.runs) P0 = mix(P0, vec3(0.11, 0.1, 0.09).mul(lumOf(hour(vec3(0.5))).div(0.5).clamp(0.3, 1)), living.ink(pp, T).mul(float(1).sub(bandA)));
     // ink under the figures (E.ink.under): on the painting, his shadow over it
-    P0 = layInk(P0, 'under');
+    P0 = layInk(P0, 'under', false, null, float(1).sub(bandA.mul(su.inkIn)));
     // the place painting itself as he arrives (living.js): all of the above comes with its colour
     if (living.on) P0 = living.arrive(P0, pp, (level) => toned(q0.clamp(0, 0.9999), (c) => c, level), vec3(...SHEET_TONE), bandA);
     // his shadow on the painting (as light, then shown: the painting's numbers are the screen's)
@@ -1652,6 +1654,7 @@ export function makePicture(renderer, camera) {
         const wn = shotNow.win, [W, H] = shotNow.size;
         su.win.value.set(wn.x / W, wn.y / H, wn.w / W, wn.h / H);
         su.band.value = wn.band ?? 0;
+        su.inkIn.value = su.band.value > 0 && inkLayers.under?.scene.children.some((g) => g.children.some((o) => o.userData.within)) ? 1 : 0;
         if (wn.bandRows) su.bandRows.value.set(wn.bandRows[0], wn.bandRows[1]);
         if (su.band.value > 0) paperNow();
       }

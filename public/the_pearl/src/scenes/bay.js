@@ -155,6 +155,7 @@ export async function play(E, o = {}) {
   const tone = ch.backdrop?.material?.color ? ch.backdrop.material.color.clone() : new THREE.Color(1, 1, 1);
   /** Lays a thing: through E.ink when the engine has it, else in the chapter's scene. */
   const lay = (obj) => {
+    obj.userData.within = true; // (on a phone the pieces end at the painting's torn edge: picture.js, su.inkIn)
     if (E.ink?.under) E.ink.under(obj);
     else ch.scene.add(obj);
     return obj;
