@@ -1,0 +1,15 @@
+import{a as e,i as t,k as n,nn as r,q as i,yn as a}from"./three.core-CX-HbF2M.js";import{l as o,o as s}from"./surface.vert-BxR-ja2O.js";import{c,i as l}from"./surfaces-DFgGb_Ka.js";import{t as u}from"./pane.frag-D4ctRvss.js";var d=`in vec2 at;        // metres from the lower left corner of the pane
+in vec4 pane;      // its width and height, a number of its own, 1 along a broken edge
+out vec3 vPos;
+out vec3 vNormal;
+out vec2 vAt;
+out vec4 vPane;
+
+void main() {
+  vPos = position;
+  vNormal = normal;
+  vAt = at;
+  vPane = pane;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}
+`,f=(e,t,n)=>[e[0]+(t[0]-e[0])*n,e[1]+(t[1]-e[1])*n,e[2]+(t[2]-e[2])*n];function p(e,t,n){let[r,i]=[Math.cos(n),Math.sin(n)],a=Math.min(r>0?(1-e)/r:r<0?-e/r:9,i>0?(1-t)/i:i<0?-t/i:9);return{at:[e+r*a,t+i*a],far:a}}function m(e,t){let[n,r]=[t.range(.28,.72),t.range(.3,.75)],i=6+t.int(5),a=t.range(0,Math.PI*2),o=Array.from({length:i},(e,n)=>a+(n+t.range(-.38,.38))/i*Math.PI*2),s=[[1,1],[0,1],[0,0],[1,0]].map(([e,t])=>({at:[e,t],angle:Math.atan2(t-r,e-n)})),c=[];return o.forEach((a,l)=>{if(t.chance(.18+.58*e))return;let u=l+1<i?o[l+1]:o[0]+Math.PI*2,[d,f]=[p(n,r,a),p(n,r,u)],m=s.map(({at:e,angle:t})=>({at:e,past:((t-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)})).filter(({past:e})=>e<u-a).sort((e,t)=>e.past-t.past),h=[[...d.at,1]];m.length===0&&h.push([(d.at[0]+f.at[0])/2,(d.at[1]+f.at[1])/2,0]);for(let{at:e}of m)h.push([e[0],e[1],0]);h.push([...f.at,1]);let g=(e,t)=>{let{far:i}=p(n,r,e);return[n+Math.cos(e)*i*t,r+Math.sin(e)*i*t,1]};t.chance(.62)?h.push(g(a+(u-a)*t.range(.1,.9),t.range(.12,.55)+.25*e)):h.push(g(u,t.range(.45,.9)),g(a,t.range(.45,.9))),c.push(h)}),c}function h(n,r){let i=[],a=[],o=[],s=[],c=[];for(let{corners:[e,t,l,u],broken:d}of n){let n=Math.hypot(t[0]-e[0],t[1]-e[1],t[2]-e[2]),p=Math.hypot(u[0]-e[0],u[1]-e[1],u[2]-e[2]),h=[t[0]-e[0],t[1]-e[1],t[2]-e[2]],g=[u[0]-e[0],u[1]-e[1],u[2]-e[2]],_=[h[1]*g[2]-h[2]*g[1],h[2]*g[0]-h[0]*g[2],h[0]*g[1]-h[1]*g[0]],v=Math.hypot(..._)||1,y=r.next(),b=(r,c,d)=>(i.push(...f(f(e,t,r),f(u,l,r),c)),a.push(_[0]/v,_[1]/v,_[2]/v),o.push(r*n,c*p),s.push(n,p,y,d),i.length/3-1);if(d<=0){let[e,t,n,r]=[b(0,0,0),b(1,0,0),b(1,1,0),b(0,1,0)];c.push(e,t,n,e,n,r)}else for(let e of m(d,r)){let[t,n]=[0,1].map(t=>e.reduce((e,n)=>e+n[t],0)/e.length),r=b(t,n,0),i=e.map(([e,t,n])=>b(e,t,n));i.forEach((e,t)=>c.push(r,e,i[(t+1)%i.length]))}}let l=new e;return l.setAttribute(`position`,new t(new Float32Array(i),3)),l.setAttribute(`normal`,new t(new Float32Array(a),3)),l.setAttribute(`at`,new t(new Float32Array(o),2)),l.setAttribute(`pane`,new t(new Float32Array(s),4)),l.setIndex(c),l.computeBoundingSphere(),l}function g(e,t,f,p){let m=new i(e,new r({glslVersion:n,vertexShader:d,fragmentShader:c(u),side:2,uniforms:{...s,uMist:l,tMacro:{value:t},uDirt:{value:new a(...f,p)}},...o}));return m.renderOrder=-1,m.matrixAutoUpdate=!1,m}export{g as n,h as t};
