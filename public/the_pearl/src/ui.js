@@ -395,7 +395,7 @@ export function makeUI() {
     cardEl.style.opacity = a.toFixed(3);
     cardEl.style.filter = a > 0.995 ? '' : `blur(${((1 - a) * 2.2).toFixed(2)}px)`; // (ink soaking in: soft, then sharp)
   };
-  const toast = { until: -1, on: false, h: 0 };
+  const toast = { until: -1, on: false, h: 0, offAt: -9 };
   const chip = { w: 0, h: 0 };
   let ins = insets();
   addEventListener('resize', () => {
@@ -409,7 +409,11 @@ export function makeUI() {
   // and jump buttons are up, as in a special moment's own test chapter)
   const footGap = () => (document.body.classList.contains('touch') ? 214 : thumbsUp && thumbsUp.shown() ? 160 : 76);
   const footY = () => innerHeight - ins.b - footGap() - card.h;
-  const topY = () => ins.t + 54 + (toast.on ? toast.h + 10 : 0) + (card.topShift || 0);
+  // (a line that comes while a chapter's title stands is set under it, and keeps that place until it has gone itself
+  // (card.under). It used to be given the title's place the moment the title began to fade, and jumped up onto it: for
+  // most of a second the two lay over each other; 12-24)
+  const titleUp = () => toast.on || (t >= toast.offAt && t - toast.offAt < 0.9); // (it takes 0.8 s to fade)
+  const topY = () => ins.t + 54 + (card.under ? toast.h + 10 : 0) + (card.topShift || 0);
   // (on a narrow screen the top band may lie on a painting's dark ink (Maishan's drips): the words go a little lower,
   // onto plain paper, when there is some clear of him; cast-r18's judges)
   const pickTop = () => {
@@ -893,6 +897,7 @@ export function makeUI() {
       }
       if (toast.on && t > toast.until) {
         toast.on = false;
+        toast.offAt = t;
         toastEl.classList.remove('on');
       }
       if (showing && t > showing.until) {
@@ -915,6 +920,7 @@ export function makeUI() {
         card.w = cardEl.offsetWidth;
         card.h = cardEl.offsetHeight;
         card.hFull = card.h; // (its height at the full size: the phone page's step down is judged on this)
+        card.under = titleUp();
         pickTop();
         // (the poem's words stand in the upper part, under the gold line (the lead, 12-10: the ground and the figures
         // are at the foot of these paintings); to the foot only while he is under the top band)
@@ -930,6 +936,7 @@ export function makeUI() {
         return;
       }
       if (!showing) return;
+      if (toast.on) card.under = true; // (a title that comes while a line is up takes its room)
       // the figure under the card: to the foot band at once; back to the top once he has been clear of it a while
       const atTop = overlap(topY());
       if (atTop > 0) card.clearSince = t;
@@ -941,6 +948,7 @@ export function makeUI() {
         if (k >= 1) card.shiftAt = -1;
         else dip = Math.abs(1 - 2 * k);
       } else if (want !== card.band) {
+        card.under = titleUp(); // (it moves unseen: the title's room is given back once the title has gone)
         if (want === 'top') pickTop();
         else (card.topShift = 0), (card.dx = 0);
         card.band = want;
