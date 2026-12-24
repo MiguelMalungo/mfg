@@ -216,7 +216,7 @@ export function makeShotCam(camera) {
     on: false,
     W: 1456, H: 816, focal: 950, px: 728, py: 408,
     eye: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0),
-    close: SHOT.close, tall: SHOT.tall, slide: SHOT.slide, foot: SHOT.foot,
+    close: SHOT.close, tall: SHOT.tall, slide: SHOT.slide, foot: SHOT.foot, cut: [0, 0],
     under: 0, // how far past the painting's foot the frame may run now, in its pixels (a tall frame)
     win: { x: 0, y: 0, w: 1456, h: 816 },
     zoom: 1, // the window's share of the widest window this screen's shape allows
@@ -298,7 +298,7 @@ export function makeShotCam(camera) {
     // (at the foot, a few rows only: a near floor often runs to the painting's very foot, and all the court's work
     // stands there, rows 780..805 of 816; a margin as wide as the sides' shut him out of it once he had walked up
     // into the hall: play's bot, court#2, 12-10)
-    return d > 0.3 && px >= m && px <= s.W - m && py <= s.H + (s.under || 0) - 0.005 * s.W; // (s.under: how far a tall frame runs past the foot now)
+    return d > 0.3 && px >= m && px <= s.W - m && py <= s.H - s.cut[1] + (s.under || 0) - 0.005 * s.W; // (s.under: how far a tall frame runs past the foot now)
   };
 
   /** Whether a point of the world shows inside the window the player sees now (the slice or band on a phone), with a
@@ -338,6 +338,9 @@ export function makeShotCam(camera) {
     s.tall = Math.min(0.6, Math.max(0, num(win.tall, SHOT.tall)));
     s.slide = Math.min(0.3, Math.max(0, num(win.slide, SHOT.slide)));
     s.foot = Math.min(0.3, Math.max(0, num(win.foot, SHOT.foot)));
+    // (a painting that came with black bars along its top and foot, as the bay's did: how many of its rows, at the top
+    // and at the foot, no window and no band ever shows; the place's file says it, "shot": { "cut": [27, 29] })
+    s.cut = [0, 1].map((i) => Math.min(0.1 * s.H, Math.max(0, num(shot.cut?.[i], 0))));
     s.eye.copy(shot.eye);
     camera.position.copy(shot.eye);
     camera.up.set(0, 1, 0);
@@ -455,6 +458,7 @@ export function makeShotCam(camera) {
     return { full, feet, ahead, z };
   }
   function place(full, x, y, z) {
+    z = Math.min(z, (s.H - s.cut[0] - s.cut[1]) / full.h); // (no higher than the painting without its black bars: s.cut)
     const w = full.w * z, h = full.h * z;
     const bx = x, by = y; // (the middle asked for, before the slice's own holds: a band holds them at its own width)
     // (held figures: the middle moves as little as it must to hold them all)
@@ -476,7 +480,7 @@ export function makeShotCam(camera) {
     }
     // (inside the painting, always: there is nothing beyond its edge; but a tall frame may run a little past its foot)
     const mx = Math.min(s.W - w / 2, Math.max(w / 2, x));
-    const my = Math.min(s.H + s.under - h / 2, Math.max(h / 2, y));
+    const my = Math.min(s.H - s.cut[1] + s.under - h / 2, Math.max(s.cut[0] + h / 2, y));
     s.win.x = mx - w / 2;
     s.win.y = my - h / 2;
     s.win.w = w;
@@ -506,10 +510,11 @@ export function makeShotCam(camera) {
     const avail = Math.max(80, Hs - paperTop - BAND.foot);
     // (the painting's whole height, where the room between the papers allows: wider than asked if need be, up to the
     // most; a band of only some of its rows would show the painting, not paper, above and below it)
-    const bw = Math.min(BAND.most * s.W, Math.max(ask * s.W, (s.H * Ws) / avail));
+    const H = s.H - s.cut[0] - s.cut[1]; // (without its black bars: s.cut)
+    const bw = Math.min(BAND.most * s.W, Math.max(ask * s.W, (H * Ws) / avail));
     if (bw <= full.w * 1.02) return null; // (the window already shows that much of the painting's width)
     const scale = Ws / bw; // (CSS pixels a painting pixel)
-    const rows = Math.min(s.H, avail / scale);
+    const rows = Math.min(H, avail / scale);
     const top = paperTop; // (straight under the top line; the rest of the room is the page's foot, for the words)
     // (12-14, the feast on a phone: the band's middle took the tall slice's, held to him at the slice's width, so a
     // band leaning to the king at x 730 stopped near 735 and cut him through his middle. The band now holds the held
@@ -523,7 +528,7 @@ export function makeShotCam(camera) {
       x = Math.max(heroB.x1 + m - bw / 2, Math.min(heroB.x0 - m + bw / 2, x));
       y = Math.max(heroB.y1 - rows / 2, Math.min(heroB.y0 + rows / 2, y));
     }
-    const y0 = Math.min(s.H - rows, Math.max(0, y - rows / 2));
+    const y0 = Math.min(s.H - s.cut[1] - rows, Math.max(s.cut[0], y - rows / 2));
     const x0 = Math.min(s.W - bw, Math.max(0, x - bw / 2));
     return { x: x0, y: y0 - top / scale, w: bw, h: bw / aspect, rows: [y0, y0 + rows], rect: { top, bottom: top + rows * scale } };
   }

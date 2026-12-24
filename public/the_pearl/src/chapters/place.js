@@ -175,6 +175,7 @@ const PICTURE = 'jpe?g|png|webp';
  * from the left and y from the top. `fov_h` is the angle across the painting's whole width and `shift` Blender's
  * lens shift, a share of the painting's wider side (sy above 0 raises the frame, so the lens's axis lies below the
  * middle); `focal` and `principal` say the same in pixels, and win.
+ * `cut`, where the file has one, is how many rows of black bar the painting has at its top and at its foot.
  */
 export function shotOf(info) {
   const sh = info?.shot;
@@ -204,6 +205,7 @@ export function shotOf(info) {
     focal,
     principal: [principal[0], principal[1]],
     window: sh.window && typeof sh.window === 'object' ? sh.window : null,
+    ...(pair(sh.cut) ? { cut: sh.cut } : {}), // (rows of black bar at its top and foot the frame never shows: camera.js)
     paper: sh.paper ?? null, // (the band's paper, if the file names its own: picture.js shot())
   };
 }
