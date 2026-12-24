@@ -174,12 +174,12 @@ export const loadPeople = async (onProgress) => {
    * its forearms are drawn a little too long.
    */
   const makeShadowFigure = (scene, glowTex, who = 'man') => {
-    const u = { time: { value: 0 }, fade: { value: 0 }, smoke: { value: 1 }, ash: { value: 0 }, soft: { value: 0 }, rim: { value: new THREE.Color(0.075, 0.022, 0.006) } };
+    const u = { time: { value: 0 }, fade: { value: 0 }, smoke: { value: 1 }, ash: { value: 0 }, soft: { value: 0 }, rim: { value: new THREE.Color(0.075, 0.022, 0.006) }, gold: { value: 0 }, crack: { value: null }, shell: { value: 1 }, nose: { value: new THREE.Vector4(0, 0, 0, 0) } };
     const core = new THREE.MeshBasicMaterial({ color: 0x000000 });
     core.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float time; uniform float smoke; varying vec3 vObj; varying vec3 vRN; varying vec3 vRV;')
+        .replace('#include <common>', '#include <common>\nuniform float time; uniform float smoke; varying vec3 vObj; varying vec3 vON; varying vec3 vRN; varying vec3 vRV;')
         .replace('#include <project_vertex>', `#include <project_vertex>
           #ifdef USE_SKINNING
           vRN = normalize(normalMatrix * objectNormal);
@@ -190,13 +190,13 @@ export const loadPeople = async (onProgress) => {
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          vObj = position;
+          vObj = position; vON = normal;
           // the surface never quite holds still (geometry is in centimetres)
           float sw = sin(position.y * 0.09 - time * 1.3 + position.x * 0.05) * sin(position.z * 0.11 + time * 0.7);
           transformed += normal * (1.0 + 1.6 * sw) * smoke;`,
         );
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float time; uniform float fade; uniform vec3 rim; varying vec3 vObj; varying vec3 vRN; varying vec3 vRV;\nfloat hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+        .replace('#include <common>', '#include <common>\nuniform float time; uniform float fade; uniform vec3 rim; uniform vec4 nose; uniform float gold; uniform sampler2D crack; varying vec3 vObj; varying vec3 vON; varying vec3 vRN; varying vec3 vRV;\nfloat hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
         /*
          * Black on black it was lost in the dark end of the corridor (owner, 2026-11-17): its edges smoulder,
          * a faint ember where the body turns away from the eye, flickering, so the figure reads against any dark.
@@ -204,9 +204,23 @@ export const loadPeople = async (onProgress) => {
         .replace(
           '#include <opaque_fragment>',
           `float edgeK = pow(1.0 - abs(dot(normalize(vRN), normalize(vRV))), 2.5);
+          edgeK *= 1.0 - 0.92 * nose.w * smoothstep(12.0, 5.5, distance(vObj, nose.xyz)); // (not round the nose: it looked like a snout)
           float flick = 0.75 + 0.25 * sin(time * 7.0 + vObj.y * 0.05) * sin(time * 3.1 + vObj.x * 0.08);
           outgoingLight += rim * edgeK * flick * (1.0 - fade);
-          #include <opaque_fragment>`,
+          /*
+           * What you do right breaks it open (2026-12-23): cracks run out from its heart, and there is gold in them, the
+           * gold its mask is mended with once you have taken it back. Do the wrong thing and they close.
+           */
+          if (gold > 0.002) {
+            vec3 w = pow(abs(normalize(vON)), vec3(4.0)); w /= dot(w, vec3(1.0));
+            vec4 k = texture2D(crack, vObj.zy / 128.0) * w.x + texture2D(crack, vObj.xz / 128.0 + 0.3) * w.y + texture2D(crack, vObj.xy / 128.0 + 0.6) * w.z;
+            float front = gold * 215.0 - length((vObj - vec3(0.0, 128.0, 6.0)) * vec3(1.0, 1.0, 1.0)) + (k.a - 0.5) * 70.0;
+            float open = smoothstep(0.0, 16.0, front), hot = exp(-max(front, 0.0) / 26.0);
+            float line = smoothstep(0.50, 0.92, k.b), halo = smoothstep(0.05, 0.7, k.b), beat = 0.8 + 0.2 * sin(time * 5.2) * sin(time * 2.1 + vObj.y * 0.03);
+            outgoingLight += (vec3(1.0, 0.52, 0.13) * line * (0.40 + 1.5 * hot) + vec3(0.20, 0.070, 0.010) * halo * halo * (0.30 + 1.1 * hot) + vec3(0.030, 0.011, 0.002) * hot * smoothstep(0.45, 0.7, k.a)) * open * beat * (1.0 - fade);
+          }
+          #include <opaque_fragment>
+          gl_FragColor.a = 200.0; // a mark, not a colour: the smoky air smears and darkens round whatever carries it (fx.js)`,
         )
         .replace(
           '#include <clipping_planes_fragment>',
@@ -216,10 +230,22 @@ export const loadPeople = async (onProgress) => {
           if (fade > 0.0 && rise + 30.0 * hh(floor(gl_FragCoord.xy * 0.5) + floor(time * 30.0)) > 30.0) discard;`,
         );
     };
-    core.customProgramCacheKey = () => 'st2g-shadow-core-v3';
+    core.customProgramCacheKey = () => 'st2g-shadow-core-v6';
     const b = makeBody(core, who);
     b.mesh.castShadow = true;
     b.mesh.receiveShadow = false;
+    {
+      // where its nose is, in the body's own centimetres; and, each time it is drawn, how much its face is toward you
+      const p = b.mesh.geometry.attributes.position, d = new THREE.Vector3(), e = new THREE.Vector3();
+      let top = 0, z = -1e9;
+      for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i));
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > top * 0.9 && p.getY(i) < top * 0.96 && Math.abs(p.getX(i)) < 3 && p.getZ(i) > z) ((z = p.getZ(i)), u.nose.value.set(p.getX(i), p.getY(i), z, 0));
+      b.mesh.onBeforeRender = (r, s, cam) => {
+        b.obj.getWorldDirection(d);
+        e.setFromMatrixPosition(cam.matrixWorld).sub(b.obj.position).setY(0).normalize();
+        u.nose.value.w = THREE.MathUtils.smoothstep(d.setY(0).normalize().dot(e), 0.3, 0.8);
+      };
+    }
     const walk = b.walk;
     const idle = b.mixer.clipAction(IDLE[who]);
     idle.play();
@@ -230,9 +256,11 @@ export const loadPeople = async (onProgress) => {
     stand.weight = 0;
     walk.weight = 0;
 
+    // what is drawn over the body leaves its mark (the alpha it wrote) alone
+    const keepMark = (m) => Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
     // the smoke shells: same mesh, same skeleton, pushed out along the normals
     const shellMat = (push, alpha, key) => {
-      const m = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+      const m = keepMark(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, u);
         sh.vertexShader = sh.vertexShader
@@ -253,7 +281,7 @@ export const loadPeople = async (onProgress) => {
           );
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', `#include <common>
-            uniform float time; uniform float fade; uniform float smoke; uniform float ash; uniform float soft; varying vec3 vObj; varying vec3 vN; varying vec3 vV;
+            uniform float time; uniform float fade; uniform float smoke; uniform float ash; uniform float soft; uniform float gold; uniform float shell; varying vec3 vObj; varying vec3 vN; varying vec3 vV;
             float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
               float h000 = fract(sin(dot(i, vec3(127.1, 311.7, 74.7))) * 43758.5453);
               float h100 = fract(sin(dot(i + vec3(1,0,0), vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -279,6 +307,7 @@ export const loadPeople = async (onProgress) => {
             // (against a light, as in the cave, the shell's own edge would show as a second outline: soft takes it away)
             a *= mix(1.0, 1.0 - smoothstep(0.35, 0.85, fres), soft);
             a *= 1.0 - smoothstep(0.0, 0.7, fade);
+            a *= (1.0 - 0.45 * gold) * shell; // (so the gold is not smothered; and close up the shells would show as outlines)
             diffuseColor = vec4(vec3(0.0), a);`,
           );
       };
@@ -286,8 +315,8 @@ export const loadPeople = async (onProgress) => {
       return m;
     };
     const shells = [
-      [4.0, 0.95, 'st2g-shadow-shell-a3'],
-      [9.0, 0.6, 'st2g-shadow-shell-b3'],
+      [4.0, 0.95, 'st2g-shadow-shell-a5'],
+      [9.0, 0.6, 'st2g-shadow-shell-b5'],
     ].map(([push, alpha, key]) => {
       const sm = b.mesh.clone(); // a skinned clone shares the skeleton
       sm.material = shellMat(push, alpha, key);
@@ -313,7 +342,7 @@ export const loadPeople = async (onProgress) => {
     const wv = new Float32Array(NW * 3);
     const wl = new Float32Array(NW).fill(1);
     const wu = { ash: u.ash, px: { value: innerHeight }, tex: { value: glowTex } };
-    const wm = new THREE.ShaderMaterial({
+    const wm = keepMark(new THREE.ShaderMaterial({
       uniforms: wu,
       transparent: true,
       depthWrite: false,
@@ -332,10 +361,16 @@ export const loadPeople = async (onProgress) => {
         void main() {
           if (vL.x >= 1.0) discard;
           float a = texture2D(tex, gl_PointCoord).a;
+          if (ash > 0.5 && vL.y > 0.62) { // one in three of what it leaves is gold
+            float r = length(gl_PointCoord - 0.5), g = smoothstep(0.075, 0.02, r) + 0.10 * smoothstep(0.5, 0.0, r);
+            g *= smoothstep(0.0, 0.08, vL.x) * (1.0 - smoothstep(0.55, 1.0, vL.x));
+            gl_FragColor = vec4(vec3(1.6, 0.85, 0.24) * g, g * 0.6);
+            return;
+          }
           a *= smoothstep(0.0, 0.12, vL.x) * (1.0 - smoothstep(0.4, 1.0, vL.x)) * mix(0.7, 0.4, ash);
           gl_FragColor = vec4(mix(vec3(0.0), vec3(0.11, 0.105, 0.095), ash), a);
         }`,
-    });
+    }));
     const wisp = new THREE.Points(wg, wm);
     wisp.frustumCulled = false;
     wisp.renderOrder = 5;
@@ -380,6 +415,7 @@ export const loadPeople = async (onProgress) => {
         }
         wg.attributes.position.needsUpdate = true;
         wg.attributes.life.needsUpdate = true;
+        wm.depthTest = u.ash.value < 0.5; // the gold it leaves is seen through what is left of it
       },
       /** Everything it is made of, thrown out at once (the meeting): it rises as ash. */
       burst: (center, count = 260) => {

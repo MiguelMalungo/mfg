@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wet } from './drown.js';
 
 /*
  * The cave of level III as it was built and baked in Blender (../blender/rubedo, scripts/cave.py and export.py):
@@ -11,12 +12,12 @@ import * as THREE from 'three';
  */
 const DIR = './assets/rubedo/';
 // what has no photograph on it: its own colour (with the rock's grain)
-const PLAIN = { roots: [0.042, 0.029, 0.018], gravel: [0.075, 0.058, 0.042], pottery: [0.24, 0.108, 0.055], bones: [0.2, 0.16, 0.11] };
+const PLAIN = { roots: [0.042, 0.029, 0.018], gravel: [0.075, 0.058, 0.042], pottery: [0.125, 0.074, 0.045], bones: [0.2, 0.16, 0.11] };
 
 const COMMON = /* glsl */ `
-  uniform vec3 uDay, uFire, uGold, uAt; uniform sampler2D rockD, rockN, groundD;
+  uniform vec4 uUp, uUpC; uniform vec3 uDay, uFire, uGold, uAt; uniform sampler2D rockD, rockN, groundD;
   varying vec3 vCv; varying vec3 vCn;
-  uniform sampler2D noiseT;
+  uniform sampler2D noiseT, cvD; uniform float cvK;
   // (r: soft fractal noise, g: finer; a few looks at a tiling picture, instead of sums of hashes)
   float cfbm(vec3 p) { return 0.5 * (texture2D(noiseT, p.xy * 0.061 + p.z * 0.019).r + texture2D(noiseT, p.yz * 0.053 + 0.37 + p.x * 0.023).r); }
   float cnoise(vec3 p) { return texture2D(noiseT, p.xy * 0.047 + p.z * vec2(0.031, 0.057)).g; }
@@ -24,6 +25,11 @@ const COMMON = /* glsl */ `
   vec2 bx(vec3 q, vec3 n) { return vec2(n.x < 0.0 ? 1.0 - q.y : q.y, q.z); }
   vec2 by(vec3 q, vec3 n) { return vec2(n.y > 0.0 ? 1.0 - q.x : q.x, q.z); }
   vec2 bz(vec3 q, vec3 n) { return vec2(n.z > 0.0 ? 1.0 - q.y : q.y, q.x); }
+  vec3 cvBump(vec3 pos, vec3 n, float h) {
+    vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, n), r2 = cross(n, sx);
+    float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+    return normalize(abs(det) * n - g);
+  }
   vec3 chsv(vec3 c, float s, float v) { float l = dot(c, vec3(0.3, 0.59, 0.11)); return max(vec3(0.0), mix(vec3(l), c, s)) * v; }
 `;
 
@@ -98,9 +104,10 @@ export const buildCave = ({ group, at, glowTex, lite = false, renderer }) => {
   })();
   const u = {
     noiseT: { value: noiseT },
-    uDay: { value: new THREE.Color(0, 0, 0) }, uFire: { value: new THREE.Color(0, 0, 0) }, uGold: { value: new THREE.Color(0, 0, 0) }, uAt: { value: at.clone() },
+    uDay: { value: new THREE.Color(0, 0, 0) }, uFire: { value: new THREE.Color(0, 0, 0) }, uGold: { value: new THREE.Color(0, 0, 0) }, uUp: { value: new THREE.Vector4(0, 0, 0, 0) }, uUpC: { value: new THREE.Vector4(1, 0.7, 0.36, 0) }, uAt: { value: at.clone() },
     rockD: { value: tex('rock_d.jpg', { srgb: true, tile: true }) }, rockN: { value: tex('rock_n.jpg', { tile: true }) }, groundD: { value: tex('ground_d.jpg', { srgb: true, tile: true }) },
     time: { value: 0 }, burn: { value: 0 },
+    cvD: wet.detail, cvK: wet.k, // decay.js's noise: cracks, grain, soot (nothing of it with ?noage)
   };
 
   /** kind: 'shell' (light and relief from maps) or 'small' (light in the vertices). rough: how the stone takes a glint. */
@@ -119,7 +126,7 @@ export const buildCave = ({ group, at, glowTex, lite = false, renderer }) => {
         .replace('#include <common>', `#include <common>\nvarying vec3 vCv; varying vec3 vCn;\n#ifdef CAVE_SHELL\nvarying vec2 vLuv; attribute vec2 uv1x;\n#else\nvarying vec3 vLit; attribute vec3 lit;\n#endif\n#ifdef CAVE_BRICK\nvarying vec3 vAlb; attribute vec3 alb;\n#endif`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef CAVE_BRICK\nvAlb = alb;\n#endif\nvCv = (modelMatrix * vec4(position, 1.0)).xyz; vCn = normalize(mat3(modelMatrix) * normal);\n#ifdef CAVE_SHELL\nvLuv = uv1x;\n#else\nvLit = lit;\n#endif`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\n${COMMON}\nuniform vec3 uLm, uPlain;\n#ifdef CAVE_SHELL\nvarying vec2 vLuv; uniform sampler2D litMap, nrmMap;\n#else\nvarying vec3 vLit;\n#endif\n#ifdef CAVE_BRICK\nvarying vec3 vAlb;\n#endif\nvec3 gN;`)
+        .replace('#include <common>', `#include <common>\n${COMMON}\nuniform vec3 uLm, uPlain;\n#ifdef CAVE_SHELL\nvarying vec2 vLuv; uniform sampler2D litMap, nrmMap;\n#else\nvarying vec3 vLit;\n#endif\n#ifdef CAVE_BRICK\nvarying vec3 vAlb;\n#endif\nvec3 gN; float cvH = 0.0, cvWet = 0.0;`)
         .replace('#include <map_fragment>', /* glsl */ `
           vec3 lp = vCv - uAt; vec3 q = vec3(lp.x, -lp.z, lp.y);
           #ifdef CAVE_SHELL
@@ -142,10 +149,29 @@ export const buildCave = ({ group, at, glowTex, lite = false, renderer }) => {
           #endif
           gN = normalize(vec3(nb.x, nb.z, -nb.y));
           float big = cfbm(q * 0.55 + 3.0);
+          #ifndef CAVE_LITE
+            #ifdef CAVE_BRICK
+            vec3 q0 = q * 1.3, q1 = q * 5.5;
+            #else
+            vec3 q0 = q * 0.42, q1 = q * 2.3;
+            #endif
+            vec4 d0 = texture2D(cvD, bx(q0, nb)) * tw.x + texture2D(cvD, by(q0, nb)) * tw.y + texture2D(cvD, bz(q0, nb)) * tw.z;
+            vec4 d1 = texture2D(cvD, bx(q1, nb)) * tw.x + texture2D(cvD, by(q1, nb)) * tw.y + texture2D(cvD, bz(q1, nb)) * tw.z;
+          #else
+            vec4 d0 = texture2D(cvD, tw.x > 0.5 ? bx(q, nb) : tw.y > 0.5 ? by(q, nb) : bz(q, nb)), d1 = vec4(0.5, 0.5, 0.0, 0.5);
+          #endif
           #ifdef CAVE_BRICK
             // its own colour (brick by brick, soot and ash), with the stone's grain in it
             float gl = dot(rd, vec3(0.3, 0.59, 0.11));
             diffuseColor.rgb = vAlb * vAlb * 0.4 * (0.45 + 2.6 * gl) * (0.8 + 0.4 * cfbm(q * 40.0));
+            // years of fires (i22): black with soot, the red of the clay only just there under it; ash on every ledge;
+            // the glaze the heat has drawn out of it takes a glint
+            { vec3 bc = diffuseColor.rgb; float bl = dot(bc, vec3(0.3, 0.59, 0.11)), soot = smoothstep(0.62, 0.36, d0.a + 0.16 * (q.z - 0.45));
+              bc = mix(vec3(bl) * vec3(1.20, 0.95, 0.72), bc, 0.36) * 0.62 * mix(1.0, 0.20, soot) * (0.5 + 0.9 * d1.r) * (1.0 - 0.65 * d1.b);
+              bc = mix(bc, vec3(0.040, 0.036, 0.031), 0.6 * smoothstep(0.55, 0.9, nb.z) * smoothstep(0.42, 0.62, d1.a));
+              diffuseColor.rgb = mix(diffuseColor.rgb, bc, cvK);
+              cvWet = cvK * smoothstep(0.50, 0.66, d1.a) * (0.4 + 0.6 * soot);
+              cvH = cvK * (0.0040 * d1.r - 0.0050 * d1.b); }
           #elif defined(CAVE_PLAIN)
             diffuseColor.rgb = uPlain * (0.45 + 1.3 * rd.r * 2.2) * (0.6 + 0.8 * cfbm(q * 9.0));
           #else
@@ -160,19 +186,37 @@ export const buildCave = ({ group, at, glowTex, lite = false, renderer }) => {
             rc = mix(rc, gc, flo);
             // dust on every ledge
             rc = mix(rc, vec3(0.16, 0.14, 0.115), smoothstep(0.62, 0.92, nb.z) * smoothstep(0.35, 0.65, cfbm(q * 7.0)) * 0.4);
-            diffuseColor.rgb = rc;
+            { // cracks, grain, small stones in the earth; damp on the walls, that shines
+              float damp = smoothstep(0.50, 0.68, d0.a + 0.3 * (d1.a - 0.5)) * (1.0 - 0.65 * flo), st = flo * smoothstep(0.60, 0.72, d1.a);
+              float cr = smoothstep(0.50, 0.66, big + 0.25 * (d1.a - 0.5)); // (cracks here and there, not a net over everything)
+              vec3 c2 = rc * (0.45 + 1.0 * d0.r * (0.55 + 0.9 * d1.r)) * (1.0 - 0.60 * d0.b * cr) * (1.0 - 0.25 * d1.b * cr) * (1.0 - 0.42 * damp) * (1.0 + 0.7 * st);
+              diffuseColor.rgb = mix(rc, c2, cvK);
+              cvWet = cvK * damp;
+              cvH = cvK * (1.0 - 0.75 * damp) * (0.012 * d0.r + 0.0050 * d1.r - 0.012 * d0.b * cr - 0.0030 * d1.b * cr + 0.010 * st);
+            }
           #endif
         `)
-        .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.52, cvWet);')
+        .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);\n#ifndef CAVE_LITE\nif (cvK > 0.0) normal = cvBump(-vViewPosition, normal, cvH * smoothstep(14.0, 5.0, length(vViewPosition)));\n#endif')
         .replace('#include <lights_fragment_end>', /* glsl */ `#include <lights_fragment_end>
           #ifdef CAVE_SHELL
             vec3 L3 = texture2D(litMap, vLuv).rgb; L3 = L3 * L3 * uLm;
           #else
             vec3 L3 = vLit * vLit * uLm;
           #endif
-          reflectedLight.indirectDiffuse += diffuseColor.rgb * (L3.r * uDay + L3.g * uFire + L3.b * uGold);`);
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * (L3.r * uDay + L3.g * uFire + L3.b * uGold);
+          if (uUp.w > 0.0) {
+            // the light at the end of a stair, on the treads and along the walls, with a glint on the worn edges: the day at
+            // the head of the one you leave by (i25), the fire at the foot of the one you come down (uUpC.w: it carries further)
+            vec3 ul = uUp.xyz - vCv; float ud = dot(ul, ul); ul *= inversesqrt(ud);
+            float inWay = smoothstep(0.55, 0.0, abs(ul.x) * sqrt(ud) - 0.75 - 0.30 * max(0.0, vCv.z - uUp.z - 4.0));
+            vec3 uv3 = normalize(cameraPosition - vCv);
+            float un = max(0.0, dot(gN, ul)) + 0.10, us = pow(max(0.0, dot(gN, normalize(ul + uv3))), 26.0);
+            float fall = uUpC.w > 0.5 ? 1.0 / (1.0 + 0.16 * ud) : 1.0 / (0.5 + 0.55 * ud);
+            reflectedLight.indirectDiffuse += uUpC.rgb * uUp.w * inWay * (diffuseColor.rgb * un + 0.05 * us) * fall;
+          }`);
     };
-    m.customProgramCacheKey = () => `st2g-cave-${kind}-${liteHere}-${!!plain}-${brick}`;
+    m.customProgramCacheKey = () => `st2g-cave5-${kind}-${liteHere}-${!!plain}-${brick}`;
     m.userData.args = [kind, { map, lm, plain, brick }];
     return m;
   };

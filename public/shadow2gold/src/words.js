@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { readingTime, GO_ON, QUESTION, CHOICE } from './texts.js';
+import { readingTime as usual, GO_ON, QUESTION, CHOICE } from './texts.js';
+import { settings } from './feel.js';
+
+const readingTime = (text) => usual(text) * settings.words; // (the player may want them longer: the pause card)
 
 /*
  * The words on screen (PLAN.md 10.3). Three places, all plain HTML over the canvas:
@@ -29,7 +32,7 @@ export const makeWords = (camera, mode) => {
   const tipEl = el('div', 'tip hidden');
 
   let cur = null; // { anchor, until, onDone, choice }
-  let lastLineH = -1;
+  let lastLineH = -1, shrinkAt = 0;
   let now = 0;
   const _v = new THREE.Vector3();
 
@@ -162,12 +165,14 @@ export const makeWords = (camera, mode) => {
       const next = tips.queue.shift();
       tipEl.textContent = next.text;
       tipEl.classList.remove('hidden');
-      Object.assign(tips, { cur: next.id, until: t + readingTime(next.text) + 1.2 });
+      Object.assign(tips, { cur: next.id, until: t + usual(next.text) * Math.min(1.7, settings.words) + 1.2 }); // (a tip never waits for a press)
     }
     tipEl.classList.toggle('behind', !!cur);
     // (on a phone held upright the line and the tip are stacked at the top: the tip sits under the line's real height)
     const lh = lineEl.classList.contains('hidden') ? 0 : lineEl.offsetHeight;
-    if (lh !== lastLineH) document.documentElement.style.setProperty('--lineh', (lastLineH = lh) + 'px');
+    if (lh >= lastLineH) shrinkAt = 0;
+    else shrinkAt ||= performance.now() + 650; // (a line that goes is still fading, in real time: what stands under it keeps its place till then)
+    if (lh !== lastLineH && performance.now() >= shrinkAt) document.documentElement.style.setProperty('--lineh', (lastLineH = lh) + 'px');
     if (wordUntil && t > wordUntil) (wordEl.classList.add('hidden'), (wordUntil = 0));
     if (whisperUntil && t > whisperUntil) (whisperEl.classList.add('hidden'), (whisperUntil = 0));
     if (!cur) return;

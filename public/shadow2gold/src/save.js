@@ -1,7 +1,7 @@
 /*
  * Progress, kept in the browser (PLAN.md 10.3): the man/woman choice, the level, the black masks
- * faced and the white masks read. Nothing else is saved: you always wake at the start of the
- * corridor, with what you have done still done.
+ * faced and the white masks read. Nothing else is saved: you wake at the start of the corridor, with
+ * what you have done still done; or by the water, or by the fire, once you have been there (main.js).
  * `round` is the distillation you are in (texts.js, DISTIL), `faced0` how many of `faced` were faced in earlier
  * rounds, `turned` that every mask has been met and they have all been hung again.
  * `level` is 3 once the cave has been reached in this round; `rubedo` what has been done there (PLAN.md 10.6.6);

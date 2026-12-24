@@ -176,8 +176,8 @@ export const buildGallery = (scene, people, house, glowTex, W, renderer, places 
   };
   const low = places[0]?.column?.from ?? -100;
   // pale, a little warm (i13a: the column is the palest thing in the hall after the statue)
-  const capMat = stoneMat(new THREE.Color(0.78, 0.74, 0.67), low);
-  const plinthMat = stoneMat(new THREE.Color(0.55, 0.51, 0.46), low);
+  const capMat = stoneMat(new THREE.Color(0.50, 0.46, 0.39), low);
+  const plinthMat = stoneMat(new THREE.Color(0.40, 0.37, 0.31), low);
   const items = [];
   const marble = new THREE.Color(0.5, 0.48, 0.43), goldC = new THREE.Color(0.86, 0.54, 0.15);
 

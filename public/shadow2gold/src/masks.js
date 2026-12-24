@@ -366,7 +366,8 @@ export const buildMaskHall = (scene, people, area, wallX) => {
    * middle of the corridor both walls are in reach. How squarely you must look depends on how far
    * it is: a mask at arm's length fills more of the view than one across the corridor.
    */
-  const lookedAt = (camera, reach = 2.8) => {
+  let kept = null; // the one the eye was on last: it takes a little more to look away from it than to look at it
+  const lookedAt = (camera, reach = 2.8, ease = 1.3) => {
     let best = null, bestA = 1e9;
     camera.getWorldDirection(_f);
     for (const m of list) {
@@ -375,9 +376,10 @@ export const buildMaskHall = (scene, people, area, wallX) => {
       const d = _t.length();
       if (d > reach) continue;
       const a = Math.acos(Math.min(1, _t.dot(_f) / d));
-      if (a < Math.max(0.13, 0.17 / d) && a < bestA) (bestA = a), (best = m);
+      const k = m === kept ? 0.75 : 1;
+      if (a * k < Math.max(0.13, 0.17 / d) * ease && a * k < bestA) (bestA = a * k), (best = m);
     }
-    return best;
+    return (kept = best);
   };
 
   const byId = (id) => list.find((m) => m.id === id);

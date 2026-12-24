@@ -219,7 +219,7 @@ export const makeHand = async (camera, who) => {
       // how strong the flask's light is where the palm is (three.js: intensity / distance^decay)
       pivot.updateMatrixWorld(true);
       const d = Math.max(0.06, light.getWorldPosition(_l).distanceTo(palmBone.getWorldPosition(_p)));
-      const E = light.intensity / Math.pow(d, light.decay);
+      const E = light.intensity / Math.pow(d, 1.6);
       // st.comp (set by main.js each frame) undoes most of the picture's grading for each place and the eye's
       // adapting, so the hand stays a hand where the picture is brought down (the stair, the flooded corridor)
       u.uGain.value = Math.min(2.5, (LEVEL * st.comp) / Math.max(E, 1e-3));

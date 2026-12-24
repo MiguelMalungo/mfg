@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drive } from './light.js'; // (first: it rewrites the engine's light loop before anything is compiled)
 import { glowTexture } from './textures.js';
 import { buildHouse, W, H, Z_BACK, Z_END, MASK_WALL, MASK_SCONCES, CHANDELIERS, SACK_AT, WATER, Z_STAIR_END } from './house.js';
 import { buildVessel } from './vessel.js';
@@ -12,11 +13,15 @@ import { buildRubedo } from './rubedo.js';
 import { makeHand } from './pick.js';
 import { makeWords } from './words.js';
 import { save } from './save.js';
-import { LINES, TIPS, HINTS, PAUSE_HOW, LETTERS, ALBEDO, RUBEDO, INTRO, RETURNS, RETURNS_AGAIN, DISTIL, BLACK, LOADING } from './texts.js';
+import { LINES, TIPS, HINTS, PAUSE_HOW, LETTERS, ALBEDO, RUBEDO, INTRO, RETURNS, RETURNS_AGAIN, DISTIL, BLACK, LOADING, SETTINGS } from './texts.js';
+import { settings, buildSettings, makePad, makeSpark, fovFor } from './feel.js';
 import { makePost, Sound } from './fx.js';
 import { music } from './music.js';
 import { makeFloorReflection } from './reflect.js';
 import { applyBake } from './bake.js';
+import { paintDecay, ageMaterial } from './decay.js';
+import { wet } from './drown.js';
+import { buildDecor } from './decor.js';
 import { makeWater } from './water.js';
 
 /*
@@ -34,7 +39,8 @@ const DEBUG = params.has('debug');
 /* Level II (albedo, src/albedo.js) is under the house. On since 2026-11-23 (the owner: "build albedo now"); ?noalbedo shows the old threshold card instead. */
 const ALBEDO_ON = !params.has('noalbedo');
 /* Level III (rubedo, src/rubedo.js). Not on the main path: the player chooses it with its card on the intro page (the
- * owner, 2026-11-25: "people can choose in this prototype"), or ?rubedo / ?at=rubedo. Without it Albedo ends with its card. */
+ * owner, 2026-11-25: "people can choose in this prototype"), or ?rubedo / ?at=rubedo; and since 2026-12-23 from the card
+ * that ends Albedo (goDown). Once gone down in a round, the way stays open for that round (save.level 3). */
 let RUBEDO_ON = ALBEDO_ON && (params.has('rubedo') || params.get('at') === 'rubedo');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
 /*
@@ -74,6 +80,78 @@ const onTap = (el, fn) => {
   $('mark2').innerHTML = svg;
 }
 
+/** The distillation you are in (texts.js, DISTIL): 1 the first time through. */
+const ROUND = save.data.round;
+
+/*
+ * The introduction page (INTRO in texts.js) before the title card. "Begin" is the real path; a playable level card
+ * sets `startAt` for this visit only, so nothing is saved by jumping. ?debug and ?at=... skip the page.
+ */
+let startAt = params.get('at');
+{
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  $('intro-studio').textContent = INTRO.studio;
+  $('intro-title').innerHTML = INTRO.title.map(esc).join(' <br />').replace('GOLD', '<span class="au">GOLD</span>');
+  $('intro-tag').textContent = INTRO.tag;
+  $('intro-concept').innerHTML = INTRO.concept.map((l) => `<p>${esc(l)}</p>`).join('');
+  $('intro-begin').textContent = INTRO.begin;
+  $('intro-hint').textContent = INTRO.testHint;
+  const intro = $('intro');
+  // the title card names the level you are about to play (it is written for level I in index.html)
+  const card = { level: document.querySelector('#start .level'), howto: document.querySelector('#start .howto') };
+  const own = ROUND > 1 ? { level: `I · NIGREDO\n${DISTIL.name(ROUND)}`, howto: DISTIL.card(ROUND, save.data.turned && save.facedNow === save.data.faced.length) } : { level: card.level.textContent, howto: card.howto.innerHTML };
+  const setCard = (at) => {
+    const c = INTRO.start[at] ?? own;
+    card.level.textContent = c.level;
+    card.howto.innerHTML = c.howto;
+  };
+  setCard(startAt);
+  const leave = (at) => {
+    startAt = at;
+    if (at === 'rubedo') RUBEDO_ON = true; // chosen on its card
+    setCard(at);
+    intro.classList.add('hidden');
+    document.body.classList.remove('intro');
+    setTimeout(() => (intro.style.display = 'none'), 1000);
+  };
+  const cards = $('intro-cards');
+  INTRO.cards.forEach((c0) => {
+    const c = c0.at === 'rubedo' && ALBEDO_ON ? { ...c0, playable: true, text: c0.textOn } : c0;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lcard' + (c.playable ? '' : ' off');
+    b.innerHTML = `<span class="num">${esc(c.num)}</span><span class="nm">${esc(c.name)}</span><span class="sb">${esc(c.sub)}</span><span class="tx">${esc(c.text)}</span>` + (c.playable ? `<span class="try">${esc(INTRO.test)}</span>` : '');
+    if (!c.playable) {
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    } else onTap(b, (e) => (e.stopPropagation(), leave(c.at)));
+    cards.appendChild(b);
+  });
+  onTap($('intro-begin'), (e) => (e.stopPropagation(), leave(params.get('at'))));
+  // a new round goes straight to its own title card
+  let next = false;
+  try {
+    next = sessionStorage.getItem('st2g.nextRound') === '1';
+    sessionStorage.removeItem('st2g.nextRound');
+  } catch {}
+  if (next) leave(null);
+  if (DEBUG || next || params.has('at')) {
+    intro.style.display = 'none';
+    document.body.classList.remove('intro');
+  }
+}
+
+/*
+ * Those words come first, and the browser gets a moment to show them (2026-12-23). What follows builds the house in one
+ * go: a second of work, on a phone several, and the page stood empty all that while. (A hidden page is given no
+ * frames, so it does not wait for one.)
+ */
+$('intro-load').textContent = LOADING.intro;
+await new Promise((go) => {
+  const t = setTimeout(go, 200);
+  requestAnimationFrame(() => setTimeout(() => (clearTimeout(t), go()), 0));
+});
+
 /* ── renderer ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 /*
@@ -101,14 +179,14 @@ scene.add(camera);
 scene.add(new THREE.HemisphereLight(new THREE.Color(0.9, 0.7, 0.45), new THREE.Color(0.25, 0.2, 0.12), 0.012));
 
 const glowTex = glowTexture();
-const house = buildHouse(scene, glowTex);
+const house = buildHouse(scene, glowTex, { coded: params.has('nodress') });
 const sack = buildSack(scene, SACK_AT);
 const vessel = buildVessel(glowTex);
 if (LITE) vessel.light.shadow.mapSize.set(512, 512);
 // the phone keeps the coded chandeliers (no models), whose candle halos are large: on a small screen they
 // read as blinding discs, so they are drawn smaller there
 if (LITE) for (const f of house.flames) f.haloSize *= 0.5;
-const post = makePost(renderer, scene, camera);
+const post = makePost(renderer, scene, camera, { lite: LITE });
 // the floor mirrors the corridor; the haze motes and the dust are left out of the mirror
 const refl = makeFloorReflection(renderer, scene, camera, house.floorMat);
 // the cellar's black water mirrors too, with its own pass (only one of the two runs at a time)
@@ -117,7 +195,7 @@ waterRefl.u.reflStrength.value = 1.6;
 waterRefl.u.glowStrength.value = 0.004;
 // the candles' light baked in Blender (bake.js); ?nobake shows the corridor without it
 // the water moves, rings spread from what moves in it, and you see into it (water.js)
-const water = makeWater(house.waterMat, { shallowZ: house.cellar.waterZ0, lite: LITE });
+const water = makeWater(house.waterMat, { shallowZ: house.cellar.waterZ0, lite: LITE, detail: wet.detail });
 {
   const wz = house.cellar.waterZ0;
   water.track(() => (player.y < WATER - 0.05 && player.pos.z < wz && player.pos.z > -1000 && !rubedo?.here(player) ? player.pos : null), 0.0032, 0.5);
@@ -132,7 +210,7 @@ const water = makeWater(house.waterMat, { shallowZ: house.cellar.waterZ0, lite: 
   }
   for (const at of spots) water.bob(() => at, 0.0009, 6);
 }
-// the phone has no mirror pass: the water mirrors the nearest candle flames itself (water.js)
+// the water mirrors the nearest candle flames one by one, as shards (water.js); on the phone they are all the mirror it has
 const flameAt = [];
 const _fwd = new THREE.Vector3();
 let flamesAge = 9;
@@ -157,6 +235,20 @@ const waterFlames = () => {
   water.setFlames(flameAt.filter((q) => q.d < 1e6).map((q) => q.p));
 };
 const bakeK = params.has('nobake') ? null : applyBake([house.floorMat, house.wallMat, house.panelMat, house.joinMat, house.ceilMat]);
+// what time has done to the corridor: painted once by the graphics card (decay.js); ?noage shows it new
+const age = { k: { value: params.has('noage') ? 0 : 1 }, painted: null };
+if (!params.has('noage')) {
+  age.painted = paintDecay(renderer, { lite: LITE });
+  ageMaterial(house.wallMat, 'wall', age.painted, age.k);
+  ageMaterial(house.ceilMat, 'ceil', age.painted, age.k);
+  ageMaterial(house.floorMat, 'floor', age.painted, age.k);
+  ageMaterial(house.panelMat, 'wood', age.painted, age.k);
+  ageMaterial(house.joinMat, 'wood', age.painted, age.k);
+}
+// and what has gathered in it: hanging paper, webs, rubble, a worn runner, light under some of the doors (decor.js)
+if (age.painted) ((wet.detail.value = age.painted.detail), (wet.damask.value = age.painted.damask), (wet.k.value = 1)); // (below the house: drown.js)
+const decor = age.painted && !params.has('nodecor') ? buildDecor({ scene, house, torn: { L: age.painted.reader('wallL'), R: age.painted.reader('wallR') }, lite: LITE }) : null;
+if (decor) refl.hideAlso(decor.noMirror);
 const sound = new Sound();
 const words = makeWords(camera, () => (touch.on ? 'touch' : 'desk'));
 /* Things that happen a little later, on the game's own clock (so they also run when frames are stepped by hand). */
@@ -166,7 +258,17 @@ const later = (seconds, fn) => timers.push({ at: state.t + seconds, fn });
 /* The vessel rides on a rig that follows the eye a beat late, so it swings a little as you turn. */
 const rig = new THREE.Group();
 scene.add(rig);
-rig.add(vessel.group);
+// (a wide lens stretches what is at its corner, and the flask is always at its corner: it was an egg. It is sheared the
+// other way, so it is seen as if it hung straight before the eye)
+const lens = new THREE.Group();
+lens.matrixAutoUpdate = false;
+rig.add(lens);
+lens.add(vessel.group);
+const straighten = () => {
+  const p = vessel.group.position, k = (1 - vessel.large) / Math.max(0.05, -p.z);
+  lens.matrix.set(1, 0, -p.x * k, -p.x * k * -p.z, 0, 1, -p.y * k, -p.y * k * -p.z, 0, 0, 1, 0, 0, 0, 0, 1);
+  lens.matrixWorldNeedsUpdate = true;
+};
 
 /* ── dust in the air, lit by the vessel as it passes ── */
 const dust = (() => {
@@ -221,8 +323,6 @@ const START = new THREE.Vector3(0, 0, 2.2);
 const EYE = 1.62;
 const player = { y: 0, pos: START.clone(), vel: new THREE.Vector3(), yaw: 0, pitch: -0.05, stride: 0, lastStep: 0, speed: 0 };
 const state = { started: false, ended: false, t: 0, charge: 1, runDebt: 0, lastBeat: 0, faced: save.facedNow, facedAt: null, doorAt: save.facedNow >= 3 ? -10 : null };
-/** The distillation you are in (texts.js, DISTIL): 1 the first time through. */
-const ROUND = save.data.round;
 /** The Shadow: where it stands, how tall it has grown, how near it feels. `facing` (below) says which mask gave it a face. */
 const sh = { awake: false, pos: new THREE.Vector3(0, 0, 0), dread: 0, fade: 1, scale: 1, grow: 0, meet: false, dip: 0, gait: 0, stride: 0, prev: new THREE.Vector3(), lastStep: 0, prevDist: 0, echo: 0 };
 const EXPOSURE = post.finish.uniforms.exposure.value;
@@ -231,67 +331,13 @@ const keys = {};
 const demo = { stage: null };
 
 
-/*
- * The introduction page (INTRO in texts.js) before the title card. "Begin" is the real path; a playable level card
- * sets `startAt` for this visit only, so nothing is saved by jumping. ?debug and ?at=... skip the page.
- */
-let startAt = params.get('at');
-{
-  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  $('intro-studio').textContent = INTRO.studio;
-  $('intro-title').innerHTML = INTRO.title.map(esc).join('<br />');
-  $('intro-tag').textContent = INTRO.tag;
-  $('intro-concept').innerHTML = INTRO.concept.map((l) => `<p>${esc(l)}</p>`).join('');
-  $('intro-begin').textContent = INTRO.begin;
-  $('intro-hint').textContent = INTRO.testHint;
-  const intro = $('intro');
-  // the title card names the level you are about to play (it is written for level I in index.html)
-  const card = { level: document.querySelector('#start .level'), howto: document.querySelector('#start .howto') };
-  const own = ROUND > 1 ? { level: `I · NIGREDO\n${DISTIL.name(ROUND)}`, howto: DISTIL.card(ROUND, save.data.turned && save.facedNow === save.data.faced.length) } : { level: card.level.textContent, howto: card.howto.innerHTML };
-  const setCard = (at) => {
-    const c = INTRO.start[at] ?? own;
-    card.level.textContent = c.level;
-    card.howto.innerHTML = c.howto;
-  };
-  setCard(startAt);
-  const leave = (at) => {
-    startAt = at;
-    if (at === 'rubedo') RUBEDO_ON = true; // chosen on its card
-    setCard(at);
-    intro.classList.add('hidden');
-    setTimeout(() => (intro.style.display = 'none'), 1000);
-  };
-  const cards = $('intro-cards');
-  INTRO.cards.forEach((c0) => {
-    const c = c0.at === 'rubedo' && ALBEDO_ON ? { ...c0, playable: true, text: c0.textOn } : c0;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'lcard' + (c.playable ? '' : ' off');
-    b.innerHTML = `<span class="num">${esc(c.num)}</span><span class="nm">${esc(c.name)}</span><span class="sb">${esc(c.sub)}</span><span class="tx">${esc(c.text)}</span>` + (c.playable ? `<span class="try">${esc(INTRO.test)}</span>` : '');
-    if (!c.playable) {
-      b.disabled = true;
-      b.setAttribute('aria-disabled', 'true');
-    } else onTap(b, (e) => (e.stopPropagation(), leave(c.at)));
-    cards.appendChild(b);
-  });
-  onTap($('intro-begin'), (e) => (e.stopPropagation(), leave(params.get('at'))));
-  // a new round goes straight to its own title card
-  let next = false;
-  try {
-    next = sessionStorage.getItem('st2g.nextRound') === '1';
-    sessionStorage.removeItem('st2g.nextRound');
-  } catch {}
-  if (next) leave(null);
-  if (DEBUG || next || params.has('at')) {
-    intro.style.display = 'none';
-  }
-}
-
 /* Man or woman (PLAN.md 10.3): chosen on the title card, saved, changeable only there. */
 let gender = params.get('g') || save.data.gender || (DEBUG ? 'man' : null);
 const whoButtons = [...document.querySelectorAll('#who button')];
 /** The cave was reached in this round and not finished: you may go on from the dark stair (PLAN.md 10.6.6). */
-const canWakeByFire = () => RUBEDO_ON && !startAt && save.data.level === 3 && !save.data.rubedo.done && save.facedNow >= 3 && save.data.gold;
+const canWakeByFire = () => ALBEDO_ON && !startAt && save.data.level === 3 && !save.data.rubedo.done && save.facedNow >= 3 && save.data.gold;
+/** The water under the house was reached in this round: you may go on from the foot of the stair. */
+const canWakeByWater = () => ALBEDO_ON && !startAt && save.data.level >= 2 && save.facedNow >= 3 && !save.data.rubedo.done;
 const showChoice = () => {
   whoButtons.forEach((b) => b.classList.toggle('on', b.dataset.g === gender));
   if (!ready) return;
@@ -299,7 +345,8 @@ const showChoice = () => {
   $('choose').style.display = gender ? 'none' : '';
   $('restart').style.display = save.hasProgress ? '' : 'none';
   $('wakefire').style.display = canWakeByFire() && gender ? '' : 'none';
-  $('start').classList.toggle('fire', canWakeByFire() && !!gender);
+  $('wakewater').style.display = canWakeByWater() && gender ? '' : 'none';
+  $('start').classList.toggle('fire', canWakeByWater() && !!gender);
 };
 whoButtons.forEach((b) =>
   onTap(b, (e) => {
@@ -308,6 +355,14 @@ whoButtons.forEach((b) =>
     showChoice();
   }),
 );
+$('wakewater').textContent = RUBEDO.wakeByWater;
+onTap($('wakewater'), (e) => {
+  e.stopPropagation();
+  if (!ready || !gender) return;
+  startAt = 'water';
+  if (!touch.on) lock();
+  wake();
+});
 $('wakefire').textContent = RUBEDO.wakeByFire;
 onTap($('wakefire'), (e) => {
   e.stopPropagation();
@@ -333,11 +388,11 @@ const wake = () => {
   state.waking = true;
   if (!DEBUG) {
     sound.start(); // (inside the tap: a browser only lets sound start from one)
-    music.start(sound.ctx, startAt === 'rubedo' || startAt === 'fire' ? 2 : startAt === 'albedo' ? 1 : 0);
+    music.start(sound.ctx, startAt === 'rubedo' || startAt === 'fire' ? 2 : startAt === 'albedo' || startAt === 'water' ? 1 : 0);
   }
   $('start').classList.add('waking');
   $('go').innerHTML = `<span>${LOADING.waking}</span>`;
-  $('wakefire').style.display = 'none';
+  $('wakefire').style.display = $('wakewater').style.display = 'none';
   $('restart').style.display = 'none';
   document.body.classList.add('busy');
   // two frames, so the words are on the screen before the work starts
@@ -357,6 +412,8 @@ const prepare = async () => {
   await new Promise((ok) => requestAnimationFrame(ok));
   state.preparing = false;
 };
+/** Builds level III: as you wake, or from the card at the end of level II (goDown). */
+let openCave = null;
 const begin = () => {
   if (state.started || !ready || !gender) return;
   state.started = true;
@@ -367,6 +424,7 @@ const begin = () => {
   body = people.makeBodyCaster(gender);
   scene.add(body.obj);
   shadow = people.makeShadowFigure(scene, glowTex, gender);
+  shadow.u.crack.value = age.painted?.detail ?? null;
   shadow.obj.visible = false;
   shadow.shells.forEach((m) => (m.visible = false));
   scene.add(shadow.obj);
@@ -382,7 +440,7 @@ const begin = () => {
     // its earlier progress is not restored, and this visit's is not saved (the real path keeps both)
     const fresh = startAt === 'albedo' || startAt === 'rubedo';
     const lvlSave = fresh ? { data: save.data, add() {}, set() {}, setRubedo() {} } : save;
-    albedo = buildAlbedo({ scene, house, people, glowTex, renderer, gender, api: { teleport, words, vessel, sound, later, save: lvlSave, noWaterMirror: (list) => waterRefl.hideAlso(list) } });
+    albedo = buildAlbedo({ scene, house, people, glowTex, renderer, gender, lite: LITE, api: { teleport, words, vessel, sound, later, save: lvlSave, noWaterMirror: (list) => waterRefl.hideAlso(list) } });
     if (!fresh) albedo.restore(save.data);
     // level III opened by itself: level II counted as done, for this visit only
     if (startAt === 'rubedo') albedo.restore({ letters: LETTERS.map((l) => l.id), gold: true });
@@ -391,13 +449,21 @@ const begin = () => {
     // the horse's legs and the letters afloat break the water too
     water.track(() => (albedo.horse.pos.z < house.cellar.waterZ0 ? albedo.horse.pos : null), 0.0038, 0.45);
     for (const L of albedo.list) water.bob(() => (L.state === 'water' ? L.mesh.position : null), 0.0014, 4.5);
+    // "wake by the water": the foot of the stair, with everything done still done
+    if (startAt === 'water') {
+      state.faced = Math.max(3, state.faced);
+      state.doorAt = -10;
+      state.albedoDream = true;
+      teleport(0, Z_STAIR_END + 0.5, 0, -0.12);
+    }
     // ?at=albedo: start at the top of the stair, level I counted as done for this visit only (nothing is saved)
     if (startAt === 'albedo') {
       state.faced = Math.max(3, state.faced);
       state.doorAt = -10;
       teleport(0, Z_END - 0.9, 0, -0.25);
     }
-    if (RUBEDO_ON) {
+    if (!fresh && save.data.level === 3) RUBEDO_ON = true; // (gone down in this round: the way stays open)
+    openCave = () => {
       // the strengths taken back in this round (the last three); a level opened by itself lends three
       const lent = ['Force', 'Staying', 'Voice'];
       const strengths = () => {
@@ -406,7 +472,11 @@ const begin = () => {
       };
       rubedo = buildRubedo({ keys, scene, house, glowTex, albedo, sack, child, round: ROUND, lite: LITE, api: { teleport, words, vessel, sound, later, save: lvlSave, setRubedo: (p) => lvlSave.setRubedo(p), strengths, renderer, gender, rig, shadow: () => shadow, body: () => body, seen: () => !fresh && save.data.rubedoSeen, masksLeft: () => (fresh ? BLACK.slice(3) : BLACK.filter((b) => !save.data.faced.includes(b.id))).map((b) => b.id), turned: () => !fresh && save.data.turned, skullSaid: () => (fresh ? null : save.data.rubedo.skull), busyHand: () => !!hand?.busy, mode: () => (touch.on ? 'touch' : 'desk') } });
       if (!fresh) rubedo.restore(save.data);
+      window.__g.rubedo = rubedo;
       warmUp(rubedo);
+    };
+    if (RUBEDO_ON) {
+      openCave();
       // ?at=rubedo, the level III card, or "wake by the fire": the end of Albedo's hall, the Other going down
       if (startAt === 'rubedo' || startAt === 'fire') {
         state.faced = Math.max(3, state.faced);
@@ -421,13 +491,14 @@ const begin = () => {
   // the card stays until everything is ready to be drawn (DEBUG: at once)
   const lift = () => {
     $('start').classList.add('hidden');
+    document.body.classList.add('on');
     document.body.classList.remove('busy');
   };
   if (DEBUG) lift();
   else prepare().then(lift);
   if (!DEBUG) sound.start();
   // how to play, said once when you first wake
-  if (!save.hasProgress) later(1.5, () => TIPS.wake[touch.on ? 'touch' : 'desk'].forEach((text, i) => words.tip(text, { id: 'wake' + i })));
+  if (!save.hasProgress) later(1.5, () => TIPS.wake[touch.on ? 'touch' : free.on ? 'free' : 'desk'].forEach((text, i) => words.tip(text, { id: 'wake' + i })));
 };
 /* ── the songs, or the sound effects: a button on the title card, the pause card and in play, or M ── */
 const musicButtons = [$('music'), $('musicpause')];
@@ -453,8 +524,16 @@ const pause = () => {
   rubedo?.hold.drop();
   $('pausehow').textContent = rubedo?.here(player) ? RUBEDO.pauseHow : albedo && (player.pos.z < Z_END - 0.4 || player.pos.z > 100) ? ALBEDO.pauseHow : PAUSE_HOW;
   $('restartgame').textContent = 'Start again';
+  $('padkeys').style.display = pad.used ? '' : 'none';
+  {
+    // the strengths you have taken back, all rounds
+    const back = save.data.faced.map((id) => BLACK.find((b) => b.id === id)?.strength).filter(Boolean);
+    $('pauseback').innerHTML = back.length ? `<small>${SETTINGS.takenBack}</small>${back.join(' · ')}` : '';
+  }
   $('distilpause').style.display = (rubedo ? state.rubedoDone || save.data.rubedo.done : state.albedoDone) ? '' : 'none';
   $('pause').classList.remove('hidden');
+  document.body.classList.add('paused');
+  still.wake();
   sound.ctx?.suspend?.();
   music.hold(true);
   if (document.pointerLockElement) document.exitPointerLock?.();
@@ -463,6 +542,7 @@ const resume = () => {
   if (!state.paused) return;
   state.paused = false;
   $('pause').classList.add('hidden');
+  document.body.classList.remove('paused');
   sound.ctx?.resume?.();
   music.hold(false);
   lastT = performance.now(); // no jump in time for the pause
@@ -492,11 +572,26 @@ document.addEventListener('pointerlockchange', () => {
   if (!document.pointerLockElement && state.started && !state.ended && !touch.on && !DEBUG) pause();
 });
 addEventListener('blur', () => !DEBUG && pause());
+/*
+ * The mouse where a browser will not let the page hold it (some windows inside other apps, and a moment after Esc): it
+ * looks as it moves, as before, but near either side of the window it now goes on turning, and a click that was not a
+ * drag picks. The first tip says so (TIPS.wake.free).
+ */
+const free = { on: false, x: null, k: 0, down: null, skip: true };
+const refused = () => !document.pointerLockElement && (free.on = true);
 const lock = () => {
+  const el = renderer.domElement;
+  if (!el.requestPointerLock) return void refused();
   try {
-    renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
-  } catch {}
+    el.requestPointerLock()?.catch?.(refused);
+  } catch {
+    refused();
+  }
+  setTimeout(refused, 700); // (some answer with nothing at all)
 };
+document.addEventListener('pointerlockerror', refused);
+document.addEventListener('pointerlockchange', () => document.pointerLockElement && ((free.on = false), (free.x = null), (free.down = null)));
+document.documentElement.addEventListener('mouseleave', () => ((free.x = null), (free.skip = true)));
 $('start').addEventListener('click', () => {
   if (!ready || !gender) return;
   lock();
@@ -513,6 +608,8 @@ const endCard = () => {
   if (rubedo) $('end2level').textContent = RUBEDO.level;
   words.clearTips();
   $('end2small').textContent = rubedo ? '' : ALBEDO.next;
+  $('godown').style.display = rubedo ? 'none' : '';
+  $('end2').classList.toggle('down', !rubedo);
   $('end2note').textContent = counted ? (ROUND > 1 ? DISTIL.name(ROUND) : '') : DISTIL.notCounted;
   $('distil').style.display = '';
   $('end2').classList.remove('hidden');
@@ -528,6 +625,32 @@ const distilAgain = (e) => {
   u.searchParams.delete('at');
   location.href = u.href;
 };
+/*
+ * From the card at the end of level II on down (it said "to come" long after level III was there). The cave is built
+ * behind the card, and you stand at the end of the hall again, the Other's light going down before you.
+ */
+$('godown').textContent = ALBEDO.goDown;
+onTap($('godown'), async (e) => {
+  e.stopPropagation();
+  if (rubedo || !openCave || state.goingDown) return;
+  state.goingDown = true;
+  if (!touch.on) lock();
+  const card = [$('godown'), $('distil'), $('again2')];
+  $('godown').textContent = LOADING.waking;
+  card.slice(1).forEach((b) => (b.style.display = 'none'));
+  document.body.classList.add('busy');
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  RUBEDO_ON = true;
+  openCave();
+  await Promise.race([rubedo.loaded, new Promise((ok) => setTimeout(ok, 12000))]);
+  albedo.toStair();
+  teleport(0, albedo.places.HALL_Z1 + 1.6, 0, -0.1);
+  await prepare();
+  document.body.classList.remove('busy');
+  $('end2').classList.add('hidden');
+  state.ended = false;
+  later(1.5, () => card.forEach((b) => (b.style.display = '')));
+});
 $('distil').textContent = DISTIL.again;
 $('again2').textContent = DISTIL.stay;
 onTap($('distil'), distilAgain);
@@ -557,9 +680,19 @@ addEventListener('mousedown', (e) => {
   if (!state.started || e.target.closest?.('.overlay, .say-btn, .tbtn')) return;
   if (e.button === 2) return void words.answer('leave');
   // the click that takes the mouse is not also a pick
-  if (e.button === 0 && (DEBUG || document.pointerLockElement === renderer.domElement)) rubedo?.hold.on && !state.paused && !state.ended ? rubedo.hold.press(performance.now() / 1000) : act();
+  const held = DEBUG || document.pointerLockElement === renderer.domElement;
+  if (e.button !== 0 || (!held && !free.on)) return;
+  if (rubedo?.hold.on && !state.paused && !state.ended) rubedo.hold.press(performance.now() / 1000);
+  else if (held) act();
+  else free.down = { x: e.clientX, y: e.clientY, at: performance.now() }; // a click, or the start of a drag?
 });
-addEventListener('mouseup', (e) => e.button === 0 && rubedo?.hold.release(performance.now() / 1000));
+addEventListener('mouseup', (e) => {
+  if (e.button !== 0) return;
+  rubedo?.hold.release(performance.now() / 1000);
+  const d = free.down;
+  free.down = null;
+  if (d && !state.paused && performance.now() - d.at < 700 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9) act();
+});
 addEventListener('contextmenu', (e) => state.started && e.preventDefault());
 addEventListener('keyup', (e) => {
   keys[e.code] = false;
@@ -574,7 +707,9 @@ addEventListener('blur', () => (Object.keys(keys).forEach((k) => (keys[k] = fals
 
 /* Looking: mouse (locked or not), two-finger swipe, or the arrow keys. */
 const look = (dx, dy) => {
-  if (!state.started || state.ended || stand.on || window.__g.noLook) return;
+  if (!state.started || state.ended || state.paused || stand.on || window.__g.noLook) return;
+  dx *= settings.look;
+  dy *= settings.look;
   // at the furnace what turns the view leans against the pull instead; choosing a strength, you may look about a little
   if (rubedo?.st.standing && !rubedo.choosing()) return void (rubedo.hold.down && rubedo.hold.move(dx * 1.15)); // held while a mask is out; __g.noLook: tests hold the view still
   player.yaw -= dx;
@@ -582,11 +717,16 @@ const look = (dx, dy) => {
 };
 addEventListener('mousemove', (e) => {
   const locked = document.pointerLockElement === renderer.domElement;
-  look(e.movementX * (locked ? 0.0022 : 0.004), e.movementY * (locked ? 0.0022 : 0.004));
+  if (locked) return look(e.movementX * 0.0022, e.movementY * 0.0022);
+  // over a button, or just come into the window: it is a pointer, not the eye
+  free.x = e.target.closest?.('button, .say-btn, .overlay') ? null : e.clientX;
+  if (free.skip) return void (free.skip = false);
+  look(e.movementX * 0.004, e.movementY * 0.004);
 });
 addEventListener(
   'wheel',
   (e) => {
+    if (!state.started || state.paused || state.ended) return; // (the cards scroll)
     e.preventDefault();
     // two fingers on a trackpad: across turns you (quickly: a half turn is about one swipe), up and down tilts the view
     const k = e.deltaMode === 1 ? 16 : 1;
@@ -594,6 +734,23 @@ addEventListener(
   },
   { passive: false },
 );
+/* a game controller (feel.js): the same presses as the keys */
+const pad = makePad({
+  first: () => state.started && words.tip(TIPS.pad, { id: 'pad' }),
+  press: () => {
+    if (state.paused) return resume();
+    if (!state.started) return void ($('intro').classList.contains('hidden') || $('intro').style.display === 'none' ? $('start') : $('intro-begin')).click();
+    if (rubedo?.hold.on && !state.ended) return rubedo.hold.press(performance.now() / 1000);
+    act(true);
+  },
+  release: () => rubedo?.hold.release(performance.now() / 1000),
+  leave: () => words.answer('leave'),
+  turn: () => state.started && !state.ended && !stand.on && !rubedo?.st.standing && (turn.left += Math.PI),
+  pause: () => state.started && !state.ended && (state.paused ? resume() : pause()),
+});
+/* the player's settings, on the pause card */
+buildSettings($('sets'), SETTINGS, () => (post.finish.uniforms.bright.value = settings.bright));
+post.finish.uniforms.bright.value = settings.bright;
 const touchMove = { x: 0, y: 0, mag: 0 };
 const turn = { left: 0 }; // radians still to turn after Space
 const edge = { x: null }; // where the looking finger is, while it is down: held near either side of the screen, it keeps turning
@@ -662,7 +819,7 @@ for (const [id, fn] of [['pickbtn', () => act()]]) {
     (e) => {
       if (!touch.on) touchOn();
       heal(e);
-      if (!inPlay()) return;
+      if (!inPlay() || state.paused) return; // (the pause card scrolls and has things to drag)
       for (const t of e.changedTouches) {
         if (t.target.closest?.('button, .say-btn, .tbtn')) continue;
         // at the furnace a finger anywhere is the hold
@@ -720,7 +877,7 @@ for (const [id, fn] of [['pickbtn', () => act()]]) {
           edge.x = lx;
         }
       }
-      if (inPlay()) e.preventDefault();
+      if (inPlay() && !state.paused) e.preventDefault();
     },
     { passive: false },
   );
@@ -758,6 +915,7 @@ const applyLayout = () => {
 };
 const relayout = () => {
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = fovFor(camera.aspect);
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   post.resize();
@@ -770,6 +928,8 @@ const relayout = () => {
 addEventListener('resize', relayout);
 
 /* ── the people: loaded after the first frame is up ── */
+camera.fov = fovFor(innerWidth / innerHeight);
+camera.updateProjectionMatrix();
 let ready = false;
 let body = null, shadow = null, masks = null, child = null, hand = null, people = null, dressing = null, albedo = null, rubedo = null;
 // the look pass: real surfaces and objects, loaded alongside the people (the house keeps its coded look until they arrive)
@@ -781,10 +941,17 @@ let body = null, shadow = null, masks = null, child = null, hand = null, people 
     refl.hideAlso(d.noMirror);
     adapt.list = null; // the eye's rays now meet the new objects too
     window.__g.dressing = d;
+    lightUp();
     if (LITE && rich.on) d.hangChandeliers(); // (the phone had shown it before the house was dressed)
   })
   .catch((err) => console.error('The house dressing did not load:', err));
 applyLayout();
+/** The house is lit and furnished: the black behind the opening pages goes (index.html, `lit`). */
+const lightUp = () => {
+  if (state.lit || !ready || !(dressing || params.has('nodress'))) return;
+  state.lit = true;
+  setTimeout(() => document.body.classList.add('lit'), 350); // (a few frames first: what is new is compiled as it is drawn)
+};
 /*
  * The loading line (2026-11-26, the owner: people may think the game is not working). The two scans are 35 of the
  * 53 MB: their bytes are counted (with their known sizes when the server does not say), shown on the intro page and
@@ -827,6 +994,7 @@ loadPeople((id, l, t) => loadBar.set(id, l, t))
     $('intro-load').textContent = LOADING.ready;
     document.body.classList.remove('busy');
     showChoice();
+    lightUp();
     Object.assign(window.__g, { masks, people, child });
     if (DEBUG) begin();
   })
@@ -915,11 +1083,46 @@ const updatePuppet = (dt, t) => {
   }
 };
 
+/*
+ * The spark (feel.js) goes to someone who has gone half a minute without getting nearer to what waits: the wall of masks,
+ * the shadow they let loose, or the open door. In the corridor only: below, the horse and the light lead.
+ */
+const spark = makeSpark(scene);
+const way = { at: 0, best: 1e9, key: '' };
+const showWay = (dt, t) => {
+  spark.update(dt, t);
+  if (!state.started || state.ended || words.open || stand.on || vessel.rx.on || !masks || masks.held() || player.pos.z < Z_END + 1 || player.pos.z > 100 || rubedo?.home()) return void (way.at = t);
+  let to = null, wait = 26, key = '';
+  if (facing) {
+    if (facing.phase === 'loose' && facing.kind !== 'abandonment' && !sh.meet && !(facing.unseen < 5 && facing.kind !== 'shame') && !(sh.gold > 0.1)) (to = sh.pos), (wait = facing.kind === 'shame' ? 24 : 9), (key = facing.mask.id);
+  } else if (state.doorAt != null) (to = tmp.set(0, 0, Z_END + 0.5)), (key = 'door'), (wait = 30);
+  else (to = tmp.set(0, 0, (MASK_WALL.z0 + MASK_WALL.z1) / 2)), (key = 'wall');
+  if (!to) return void (way.at = t);
+  const d = Math.hypot(to.x - player.pos.x, to.z - player.pos.z);
+  if (key !== way.key) Object.assign(way, { key, best: d, at: t });
+  if (d < way.best - 2.5) (way.best = d), (way.at = t); // getting nearer
+  if (d < (key === 'wall' ? 5.5 : 3.5)) (way.at = t), (way.best = d + 2);
+  if (t - way.at < wait || spark.st.on) return;
+  way.at = t - wait * 0.4;
+  way.best = d;
+  // out of the glass, past you if need be, and along the corridor
+  const s = Math.sign(to.z - player.pos.z) || -1, ahead = fwd.z * s > 0.2, room = player.pos.x > 0 ? -1 : 1;
+  const at = (x, y, z) => new THREE.Vector3(Math.max(-1.35, Math.min(1.35, x)), player.y + y, z);
+  const P = player.pos, end = Math.max(2.5, Math.min(9, d - 0.8)), pts = [vessel.group.getWorldPosition(new THREE.Vector3())];
+  if (ahead) pts.push(at(P.x + fwd.x * 1.3, 1.45, P.z + fwd.z * 1.3));
+  else pts.push(at(P.x + fwd.x * 1.2, 1.5, P.z + fwd.z * 1.2), at(P.x + room * 0.95, 1.5, P.z + s * 0.1));
+  pts.push(at(P.x * 0.5, 1.3, P.z + s * end * 0.5), at(to.x * 0.6, 1.25, P.z + s * end));
+  spark.go(pts);
+  sound.glass(1046.5, 0.025, 3);
+  words.tip(TIPS.spark, { id: 'spark' });
+};
+
 const movePlayer = (dt) => {
   fwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - touchMove.y;
-  let r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touchMove.x;
+  const active0 = state.started && !state.ended && !state.paused;
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - touchMove.y - pad.ly;
+  let r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touchMove.x + pad.lx;
   if (stand.on) {
     // glide to the middle of the corridor and turn to look along it
     stand.k = Math.min(1, stand.k + dt / 0.9);
@@ -932,8 +1135,8 @@ const movePlayer = (dt) => {
     if (rubedo?.st.standing) f = r = 0; // stood before the furnace
     if (!rubedo?.st.standing || rubedo.choosing()) {
       const k = rubedo?.st.standing ? 0.7 : 2.4;
-      if (keys.ArrowLeft) player.yaw += dt * k;
-      if (keys.ArrowRight) player.yaw -= dt * k;
+      if (keys.ArrowLeft && active0) player.yaw += dt * k * settings.look;
+      if (keys.ArrowRight && active0) player.yaw -= dt * k * settings.look;
     }
   }
   // the looking finger held near a side of the screen keeps turning that way, so a half turn needs no second swipe
@@ -942,12 +1145,19 @@ const movePlayer = (dt) => {
     if (edge.x < m) player.yaw += dt * 2.6 * (1 - edge.x / m);
     else if (edge.x > innerWidth - m) player.yaw -= dt * 2.6 * (1 - (innerWidth - edge.x) / m);
   }
+  // the free mouse near a side of the window: the same
+  {
+    const m = Math.min(130, innerWidth * 0.17), x = free.on && active0 && !stand.on && !words.open && !rubedo?.st.standing ? free.x : null;
+    const want = x == null ? 0 : x < m ? 1 - x / m : x > innerWidth - m ? -(1 - (innerWidth - x) / m) : 0;
+    free.k += (want - free.k) * (1 - Math.exp(-dt * (Math.abs(want) > Math.abs(free.k) ? 4 : 14)));
+    if (Math.abs(free.k) > 0.01) player.yaw += dt * 2.5 * free.k * settings.look;
+  }
   if (turn.left > 0) {
     const d = Math.min(turn.left, (dt * Math.PI) / 0.5);
     turn.left -= d;
     player.yaw += d;
   }
-  const hurry = (keys.ShiftLeft || keys.ShiftRight || touchMove.mag > 0.95) && (f !== 0 || r !== 0);
+  const hurry = (keys.ShiftLeft || keys.ShiftRight || touchMove.mag > 0.95 || pad.hurry) && (f !== 0 || r !== 0);
   const active = state.started && !state.ended;
   wish.set(0, 0, 0);
   if (active) wish.addScaledVector(fwd, f).addScaledVector(right, r);
@@ -960,7 +1170,7 @@ const movePlayer = (dt) => {
   const inCave = !!rubedo?.here(player);
   const wet = inCave ? 0 : smoothstep(WATER + 0.2, WATER - 0.4, player.y);
   const onStair = player.pos.z < Z_END - 1 && player.pos.z > Z_STAIR_END ? 0.25 : 0;
-  wish.multiplyScalar((hurry ? 2.7 : 1.4) * (1 - 0.6 * sh.dread) * (1 - 0.5 * wet) * (1 - onStair));
+  wish.multiplyScalar((hurry ? 2.9 : 1.6) * (1 - 0.6 * sh.dread) * (1 - 0.5 * wet) * (1 - onStair));
   // the puppet master's pull: only while you walk
   if (wish.lengthSq() > 0.01) wish.addScaledVector(right, puppet.drift * Math.min(1, wish.length()));
   player.vel.lerp(wish, 1 - Math.exp(-dt * 7));
@@ -1020,6 +1230,10 @@ const act = (byKey = false) => {
       return void c.onPick();
     }
     pickMask(candidate);
+  } else if (masks && !hand?.busy && !facing && !masks.held() && player.pos.z > Z_END - 1 && player.pos.z < 100) {
+    // pressed while looking nearly at one: that one
+    const m = masks.lookedAt(camera, 3.1, 2.4);
+    if (m) pickMask(m);
   }
 };
 /** A sealed letter: it rises from the water to your eye; read, its seal breaks and it sinks, and white comes into the flask. */
@@ -1515,18 +1729,47 @@ const updateShadow = (dt, t, hurry) => {
       sound.echoStep(smoothstep(16, 2, dist) * (1 - sh.fade));
     }
   }
+  // how far you have come in what this one needs: the gold in it (people.js); it closes again when you stop
+  {
+    const near = (a, b) => 1 - smoothstep(b, a, dist);
+    let r = 0;
+    if (F && F.phase === 'meet') r = 1;
+    else if (F && F.phase === 'loose') {
+      const still = player.speed < 0.3, looks = fwd.dot(toSh) > 0.75, toward = player.vel.dot(toSh);
+      if (F.kind === 'anger') r = F.st === 'loom' ? 0.15 + 0.85 * Math.min(1, F.hold / 3.2) : F.st === 'charge' && still ? 0.12 : 0;
+      else if (F.kind === 'abandonment') r = F.wait > 0 ? 0.15 + 0.75 * near(5.5, 1.3) : 0;
+      else if (F.kind === 'envy') r = F.st === 'come' ? 0.7 + 0.3 * near(6, 1.4) : 0.7 * Math.min(1, F.hold / 2.6);
+      else if (F.kind === 'shame') r = F.found ? 0.75 + 0.25 * near(4, 1.2) : 0.75 * Math.min(1, F.hold / 3);
+      else if (F.kind === 'need') r = F.st === 'withdraw' ? 0 : F.hold > 0 ? 0.1 + 0.6 * Math.min(1, F.hold / 3) + 0.3 * near(2.4, 1.1) * Number(F.hold > 3) : 0;
+      else if (F.kind === 'control') {
+        F.doors0 = Math.max(F.doors0 ?? 0, F.doorsLeft?.length ?? 0);
+        const shut = F.doors0 ? 1 - (F.doorsLeft?.length ?? 0) / F.doors0 : 1;
+        r = 0.6 * shut + (F.doorsLeft?.length ? 0 : 0.4 * near(4, 1.7));
+      } else r = !hurry && looks && toward > 0.2 ? 0.1 + 0.9 * near(9, 1.7) : !hurry && looks ? 0.6 * near(9, 1.7) : 0;
+    }
+    sh.gold = (sh.gold ?? 0) + (r - (sh.gold ?? 0)) * (1 - Math.exp(-dt * (r > (sh.gold ?? 0) ? 2.4 : 1.1)));
+    shadow.u.gold.value = sh.gold;
+    const step = F?.phase === 'loose' || F?.phase === 'meet' ? (sh.gold > 0.85 ? 3 : sh.gold > 0.5 ? 2 : sh.gold > 0.15 ? 1 : 0) : 0;
+    if (step > (sh.goldStep ?? 0)) sound.glass([329.6, 440, 523.3][step - 1], 0.035, 3.5);
+    sh.goldStep = step;
+    if (r > 0.3 && F?.phase === 'loose') words.tip(TIPS.gold, { id: 'gold', times: 1 });
+  }
   sh.dread += (dreadWant - sh.dread) * (1 - Math.exp(-dt * (F?.phase === 'after' ? 0.8 : 1.5)));
   shadow.u.time.value = t;
   shadow.u.fade.value = sh.fade;
   shadow.u.smoke.value = 1 + sh.dread * 0.6;
+  shadow.u.shell.value = smoothstep(1.5, 3.4, dist);
   shadow.wisps.update(dt, t, o.visible ? wispRate : 0);
 };
 
 /*
- * The eye adapts. Nine rays are cast in a cone round the view against the house's surfaces; the
- * nearer they are, the more the exposure comes down, eased over about half a second like an eye
- * getting used to a light held close to a wall. Far views keep the full exposure.
+ * The eye adapts. Rays are cast in a cone round the view against the house's surfaces (nine directions, three rays
+ * a frame); the nearer they are, the more the exposure comes down, eased over about half a second like an eye
+ * getting used to a light held close to a wall. Far views keep the full exposure. One of the three goes to where
+ * the flask is held: how much room it has there (adapt.room).
  */
+let blind = false; // (set only by __g.run)
+const pull = { flask: 1, light: 1, up: 0, home: vessel.light.position.clone() }; // how far the flask and its light are drawn in from a wall
 const adapt = { value: 1, list: null, ray: new THREE.Raycaster(), dirs: [] };
 for (const [h, v] of [[0, 0], [-0.45, 0], [0.45, 0], [0, -0.32], [0, 0.32], [-0.35, -0.25], [0.35, -0.25], [-0.35, 0.25], [0.35, 0.25]]) adapt.dirs.push(new THREE.Vector3(Math.sin(h), Math.sin(v), -1).normalize());
 adapt.ray.far = 6;
@@ -1544,15 +1787,19 @@ const adaptExposure = (dt) => {
     take(rubedo?.group);
   }
   const list = adapt.list || [];
-  let sum = 0, nearest = 6;
-  const d = new THREE.Vector3();
-  for (const dir of adapt.dirs) {
-    d.copy(dir).applyQuaternion(camera.quaternion);
+  // (the middle of the view and the flask's own place every frame, the eight round it one at a time: nothing here changes faster than that)
+  const d = new THREE.Vector3(), hits = (adapt.hits ??= Array(adapt.dirs.length).fill(6));
+  for (let j = 0; j < 2; j++) {
+    const i = j ? 1 + ((adapt.turn = ((adapt.turn ?? 0) + 1) % 8)) : 0;
+    d.copy(adapt.dirs[i]).applyQuaternion(camera.quaternion);
     adapt.ray.set(camera.position, d);
-    const hit = adapt.ray.intersectObjects(list, false)[0];
-    sum += hit ? hit.distance : 6;
-    if (hit) nearest = Math.min(nearest, hit.distance);
+    hits[i] = adapt.ray.intersectObjects(list, false)[0]?.distance ?? 6;
   }
+  if (adapt.at) {
+    adapt.ray.set(camera.position, d.copy(adapt.at).normalize().applyQuaternion(rig.quaternion));
+    adapt.room = adapt.ray.intersectObjects(list, false)[0]?.distance ?? 6;
+  }
+  const sum = hits.reduce((a, b) => a + b, 0), nearest = Math.min(...hits), rest = hits[0];
   // pressed up against a wall or a door, the flask's light (falling off as 1/d^1.6) would burn a white
   // spot into it: it is held lower the closer the nearest surface is
   const dimWant = 0.22 + 0.78 * smoothstep(0.2, 1.2, nearest);
@@ -1562,6 +1809,10 @@ const adaptExposure = (dt) => {
   // the eye closes down quickly and opens up more slowly
   adapt.value += (want - adapt.value) * (1 - Math.exp(-dt * (want < adapt.value ? 4 : 1.5)));
   adapt.mean = mean;
+  // the lens focuses where the eye rests: a mask held up, else what is in the middle of the view
+  const focus = masks?.held() ? 0.95 : THREE.MathUtils.clamp(rest, 0.8, 6);
+  const F = post.dof.uniforms.focus;
+  F.value += (focus - F.value) * (1 - Math.exp(-dt * 5));
 };
 /** The one instruction low on the screen: always what there is to do now. */
 const lineNow = () => {
@@ -1571,6 +1822,7 @@ const lineNow = () => {
     return rubedo?.line(player) ?? albedo.line(player);
   }
   if (rubedo?.home()) return rubedo.line(player) ?? ''; // back in the house, the work done
+  if (candidate?.def && !facing && !stand.on) return LINES.at(candidate.black ? null : candidate.def.title, touch.on ? 'touch' : 'desk', save.data.read.includes(candidate.id));
   if (facing) return facing.phase === 'loose' || facing.phase === 'meet' ? (facing.def.hint ?? HINTS[facing.kind]) : '';
   if (state.faced >= 3) return state.t - state.doorAt < 40 ? LINES.door : LINES.doorAgain;
   if (state.faced > 0) return LINES.another(3 - state.faced);
@@ -1594,12 +1846,21 @@ const tick = (forceDt) => {
   updatePuppet(dt * slow, t);
 
   /* the eye */
-  const bob = Math.sin(player.stride * 4.2) * 0.022 * Math.min(1, player.speed / 1.4);
-  const sway = Math.cos(player.stride * 2.1) * 0.012 * Math.min(1, player.speed / 1.4);
+  const bob = Math.sin(player.stride * 4.2) * 0.022 * Math.min(1, player.speed / 1.4) * settings.sway;
+  const sway = Math.cos(player.stride * 2.1) * 0.012 * Math.min(1, player.speed / 1.4) * settings.sway;
   // down the stair the eye follows the steps, smoothed so each one is a soft drop
   player.y += (house.floorAt(player.pos.x, player.pos.z) - player.y) * (1 - Math.exp(-dt * 9));
   camera.position.set(player.pos.x + right.x * sway, player.y + EYE + bob, player.pos.z + right.z * sway);
   camera.rotation.set(player.pitch, player.yaw, 0);
+  // behind the opening pages the eye breathes a little; it comes to rest as you wake
+  state.idle = (state.idle ?? 1) + ((state.started ? 0 : 1) - (state.idle ?? 1)) * (1 - Math.exp(-dt * 1.2));
+  if (state.idle > 0.002) {
+    const k = state.idle * settings.sway;
+    camera.position.x += k * 0.06 * Math.sin(t * 0.23);
+    camera.position.y += k * 0.025 * Math.sin(t * 0.37 + 1);
+    camera.rotation.y += k * 0.035 * Math.sin(t * 0.17 + 0.6);
+    camera.rotation.x += k * 0.012 * Math.sin(t * 0.21);
+  }
   camera.updateMatrixWorld(true);
 
   /* the rig follows the eye a beat late; the vessel swings out as you turn */
@@ -1625,6 +1886,22 @@ const tick = (forceDt) => {
   vessel.group.scale.setScalar(layout.scale * (1 + 2 * rk));
   vessel.group.position.y += Math.sin(player.stride * 4.2 + 0.6) * 0.003 * walk;
   vessel.group.position.x += Math.cos(player.stride * 2.1) * 0.0025 * walk;
+  // in a narrow window it lay over the opening pages' buttons: there it waits below the picture, and comes up as you wake
+  pull.up += ((state.started || innerWidth > 760 ? 1 : 0) - pull.up) * (1 - Math.exp(-dt * 1.7));
+  vessel.group.position.y -= 0.19 * (1 - pull.up);
+  // close to a wall the flask is drawn in toward the eye, and smaller by as much (on the screen it looks the same), and
+  // its light further still: neither goes into the wall, and what you stand in front of is lit, not only its edges
+  {
+    const g = vessel.group, reach = g.position.length(), room = adapt.room ?? 6;
+    const to = THREE.MathUtils.clamp((room - 0.08) / reach, 0.2, 1), toL = THREE.MathUtils.clamp((room - 0.3) / reach, 0.06, 1);
+    pull.flask = Math.min(to, pull.flask + (to - pull.flask) * (1 - Math.exp(-dt * 6))); // (in at once, out again gently)
+    pull.light += (toL - pull.light) * (1 - Math.exp(-dt * (toL < pull.light ? 14 : 5)));
+    adapt.at = (adapt.at ?? new THREE.Vector3()).copy(g.position); // (where the next look for a wall goes)
+    tmp.copy(g.position).multiplyScalar(pull.light - pull.flask).applyQuaternion(rig.quaternion);
+    g.position.multiplyScalar(pull.flask);
+    g.scale.multiplyScalar(pull.flask);
+    vessel.light.position.copy(tmp).divideScalar(g.scale.x).add(pull.home);
+  }
   rubedo?.placeVessel(rig, vessel);
   post.dof.uniforms.veil.value = rk;
 
@@ -1650,6 +1927,7 @@ const tick = (forceDt) => {
   if (state.started && !save.hasProgress && !rubedo?.home() && player.pos.z < MASK_WALL.z0 + 3.5 && player.pos.z > MASK_WALL.z1 - 6) TIPS.wall.forEach((text, i) => words.tip(text, { id: 'wall' + i })); // at the wall of masks only, not below the house
   words.update(t);
   words.line(lineNow());
+  showWay(dt, t);
 
   /* the sack breathes; nearer, you hear it; right beside it, it holds its breath */
   const dSack = Math.hypot(player.pos.x - sack.bag.position.x, player.pos.z - sack.bag.position.z);
@@ -1676,7 +1954,7 @@ const tick = (forceDt) => {
   V.fume = ease(V.fume, 1 + 0.9 * sh.dread + (facing && facing.phase !== 'after' ? 0.35 : 0) + (G?.fume ?? 0), 2);
   // by the wall of masks pale grains rise in it; one stays for each shadow faced
   const dMasks = Math.max(0, Math.max(player.pos.z - MASK_WALL.z0, MASK_WALL.z1 - player.pos.z));
-  V.flecks = ease(V.flecks, Math.max(G?.flecks ?? 0, 0.6 * smoothstep(5, 0.5, dMasks), Math.min(1, 0.2 * n + 0.12 * (ROUND - 1))), 1.2); // (and a few from every round before)
+  V.flecks = ease(V.flecks, Math.max(0.16, G?.flecks ?? 0, 0.6 * smoothstep(5, 0.5, dMasks), Math.min(1, 0.2 * n + 0.12 * (ROUND - 1))), 1.2); // (and a few from every round before)
   // the liquid rises and falls with the sack's breath
   V.heave = 0.07 * sack.u.breath.value * smoothstep(10, 2.5, dSack);
   // the work: black; a little less black for each one faced; after the third, the first white
@@ -1685,13 +1963,16 @@ const tick = (forceDt) => {
   // in the cave the work goes on: red, then gold (rubedo.js)
   V.stage = ease(V.stage, demo.stage ?? (rubedo?.skull.black ? 0 : rubedo?.st.entered ? Math.max(wantStage, rubedo.st.stage) : wantStage), rubedo?.skull.black ? 1.4 : 0.5);
   water.update(t, dt, player.pos.z < Z_END);
-  if (LITE && !rich.on && player.pos.z < Z_END) waterFlames();
+  if (player.pos.z < Z_END - 1 && player.pos.z > -1000 && !rubedo?.here(player)) waterFlames();
   vessel.update(t);
-  vessel.light.intensity *= (adapt.dim ?? 1) * (rubedo?.lightK() ?? 1); // held lower close to a surface (adaptExposure)
+  drive(vessel.light, t);
+  vessel.light.intensity *= (adapt.dim ?? 1) * (rubedo?.lightK() ?? 1) * (albedo?.st.lamp ?? 1); // held lower close to a surface (adaptExposure)
   house.update(t);
+  if (decor && (decor.group.visible = player.pos.z > Z_END - 7 && player.pos.z < 100)) decor.update(t, dt, player.pos);
 
   /* your own unseen body, for the shadow the vessel throws behind you */
   if (body) {
+    body.obj.visible = pull.light > 0.5; // (its light drawn in to the eye would be inside it)
     body.obj.position.set(player.pos.x, player.y, player.pos.z);
     body.obj.rotation.y = player.yaw + Math.PI;
     body.walk.timeScale = player.speed / 1.26;
@@ -1717,25 +1998,33 @@ const tick = (forceDt) => {
   const near = house.lights
     .filter((l) => (player.pos.z < Z_END ? true : l !== house.stairLight && l !== house.spill))
     // below ground the air is closer and the candles are near the eye: less glow in it
-    .map((l) => ({ light: l, weight: player.y < -1 ? 0.3 : 1, d: Math.abs(l.position.z - player.pos.z) }))
+    .map((l) => ({ light: l, weight: player.y < -1 ? 0.3 : 0.78, d: Math.abs(l.position.z - player.pos.z) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, 6);
   post.setHaze([{ light: vessel.light, weight: 0.004 }, ...near]);
   refl.setGlow(near);
+  post.setShaft(albedo?.st.shaft, wet.detail.value);
+  post.setMoon(albedo?.st.moon, 0.016);
+  post.setRays(rubedo?.st.rays?.at, rubedo?.st.rays?.k, wet.detail.value, rubedo?.st.rays?.col);
   post.haze.uniforms.time.value = t;
   post.finish.uniforms.time.value = t;
-  post.finish.uniforms.grade.value = 0.85 * (1 - 0.55 * (rubedo?.st.goldK ?? 0));
+  const tone = albedo?.st.tone; // (a dream room's own colouring, dream.js: it comes and goes in the dark of the door)
+  post.finish.uniforms.grade.value = 0.85 * (1 - 0.55 * (rubedo?.st.goldK ?? 0)) * (tone?.grade ?? 1);
+  post.finish.uniforms.silver.value = tone?.silver ?? 0;
+  post.finish.uniforms.ruby.value = rubedo?.st.ruby ?? 0;
   post.finish.uniforms.close.value = sh.dread * (1 - sh.fade);
-  post.finish.uniforms.pale.value = ease(post.finish.uniforms.pale.value, [0, 0.25, 0.5, 1][Math.min(n, 3)] * (1 - 0.3 * goldBack) * (1 - (rubedo?.st.warm ?? 0)), 0.4);
+  post.finish.uniforms.pale.value = tone ? tone.pale : ease(post.finish.uniforms.pale.value, [0, 0.25, 0.5, 1][Math.min(n, 3)] * (1 - 0.3 * goldBack) * (1 - (rubedo?.st.warm ?? 0)) * (albedo ? 1 - 0.7 * smoothstep(albedo.places.HALL_Z0 + 2, albedo.places.HALL_Z0 - 1, player.pos.z) : 1), 0.4); // (the hall's daylight is gold, and so is all below it)
   // ?norefl turns the floor's reflection off (to compare, or on a slow machine)
-  adaptExposure(dt);
+  if (!blind) adaptExposure(dt);
   // phones are looked at close, in the dark, on a bright screen: 15% less there (the owner found it blinding)
-  post.finish.uniforms.exposure.value = EXPOSURE * adapt.value * (1 - 0.94 * (sh.dip || 0)) * (albedo?.st.exposure ?? 1) * (LITE ? 0.85 : 1);
+  const lamp = player.pos.z > Z_END && player.pos.z < 100 ? 1 - 0.26 * smoothstep(6.5, 1.5, Math.min(...CHANDELIERS.map((z) => Math.abs(z - player.pos.z)))) : 1; // (under a chandelier the eye closes a little)
+  adapt.lamp = (adapt.lamp ?? lamp) + (lamp - (adapt.lamp ?? lamp)) * (1 - Math.exp(-dt * 2));
+  post.finish.uniforms.exposure.value = EXPOSURE * adapt.value * adapt.lamp * (1 - 0.94 * (sh.dip || 0)) * (albedo?.st.exposure ?? 1) * (LITE ? 0.85 : 1);
   // an opened letter is held at the eye and shown as at the house's own exposure, however dark the place is graded
   if (albedo) albedo.st.paperGain = Math.min(3, EXPOSURE / Math.max(1e-3, post.finish.uniforms.exposure.value));
-  refl.update(params.has('norefl') || LITE || player.y < -1.2);
+  refl.update(params.has('norefl') || LITE || player.y < -1.2 || player.pos.z > 100 || blind); // (nor in a dream room: the corridor's floor is not in sight there)
   waterRefl.setGlow(near);
-  waterRefl.update(params.has('norefl') || (LITE && !rich.on) || player.pos.z > Z_END + 1.5 || !!rubedo?.here(player));
+  waterRefl.update(blind || params.has('norefl') || (LITE && !rich.on) || player.pos.z > Z_END + 1.5 || !!rubedo?.here(player));
   // the door swings open once three shadows have been faced
   if (state.doorAt != null) house.openDoor(smoothstep(0, 3.5, t - state.doorAt));
   // below the house: level II, albedo (albedo.js)
@@ -1751,6 +2040,7 @@ const tick = (forceDt) => {
     }
     if (!state.albedo && player.pos.z < Z_STAIR_END - 0.5) {
       state.albedo = true;
+      if (state.albedoSave === save && save.data.level < 2) save.set({ level: 2 });
       words.word(ALBEDO.title, ALBEDO.enter, 5.5);
     }
     if (albedo.st.gold && !state.goldSaid) {
@@ -1786,7 +2076,31 @@ const tick = (forceDt) => {
     $('end2').classList.remove('hidden');
     document.exitPointerLock?.();
   }
-  if (!state.preparing) post.composer.render(dt);
+  straighten();
+  {
+    // where the Shadow stands in the picture (fx.js smears it and lets the lit air go round it)
+    const H = post.haze.uniforms, o = shadow?.obj;
+    H.shSelf.value.x = o?.visible ? 1 - smoothstep(0.1, 0.8, sh.fade) : 0;
+    if (o?.visible) {
+      tmp.copy(o.position).setY(o.position.y - 0.02);
+      tmp2.copy(o.position).setY(o.position.y + 1.86 * sh.scale);
+      H.shSelf.value.y = Math.hypot(o.position.x - camera.position.x, o.position.z - camera.position.z);
+      const d = Math.max(0.35, H.shSelf.value.y), a = tmp.project(camera), b = tmp2.project(camera), f = 1 / (2 * d * Math.tan((camera.fov * Math.PI) / 360));
+      const y0 = Math.max(-1, a.y / 2 + 0.5), tall = Math.min(3, 1.88 * sh.scale * f);
+      H.shBox.value.set(b.x / 2 + 0.5, Number.isFinite(y0) ? Math.min(y0, b.y / 2 + 0.5 - 0.05) : 0, Math.max(b.y / 2 + 0.5, y0 + 0.05, y0 + tall * 0.5), Math.min(1.5, (0.42 * sh.scale * f) / camera.aspect));
+      if (fwd.x * toSh.x + fwd.z * toSh.z < 0.05) H.shSelf.value.x = 0; // behind you
+    }
+  }
+  const px = renderer.getPixelRatio();
+  vessel.see(post.haze.behind.texture, innerWidth * px, innerHeight * px);
+  {
+    // the flask keeps its colours through the sepia of the picture (fx.js, gem)
+    const g = post.finish.uniforms.gem.value, p = vessel.group.getWorldPosition(tmp2), d = p.distanceTo(camera.position), s = vessel.group.scale.x;
+    p.project(camera);
+    g.set(p.x / 2 + 0.5, p.y / 2 + 0.5 + 0.02, (vessel.R * s * 2.3) / (2 * d * Math.tan((camera.fov * Math.PI) / 360)), (1 - vessel.large) * (p.z < 1 ? 1 : 0));
+  }
+  if (blind) scene.updateMatrixWorld(); // testing: the game moves on, nothing is drawn
+  else if (!state.preparing) post.composer.render(dt);
 };
 /**
  * Level III's surfaces are made ready for the graphics card while the player is still far from it: without this each
@@ -1851,9 +2165,9 @@ const goRich = () => {
   if (rich.on) return;
   rich.on = true;
   waterRefl.setScale(0.35);
-  water.setFlames([]);
   dressing?.hangChandeliers();
   rubedo?.cave?.rich();
+  post.haze.uniforms.aoK.value = 0.9;
   quality.log.push(['rich', PR.now]);
 };
 const setPR = (pr) => {
@@ -1890,11 +2204,19 @@ const watchFrames = (quality.watch = (now) => {
   } else q.good = 0;
 });
 
+const still = { until: 0, at: 0, wake: () => (still.until = performance.now() + 400) };
+for (const e of ['resize', 'focus', 'pageshow']) addEventListener(e, still.wake);
+document.addEventListener('visibilitychange', still.wake);
+for (const e of ['input', 'change', 'click']) $('pause').addEventListener(e, still.wake);
 const frame = () => {
-  watchFrames(performance.now());
-  // paused: the picture stays, nothing moves (dt 0: no walking, no clock, no timers)
-  if (state.paused) tick(0);
-  else tick();
+  const nowMs = performance.now();
+  watchFrames(nowMs);
+  pad.read(Math.min(0.05, (nowMs - (pad.at ?? nowMs)) / 1000), look);
+  pad.at = nowMs;
+  // paused: the picture stays, nothing moves (dt 0: no walking, no clock, no timers). It is drawn for a moment more and
+  // then left alone, so a phone put down stays cool; and once a second, should the browser have dropped it
+  if (!state.paused) tick();
+  else if (nowMs < still.until || nowMs - still.at > 1000) (tick(0), (still.at = nowMs));
   requestAnimationFrame(frame);
 };
 
@@ -1911,7 +2233,10 @@ function teleport(x, z, yaw = player.yaw, pitch = player.pitch) {
   rig.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
 }
 window.__g = {
+  free, pad, settings, spark, way,
   bakeK,
+  age,
+  decor,
   water,
   THREE, scene, camera, renderer, post, refl, waterRefl, house, adapt, sack, vessel, player, state, sh, layout, dust, rig, words, save, timers, act,
   get facing() { return facing; },
@@ -1931,6 +2256,11 @@ window.__g = {
   step: (n = 1, dt = 1 / 60) => {
     if (n === 0) return void tick(0); // draw again without moving time on
     for (let i = 0; i < n; i++) tick(dt);
+  },
+  /** The same without drawing (a test that only needs the game to go on). */
+  run: (n = 1, dt = 1 / 60) => {
+    blind = true;
+    try { for (let i = 0; i < n; i++) tick(dt); } finally { blind = false; }
   },
   keys,
   /** Saves the frame as shots/<name>.png through the dev server (serve.py). */

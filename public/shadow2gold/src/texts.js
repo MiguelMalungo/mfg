@@ -274,6 +274,8 @@ export const CHOICE = {
 export const LINES = {
   start: 'Walk down the corridor.',
   wall: { desk: 'Look at a mask. Click, or press E, to pick it.', touch: 'Look at a mask. Tap to pick it.' },
+  // while you look at one: its name, and how to pick it (`has`: read already)
+  at: (title, way, has) => `${title ?? 'A black mask'} · ${has ? 'read' : way === 'touch' ? 'tap to pick it' : 'click, or press E'}`,
   afterWhite: 'The black ones hang in the dark, on both walls. Find one that is yours.',
   // a person has one shadow with countless faces (Jung, CW 9i): the count is the door's, not yours
   another: (left) => (left === 2 ? 'The door waits for two more.' : left === 1 ? 'The door waits for one more.' : ''),
@@ -291,6 +293,8 @@ export const TIPS = {
   // one after the other, when you wake
   wake: {
     desk: ['Walk with W A S D. Look with the mouse or two fingers on the trackpad. Space turns you round.', 'The flask in the corner is your light. Hurrying dims it.'],
+    // the browser will not let the page hold the mouse (some windows inside other apps)
+    free: ['Walk with W A S D. Move the mouse to look, and hold it near a side of the window to keep turning. Space turns you round.', 'The flask in the corner is your light. Hurrying dims it.'],
     touch: ['Drag the circle to walk; to its edge to hurry. Drag on the right to look: hold your finger at the side of the screen to keep turning.', 'Tap Pick when a mask is in reach.'],
   },
   // the first time you come to the wall
@@ -319,6 +323,12 @@ export const TIPS = {
   grabbed: 'You reached for it, and it pulled away. Let it come to you.',
   frozen: 'It stopped when you moved. Stand still, and let it shut the doors.',
   doorsShut: 'Every door is shut. Now walk to it.',
+  // a game controller is picked up
+  pad: 'Left stick walks, right stick looks. A picks, B leaves, Y turns you round.',
+  // the spark that leaves the flask when you have been wandering (feel.js)
+  spark: 'A spark leaves the flask. It knows the way.',
+  // the first time gold shows in one (what you are doing is right)
+  gold: 'There is gold in it. Go on as you are.',
   // the first time a sealed letter is within reach (level II)
   letter: {
     desk: 'To pick up a letter, look down at it until your hand reaches for it, then click or press E.',
@@ -420,7 +430,8 @@ export const ALBEDO = {
   follow: 'Follow them down.',
   done: 'The black has turned white.',
   endCard: '<p>The gold you put on another is back in your own vessel, and the black has turned white.</p><p>What you looked for in others is awake in you. You can love them now without asking them to complete you.</p><p class="soft">Someone with a light of their own walks beside you now.</p>',
-  next: 'III · Rubedo · to come',
+  next: 'III · Rubedo',
+  goDown: 'Go down to the fire',
   pauseHow: 'Below the house: let the horse come to you, read the three letters and go through the doors they open, then take back the gold from the statue.',
 };
 
@@ -585,10 +596,22 @@ export const RUBEDO = {
   endCard: '<p>Black, white, red, gold.</p><p>You went down with a small light, into a house full of shut doors. You came up with what was behind them.</p>',
   level: 'III · RUBEDO',
   wakeByFire: 'Wake by the fire',
+  wakeByWater: 'Wake by the water',
   pauseHow: 'Under the water: set the flask on the furnace and keep it in the fire. Then untie the sack, and go up.',
 };
 
 /** On the pause card: what the level asks of you, in one line. */
+/** The rows on the pause card (feel.js). */
+export const SETTINGS = {
+  look: 'Look speed',
+  bright: 'Brightness',
+  sway: 'Walking sway',
+  swayIs: [[1, 'on'], [0.35, 'a little'], [0, 'off']],
+  words: 'Texts stay',
+  wordsAre: [[1, 'as usual'], [1.7, 'longer'], [1e6, 'until you press']],
+  takenBack: 'Taken back',
+};
+
 export const PAUSE_HOW = 'Read the masks. Take a black one that is yours, and face what it becomes: turn to it, hold your light on it, and walk into it. The door at the end opens after three.';
 
 /** Small, under a text that has another after it or that is worth its time. */

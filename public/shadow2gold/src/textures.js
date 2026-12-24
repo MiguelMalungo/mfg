@@ -11,14 +11,42 @@ const hash = (x, y) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 };
 
-/** Value noise that tiles with period `per` (in lattice cells). */
-const tnoise = (x, y, per) => {
-  const xi = Math.floor(x), yi = Math.floor(y);
-  const xf = x - xi, yf = y - yi;
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const m = (a) => ((a % per) + per) % per;
-  const a = hash(m(xi), m(yi)), b = hash(m(xi + 1), m(yi)), c = hash(m(xi), m(yi + 1)), d = hash(m(xi + 1), m(yi + 1));
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+/**
+ * One photograph, one place on the graphics card (2026-12-23). Walls and ceiling ask for the same wallpaper, doors and
+ * panelling for the same cherry, two levels for the same brick: each asking loaded the picture and sent it over again,
+ * 22 MB a time for the large ones, and a phone has little room. From the second asking on, the first one's picture is
+ * shared (the engine keys what it holds by picture and settings); every surface keeps its own scale and turn.
+ */
+{
+  const seen = new Map(), load = THREE.TextureLoader.prototype.load;
+  THREE.TextureLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+    const key = (this.path ?? '') + url;
+    let e = seen.get(key);
+    if (!e) {
+      seen.set(key, (e = { ready: false, wait: [] }));
+      e.first = load.call(this, url, (t) => { e.ready = true; onLoad?.(t); e.wait.splice(0).forEach((w) => w.done()); }, onProgress, (err) => { seen.delete(key); onError?.(err); e.wait.splice(0).forEach((w) => w.fail?.(err)); });
+      return e.first;
+    }
+    const t = new THREE.Texture();
+    t.source = e.first.source;
+    const done = () => { t.version++; onLoad?.(t); }; // (needsUpdate would send the picture again)
+    if (e.ready) Promise.resolve().then(done);
+    else e.wait.push({ done, fail: onError });
+    return t;
+  };
+}
+
+/** The random numbers of one tiling, worked out once. (Each corner worked out again for each pixel was most of the loading time.) */
+const lattices = new Map();
+const lattice = (px, py) => {
+  const key = px * 8192 + py;
+  let t = lattices.get(key);
+  if (!t) {
+    t = new Float64Array(px * py);
+    for (let y = 0; y < py; y++) for (let x = 0; x < px; x++) t[y * px + x] = hash(x, y);
+    lattices.set(key, t);
+  }
+  return t;
 };
 
 /** Value noise with separate periods along x and y, for stretched grain that still tiles. */
@@ -26,8 +54,10 @@ const tnoise2 = (x, y, px, py) => {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const mx = (a) => ((a % px) + px) % px, my = (a) => ((a % py) + py) % py;
-  const a = hash(mx(xi), my(yi)), b = hash(mx(xi + 1), my(yi)), c = hash(mx(xi), my(yi + 1)), d = hash(mx(xi + 1), my(yi + 1));
+  const T = lattice(px, py);
+  const x0 = ((xi % px) + px) % px, y0 = (((yi % py) + py) % py) * px;
+  const x1 = x0 + 1 === px ? 0 : x0 + 1, y1 = y0 + px === px * py ? 0 : y0 + px;
+  const a = T[y0 + x0], b = T[y0 + x1], c = T[y1 + x0], d = T[y1 + x1];
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
 
@@ -48,7 +78,7 @@ export const tfbm2 = (u, v, fu, fv, oct = 4) => {
 export const tfbm = (u, v, freq = 4, oct = 5) => {
   let s = 0, a = 0.5, f = freq, n = 0;
   for (let i = 0; i < oct; i++) {
-    s += a * tnoise(u * f, v * f, f);
+    s += a * tnoise2(u * f, v * f, f, f);
     n += a;
     a *= 0.5;
     f *= 2;
@@ -116,6 +146,18 @@ export const surface = (size, fn, bump = 2) => {
       nrm[i + 3] = 255;
     }
   return { map: canvasTex(col, size, true), normalMap: canvasTex(nrm, size, false), roughnessMap: canvasTex(rgh, size, false) };
+};
+
+/** The same three maps in one flat colour (0..255), to hold a surface's place until its photographs are here: with the maps there from the start, nothing is compiled twice. */
+export const plain = (r, g, b, rough = 200) => {
+  const one = (c, srgb) => {
+    const t = new THREE.DataTexture(new Uint8Array([...c, 255]), 1, 1);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  };
+  return { map: one([r, g, b], true), normalMap: one([128, 128, 255]), roughnessMap: one([255, rough, 0]) };
 };
 
 /**
@@ -256,18 +298,38 @@ export const stone = (size = 512) =>
   }, 2.5);
 
 /** Soft round glow for halos. */
-export const glowTexture = (size = 128) => {
+/** The glow round one candle flame: bright at the wick, gone within a hand, with no edge (a straight ramp showed as a disc). */
+export const flameGlowTexture = (size = 128) => {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.12, 'rgba(255,255,255,0.55)');
-  g.addColorStop(0.4, 'rgba(255,255,255,0.12)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
+  const x = c.getContext('2d'), d = x.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) {
+    const r = Math.min(1, Math.hypot((i % size) + 0.5 - size / 2, Math.floor(i / size) + 0.5 - size / 2) / (size / 2));
+    const a = Math.pow(1 - r, 2.4) / (1 + Math.pow(r / 0.075, 1.9));
+    d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255 * Math.pow(a, 1 / 2.2);
+    d.data[i * 4 + 3] = 255;
+  }
+  x.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+
+/**
+ * A glow: bright and small in the middle, then a long soft fall that ends without an edge. (A painted gradient ended in
+ * a visible rim, and its 256 steps showed as rings: this one is worked out, in half floats.)
+ */
+export const glowTexture = (size = 128) => {
+  const d = new Uint16Array(size * size * 4), one = THREE.DataUtils.toHalfFloat(1);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const r2 = (((x + 0.5) / size) * 2 - 1) ** 2 + (((y + 0.5) / size) * 2 - 1) ** 2, i = (y * size + x) * 4;
+      const end = Math.max(0, 1 - r2);
+      d[i] = d[i + 1] = d[i + 2] = one;
+      d[i + 3] = THREE.DataUtils.toHalfFloat(end * end * (0.62 * Math.exp(-r2 / 0.0085) + 0.30 * Math.exp(-r2 / 0.055) + 0.13 * Math.exp(-r2 / 0.30)));
+    }
+  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
   return t;
 };

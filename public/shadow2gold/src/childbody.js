@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { wet } from './drown.js';
 
 /*
  * The child's own body (2026-11-25): a boy or a girl of Microsoft's Rocketbox library (MIT; assets/people/CREDITS.md),
@@ -42,15 +43,29 @@ export const makeChildBody = (src, who, { root, driver, u }) => {
   const tone = { value: 0.22 }; // how much of its own colour it has: in the house it is a shape against the light; more in the cave (child.js)
   const material = (part) => {
     const m = new THREE.MeshStandardMaterial({ map: T(part, true), normalMap: T(part + '_n'), roughness: part === 'head' ? 0.8 : 0.95 });
-    m.defines = { PART_K: part === 'head' ? '0.72' : '1.0' }; // (the face stays a little in the shade)
+    m.defines = { PART_K: part === 'head' ? '0.72' : '1.0', IS_HEAD: part === 'head' ? 1 : 0 }; // (the face stays a little in the shade)
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, u, { tone });
+      Object.assign(sh.uniforms, u, { tone, wnD: wet.detail, wnK: wet.k });
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float fade, time, tone;\nfloat hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+        .replace('#include <common>', '#include <common>\nuniform float fade, time, tone, wnK; uniform sampler2D wnD;\nfloat hh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (fade > hh(floor(gl_FragCoord.xy) + floor(time * 20.0) * 3.0)) discard;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(1.0, 0.9, 0.76), 0.45) * tone * PART_K; }');
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float glint = 0.0;
+          { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+            #if IS_HEAD
+              // (the whites of the eyes shone like two lamps: they are dark and wet, and take a glint)
+              glint = smoothstep(0.10, 0.30, l) * smoothstep(0.42, 0.22, (hi - lo) / max(hi, 1e-3));
+              diffuseColor.rgb *= 1.0 - 0.86 * glint;
+            #endif
+            // its light comes from where you stand, and flattens it: the hollows of the cloth and the face are kept, and the dirt
+            vec3 nm = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0;
+            float hollow = smoothstep(0.995, 0.86, nm.z) * (1.0 - glint);
+            vec4 g0 = texture2D(wnD, vMapUv * 2.3), g1 = texture2D(wnD, vMapUv * vec2(17.0, 15.0));
+            float worn = IS_HEAD == 1 ? 0.85 + 0.3 * g0.r : (0.55 + 0.75 * g0.r) * (0.72 + 0.55 * g1.g);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(1.0, 0.9, 0.76) * (1.0 - 0.86 * glint), 0.45) * tone * PART_K * mix(1.0, worn * (1.0 - 0.55 * hollow), wnK); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, glint);');
     };
-    m.customProgramCacheKey = () => 'st2g-childbody';
+    m.customProgramCacheKey = () => 'st2g-childbody2-' + part;
     return m;
   };
   const obj = new THREE.Group();

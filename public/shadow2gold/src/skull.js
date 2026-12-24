@@ -1,3 +1,4 @@
+import { wet } from './drown.js';
 import * as THREE from 'three';
 import { RUBEDO } from './texts.js';
 import { readMesh } from './cave.js';
@@ -67,14 +68,25 @@ export const buildSkull = ({ group, glowTex, st, api, oth, albedo, stones, place
         // black, old, with gilt left in it where the bone is palest
         m.onBeforeCompile = (sh) => {
           sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            float skR = 0.0, skH = 0.0;
             { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-              diffuseColor.rgb = vec3(0.020, 0.0155, 0.011) + diffuseColor.rgb * 0.10 + vec3(0.20, 0.135, 0.05) * smoothstep(0.42, 0.95, l) * 0.5; }`)
+              diffuseColor.rgb = vec3(0.020, 0.0155, 0.011) + diffuseColor.rgb * 0.10 + vec3(0.20, 0.135, 0.05) * smoothstep(0.42, 0.95, l) * 0.5;
+              // cracked and flaking, the gilt left in islands, dirt in every crack (i19)
+              vec4 s0 = texture2D(wnD, vMapUv * 4.0), s1 = texture2D(wnD, vMapUv.yx * 15.0 + 0.3);
+              float isle = smoothstep(0.50, 0.58, s0.a + 0.35 * (s1.a - 0.5) + 0.30 * (l - 0.5)), cr = max(s0.b, 0.7 * s1.b);
+              vec3 c = mix(diffuseColor.rgb * 0.45, vec3(0.17, 0.118, 0.052) * (0.35 + 1.0 * s1.r) * (0.5 + 0.9 * l), 0.8 * isle) * (1.0 - 0.85 * cr);
+              diffuseColor.rgb = mix(diffuseColor.rgb, c, wnK);
+              skR = wnK * (0.34 * (1.0 - isle) + 0.25 * s1.r + 0.3 * cr); skH = wnK * (0.0016 * isle + 0.0012 * s1.r - 0.0030 * cr); }`)
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + skR);')
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            { vec3 pX = dFdx(-vViewPosition), pY = dFdy(-vViewPosition), r1 = cross(pY, normal), r2 = cross(normal, pX); float dt = dot(pX, r1);
+              vec3 g = sign(dt) * (dFdx(skH) * r1 + dFdy(skH) * r2); normal = normalize(abs(dt) * normal - g); }`)
             // a smoulder along its edges, or black bone is lost in the dark (as the Shadow's)
-            .replace('#include <common>', '#include <common>\nuniform vec3 rim;')
+            .replace('#include <common>', '#include <common>\nuniform vec3 rim; uniform float wnK; uniform sampler2D wnD;')
             .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += rim * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.4);');
-          sh.uniforms.rim = rim;
+          Object.assign(sh.uniforms, { rim, wnD: wet.detail, wnK: wet.k });
         };
-        m.customProgramCacheKey = () => 'st2g-skull';
+        m.customProgramCacheKey = () => 'st2g-skull2';
         const mesh = new THREE.Mesh(readMesh(b, j), m);
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.raycast = () => {};

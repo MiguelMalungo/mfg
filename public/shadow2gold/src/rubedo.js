@@ -1,3 +1,4 @@
+import { wet } from './drown.js';
 import * as THREE from 'three';
 import { RUBEDO } from './texts.js';
 import { wordSprite } from './albedo.js';
@@ -136,6 +137,8 @@ export const buildRubedo = ({ scene, house, glowTex, albedo, sack, child, round 
   const hold = makeHold();
   addEventListener('resize', () => (STAND.z = FURN.z + (innerWidth < innerHeight * 0.9 ? 3.2 : 2.7)));
   const st = {
+    rays: { at: SUN, k: 0, col: new THREE.Color(1.0, 0.74, 0.46) }, // the light of the opening in the smoke (fx.js), and its colour
+    ruby: 0, // 0..1: how far the work is red (the picture then keeps its reds: fx.js, main.js)
     phase: 'above', // above → stair → cave → furnace → red → sack → gold → up → home → done
     heats: 0, heat: 0, heating: false, // the three heatings, and how far the one burning has come
     stage: 1, // the flask's: 1 white, 2 red, 3 gold (main.js, wantStage)
@@ -157,7 +160,7 @@ export const buildRubedo = ({ scene, house, glowTex, albedo, sack, child, round 
   const bt = (f, srgb) => {
     const t = tl.load('./assets/albedo/castle_brick_01_' + f);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = 8; // (as on the stair, albedo.js: the same settings, so the one picture serves both)
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
@@ -262,13 +265,25 @@ export const buildRubedo = ({ scene, house, glowTex, albedo, sack, child, round 
   for (let i = 0; i < UP_STEPS; i++) box(1.3, UP_H, UP_D, rock, UP_X, CAVE_Y + UP_H / 2 + i * UP_H, Z1 - UP_D / 2 - i * UP_D);
   for (const s of [-1, 1]) box(0.3, 8, UP_STEPS * UP_D + 0.6, rock, UP_X + s * 0.8, CAVE_Y + 2.5, (Z1 + UP_END) / 2);
   // the light at the top of it: a dark doorway that glows from beyond, brightest low in the middle (not a flat card)
-  const upGlow = new THREE.Group();
-  upGlow.add(new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.026, 0.008), fog: false })));
-  for (const [w, h, y, c] of [[2.6, 3.6, -0.3, [0.2, 0.1, 0.024]], [1.5, 2.2, -0.5, [0.22, 0.12, 0.035]]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(...c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    m.position.set(0, y, 0.02);
-    upGlow.add(m);
-  }
+  // (2026-12-23, i25: a tall opening full of light, and smoke in it that comes down over the top steps)
+  const upGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.7, 3.2),
+    new THREE.ShaderMaterial({
+      uniforms: { t: wet.time, d: wet.detail },
+      fog: false,
+      vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */ `
+        uniform float t; uniform sampler2D d; varying vec2 q;
+        void main() {
+          vec2 w = vec2(texture2D(d, q * 0.21 + t * vec2(0.003, -0.008), 1.5).a, texture2D(d, q.yx * 0.19 - t * vec2(0.004, 0.006), 1.5).a) - 0.5;
+          float s = 0.6 * texture2D(d, q * 0.33 + 0.45 * w - vec2(0.0, t * 0.013), 1.5).a + 0.4 * texture2D(d, q * 0.9 + 0.7 * w - vec2(0.0, t * 0.022), 1.5).a;
+          vec2 b = abs(q - vec2(0.0, -0.45)) - vec2(0.22, 0.95); // (a doorway, down to the floor)
+          float o = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), door = smoothstep(0.10, -0.12, o + 0.25 * (s - 0.5)), smoke = smoothstep(0.34, 0.66, s);
+          vec3 c = vec3(1.0, 0.70, 0.34) * (0.30 * door * (0.55 + 0.6 * smoke) + 0.060 * exp(-max(o, 0.0) * 7.0) * (0.4 + 1.1 * smoke));
+          gl_FragColor = vec4(c * smoothstep(0.62, 0.30, abs(q.x)), 1.0);
+        }`,
+    }),
+  );
   upGlow.position.set(UP_X, CAVE_Y + UP_STEPS * UP_H + 1.4, UP_END - 0.2);
   group.add(upGlow);
   // the cave as it was built in Blender (cave.js)
@@ -555,7 +570,24 @@ export const buildRubedo = ({ scene, house, glowTex, albedo, sack, child, round 
     st.t += dt;
     const inCave = here(player);
     // (frame 23: the sack glows in the dark; then the gold fills the cave)
-    albedo.st.expo = inCave ? (st.phase === 'gold' ? 0.5 : st.phase === 'up' ? 0.72 : 0.85) : null;
+    // (the head of the stair is the first thing you see of this level: lit from below, and brighter than the hall)
+    const brink = !inCave && st.phase === 'above' && player.pos.z < HALL_Z1 + 2.4 && player.pos.z > -1000;
+    albedo.st.expo = inCave ? (st.phase === 'gold' ? 0.5 : st.phase === 'up' ? 0.45 : st.flaskOn ? 0.62 : st.phase === 'stair' ? 0.86 : 0.74) : brink ? 0.95 : null;
+    // the flask is held low down here: the fire, the opening and the ring do the lighting (i21, i22)
+    albedo.st.lampIn = inCave ? (st.phase === 'stair' ? 0.5 : st.phase === 'sack' ? 0.8 : st.phase === 'up' ? 0.4 : 0.55) : brink ? 0.8 : null;
+    // (going up, the light to follow is the one at the head of the stair)
+    const upNow = st.phase === 'up' && player.pos.z < FURN.z - 1.5;
+    st.rays.at = upNow ? upGlow.position : SUN;
+    if (st.phase === 'above' || st.phase === 'stair') {
+      cave.u.uUp.value.set(0, CAVE_Y + 0.9, Z0 - 1.6, 1.15 * (1 + 0.07 * Math.sin(t * 6.1) * Math.sin(t * 3.3) + 0.04 * Math.sin(t * 11.7)));
+      cave.u.uUpC.value.set(1.0, 0.50, 0.20, 1);
+    } else {
+      cave.u.uUp.value.set(UP_X, upGlow.position.y - 0.5, UP_END + 0.15, st.phase === 'up' ? 0.55 : 0);
+      cave.u.uUpC.value.set(1.0, 0.70, 0.36, 0);
+    }
+    st.ruby = inCave ? ss(1.1, 1.9, st.sun ?? 0) * (1 - (st.goldK ?? 0)) : 0;
+    st.rays.k = !inCave ? 0 : upNow ? 0.32 : st.phase === 'gold' || st.phase === 'up' ? 0.24 : (0.5 + 0.35 * Math.min(1, st.blaze ?? 0)) * (1 - 0.35 * st.ruby);
+    st.rays.col.setRGB(1.0, 0.74, 0.46).lerp(_rayRed, upNow ? 0 : st.ruby);
     albedo.st.hallOff = player.pos.z < HALL_Z1 - 4.2 && player.pos.z > -1000;
     group.visible = open() && player.pos.z < HALL_Z1 + 8 && player.pos.z > -1000;
     sun.mesh.visible = group.visible;
@@ -969,7 +1001,7 @@ export const buildRubedo = ({ scene, house, glowTex, albedo, sack, child, round 
   const SUNS = [new THREE.Color(0.52, 0.24, 0.105), new THREE.Color(1.0, 0.93, 0.8), new THREE.Color(1.0, 0.46, 0.25), new THREE.Color(1.15, 0.68, 0.24)];
   const dayCol = new THREE.Color(), _back = new THREE.Color();
   const fireCol = new THREE.Color(1.0, 0.42, 0.12), goldCol = new THREE.Color(1.0, 0.6, 0.18);
-  const ringCol = new THREE.Color(), _ringGold = new THREE.Color(1.0, 0.62, 0.2);
+  const ringCol = new THREE.Color(), _ringGold = new THREE.Color(1.0, 0.62, 0.2), _rayRed = new THREE.Color(1.0, 0.20, 0.055);
 
   /** Where the flask is, between the eye's corner (0) and the furnace (1), in the rig's own space. */
   const placeVessel = (rig, vessel) => {
@@ -984,7 +1016,7 @@ export const buildRubedo = ({ scene, house, glowTex, albedo, sack, child, round 
   };
 
   /** Its light, standing half a hand above the bricks, is held lower than in its corner. */
-  const lightK = () => (1 - 0.6 * st.flaskK) * (1 - 0.75 * (st.sunkK ?? 0)) * (skull.worn ? 1.6 : 1);
+  const lightK = () => (1 - 0.72 * st.flaskK) * (1 - 0.75 * (st.sunkK ?? 0)) * (skull.worn ? 1.6 : 1);
 
   /** Coming back to a saved game: the heatings already held stay held. */
   const restore = (save) => {

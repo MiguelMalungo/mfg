@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+
+/* What a light standing a finger's breadth away does to cloth: it glows there, it does not burn white. */
+const SOFT = `#include <lights_fragment_end>
+  { vec3 dl = reflectedLight.directDiffuse + reflectedLight.directSpecular; float l = max(dl.r, max(dl.g, dl.b)), a = 0.045, c = 0.05;
+    if (l > a) { float s = (a + c * (1.0 - exp(-(l - a) / c))) / l; reflectedLight.directDiffuse *= s; reflectedLight.directSpecular *= s; } }`;
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { burlap, tfbm, rng } from './textures.js';
 
@@ -111,13 +116,14 @@ export const buildSack = (scene, at) => {
       );
   };
   mat.onBeforeCompile = patch;
-  mat.customProgramCacheKey = () => 'st2g-sack-v4';
+  mat.customProgramCacheKey = () => 'st2g-sack-v5';
   // the cloth darkens where it creases and where it has been dragged along the floor
   mat.onBeforeCompile = (sh) => {
     patch(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = position.y + hOff;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vH;')
+      .replace('#include <lights_fragment_end>', SOFT)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.45, 1.0, smoothstep(-0.56, -0.3, vH));');
   };
   const body = new THREE.Mesh(geo, mat);
@@ -171,10 +177,14 @@ export const buildSack = (scene, at) => {
 
   /* the rope: wound round the neck, then to its end */
   const ropeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.11, 0.08, 0.045), roughness: 0.95, normalMap: maps.normalMap, normalScale: new THREE.Vector2(1.5, 1.5) });
+  ropeMat.onBeforeCompile = (sh) => (sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', SOFT));
+  ropeMat.customProgramCacheKey = () => 'st2g-rope2';
   const neckY = body.position.y + (0.5 + 0.22 * 0.75) * RY;
   const coils = [];
   const coilMat = ropeMat.clone(); // the coils lie right beside the glow in the neck: darker, or they burn out
   coilMat.color.multiplyScalar(0.3);
+  coilMat.onBeforeCompile = ropeMat.onBeforeCompile; // (a clone does not take it along)
+  coilMat.customProgramCacheKey = ropeMat.customProgramCacheKey;
   for (const dy of [0, 0.028, -0.026]) {
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.15 * RX + 0.012, 0.014, 8, 28), coilMat);
     coil.rotation.x = Math.PI / 2 + (dy ? 0.08 : -0.05);

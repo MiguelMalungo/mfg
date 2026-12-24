@@ -1,3 +1,4 @@
+import { wet } from './drown.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { W, H, Z_BACK, Z_END, MASK_WALL } from './house.js';
@@ -24,11 +25,11 @@ const tex = (loader, url, srgb, repeat) => {
 };
 
 /** Gives a material three Poly Haven maps. `tile`: metres one repeat of the material covers in the house's UVs; `real`: metres the texture shows. */
-const surface = (mat, loader, base, ext, tile, real, { color, normal = 1, rough = null } = {}) => {
+const surface = (mat, loader, base, ext, tile, real, { color, normal = 1, rough = null, roughMap = true } = {}) => {
   const r = tile / real;
   mat.map = tex(loader, `${base}_diff_${ext}.jpg`, true, r);
   mat.normalMap = tex(loader, `${base}_nor_gl_${ext.replace('2k', '2k')}.jpg`, false, r);
-  mat.roughnessMap = tex(loader, `${base}_rough_1k.jpg`, false, r);
+  if (roughMap) mat.roughnessMap = tex(loader, `${base}_rough_1k.jpg`, false, r);
   mat.normalScale.set(normal, normal);
   if (rough != null) mat.roughness = rough;
   if (color) mat.color.copy(color);
@@ -47,10 +48,10 @@ const rougher = (url, lo, repeat) =>
       c.width = img.width;
       c.height = img.height;
       const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.globalAlpha = 1 - lo; // the photograph laid thinly over white
       x.drawImage(img, 0, 0);
-      const d = x.getImageData(0, 0, c.width, c.height);
-      for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] = 255 * lo + (1 - lo) * d.data[i + k];
-      x.putImageData(d, 0, 0);
       const t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(repeat, repeat);
@@ -59,6 +60,79 @@ const rougher = (url, lo, repeat) =>
     };
     img.src = url;
   });
+
+/*
+ * The furniture as old as the walls round it (2026-12-23): the red gone out of the wood, the varnish dull in patches
+ * and crazed, dust on every top. Worked out from the photograph's own colours, so brass and glass stay what they are.
+ */
+export const oldWood = (o, { red = 0.3, dark = 0.62 } = {}) => {
+  const done = new Map();
+  o?.traverse((c) => {
+    if (!c.isMesh || !c.material || c.material.transparent) return;
+    if (done.has(c.material)) return void (c.material = done.get(c.material));
+    const m = c.material.clone();
+    done.set(c.material, m);
+    c.material = m;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { wnD: wet.detail, wnK: wet.k });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOw, vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOw = (modelMatrix * vec4(position, 1.0)).xyz; vOn = mat3(modelMatrix) * normal;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vOw, vOn; uniform float wnK; uniform sampler2D wnD; float owR = 0.0;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          { vec3 c0 = diffuseColor.rgb, an = abs(normalize(vOn)); float l = dot(c0, vec3(0.42, 0.45, 0.13)), hi = max(c0.r, max(c0.g, c0.b)), lo = min(c0.r, min(c0.g, c0.b));
+            float wood = smoothstep(0.35, 0.62, (hi - lo) / max(hi, 1e-3)); // (what has a colour of its own is wood; brass and the dial have little)
+            vec2 m = an.x > an.z ? vOw.zy : vOw.xy; if (an.y > max(an.x, an.z)) m = vOw.xz;
+            vec4 k1 = texture2D(wnD, m / 0.78), k2 = texture2D(wnD, m.yx / 0.17 + 0.37);
+            vec3 c = mix(vec3(l) * vec3(1.32, 0.93, 0.58), c0, ${red.toFixed(2)}) * ${dark.toFixed(2)} * (0.62 + 0.62 * k1.g) * (1.0 - 0.45 * k2.b);
+            float bare = smoothstep(0.56, 0.68, k1.a + 0.16 * (k2.a - 0.5));
+            c = mix(c, vec3(l) * vec3(0.98, 0.84, 0.64) * 0.6 * (0.6 + 0.7 * k2.g), 0.6 * bare);
+            float dust = smoothstep(0.45, 0.85, normalize(vOn).y) * (0.5 + 0.6 * k1.a);
+            c = mix(c, vec3(0.115, 0.100, 0.075) * (0.7 + 0.5 * k2.r), 0.7 * dust);
+            diffuseColor.rgb = mix(c0, c, wood * wnK);
+            owR = wood * wnK * (0.18 * bare + 0.4 * dust); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + owR);');
+    };
+    m.customProgramCacheKey = () => `st2g-oldwood-${red}-${dark}`;
+  });
+};
+
+/** A piece of furniture from assets/house/models, loaded once however many rooms it stands in (its photographs were kept twice). Each asking gets its own copy. */
+const pieces = new Map();
+export const piece = (id) => {
+  if (!pieces.has(id)) pieces.set(id, new GLTFLoader().loadAsync(`./assets/house/models/${id}/${id}_1k.gltf`).then((g) => {
+    // (the clock's glass came without its see-through picture: a black pane, and nobody ever saw the dial behind it)
+    g.scene.traverse((o) => o.isMesh && /_glass$/.test(o.material.name) && (o.visible = false));
+    return g.scene;
+  }));
+  return pieces.get(id).then((s) => s.clone(true));
+};
+
+/** Where a candelabrum's own flames stand (it has them as flat cards, which are put out here), in its own space. */
+export const flameTips = (model) => {
+  const tips = [];
+  model.traverse((o) => {
+    if (!o.isMesh || !String(o.material.name).includes('flame')) return;
+    o.visible = false;
+    const p = o.geometry.attributes.position, groups = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const k = Math.round(p.getX(i) / 0.04);
+      const g = groups.get(k) ?? { x: 0, z: 0, y: 1e9, n: 0 };
+      g.x += p.getX(i);
+      g.z += p.getZ(i);
+      g.y = Math.min(g.y, p.getY(i));
+      g.n++;
+      groups.set(k, g);
+    }
+    for (const g of groups.values()) tips.push(new THREE.Vector3(g.x / g.n, g.y, g.z / g.n).applyMatrix4(o.matrix));
+  });
+  return tips;
+};
+
+/** Sets a clock's hands (hours, 11.92 is five to twelve). The model stands at 10:26 by its hour hand and at 37 minutes by its minute hand. */
+export const setClock = (clock, hours) => clock.traverse((o) => {
+  if (/HourHand$/.test(o.name)) o.rotation.z = -(((hours % 12) / 12) * Math.PI * 2 - 5.463);
+  if (/MinuteHand$/.test(o.name)) o.rotation.z = -((hours % 1) * Math.PI * 2 - 3.887);
+});
 
 /**
  * lite: the phone setting (main.js). Since 2026-11-26 a phone has the clock, busts, tables and paintings too (they cost
@@ -71,7 +145,7 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
 
   /* surfaces */
   // the floor: the house's UVs repeat every 1.28 m; the parquet photo covers 3.4 m
-  surface(house.floorMat, loader, T + 'herringbone_parquet', '2k', 1.28, 3.4, { color: new THREE.Color(0.26, 0.2, 0.15), normal: 0.9, rough: 1 });
+  surface(house.floorMat, loader, T + 'herringbone_parquet', '2k', 1.28, 3.4, { color: new THREE.Color(0.26, 0.2, 0.15), normal: 0.9, rough: 1, roughMap: false });
   rougher(T + 'herringbone_parquet_rough_1k.jpg', 0.5, 1.28 / 3.4).then((t) => {
     house.floorMat.roughnessMap = t;
     house.floorMat.needsUpdate = true;
@@ -95,9 +169,7 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
   }
 
   /* objects */
-  const gltf = new GLTFLoader();
-  const M = './assets/house/models/';
-  const load = (id) => gltf.loadAsync(`${M}${id}/${id}_1k.gltf`).then((g) => g.scene);
+  const load = piece;
   const all = ['Chandelier_03', 'ClassicConsole_01', 'vintage_grandfather_clock_01', 'marble_bust_01', 'fancy_picture_frame_01', 'brass_candleholders', 'side_table_tall_01'];
   const inLite = ['ClassicConsole_01', 'brass_candleholders', 'vintage_grandfather_clock_01', 'marble_bust_01', 'fancy_picture_frame_01', 'side_table_tall_01', ...extra];
   const [chandelier, console_, clock, bust, frame, candelabrum, table] = await Promise.all(all.map((id) => (lite && !inLite.includes(id) ? null : load(id))));
@@ -117,6 +189,19 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
   let tips = [];
   const hang = (chandelier) => {
   tips = candleTips(chandelier);
+  // a hundred years of candles have blackened the brass (i11, i25: dark arms, clear flames). Its own light sits inside
+  // it, a hand from every arm, and burnt it white; so the metal is made nearly black and only its edges catch
+  chandelier.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    // (its glass was marked as letting light through, for which the engine drew the whole house again, twice: once for the
+    // view and once for the floor's mirror. A third of a frame, for a cup the size of a thumb)
+    if (o.material.transmission > 0) return void (Object.assign(o.material, { transmission: 0, transparent: true, opacity: 0.3, depthWrite: false }), o.material.color.setScalar(0.01));
+    o.material.color.multiplyScalar(0.05);
+    o.material.envMap = varnishEnv();
+    o.material.envMapIntensity = 1;
+    o.material.roughness = 0.6;
+  });
   for (const g of house.chandeliers) {
     g.traverse((o) => {
       if (o !== g && (o.isMesh || o.isSprite)) o.visible = false;
@@ -159,10 +244,16 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
 
   /* the grandfather clock: behind you at the start, in the corner (the ticking you hear) */
   if (clock) {
+    oldWood(clock, { red: 0.28, dark: 0.5 });
+    clock.traverse((o) => o.isMesh && (o.material.metalness = 0.45)); // (all metal, its dial had only the dark to mirror)
     const c = clock.clone();
     c.rotation.y = Math.PI; // facing down the corridor
     c.scale.setScalar(0.95);
     c.position.set(W / 2 - 0.42, 0, Z_BACK - 0.3);
+    // five to twelve when you wake, and it goes: this is the ticking you hear
+    const from = performance.now();
+    setClock(c, 11.92);
+    c.traverse((o) => /MinuteHand$/.test(o.name) && o.isMesh && (o.onBeforeRender = () => setClock(c, 11.92 + (performance.now() - from) / 3.6e6)));
     shadowed(c, false);
     scene.add(c);
     colliders.push({ x: W / 2 - 0.42, z: Z_BACK - 0.3, r: 0.45 });
@@ -173,6 +264,7 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
    * round side table in dark polished wood. (Owner, 2026-11-17: the black box plinths looked poor.)
    */
   if (bust && table) {
+    oldWood(table);
     const TS = 1.28; // the table a little taller than life, so the bust stands near eye height
     const top = 0.761 * TS;
     for (const z of [MASK_WALL.z0 + 0.85, MASK_WALL.z1 - 0.45])
@@ -207,6 +299,9 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
           o.material = o.material.clone();
           o.material.color.setRGB(0.32, 0.27, 0.2);
           o.material.roughness = 0.85; // at 0.45 the varnish mirrored the flask: the painting by the start glowed like a lamp
+          // (and seen along the wall it still caught the whole chandelier: the varnish shines, but never burns)
+          o.material.onBeforeCompile = (sh) => (sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float g = dot(reflectedLight.directSpecular, vec3(0.33)); reflectedLight.directSpecular *= 0.030 / (0.030 + g); }'));
+          o.material.customProgramCacheKey = () => 'varnish1';
         }
       });
       shadowed(f, false);
@@ -221,23 +316,7 @@ export const dressHouse = async (scene, house, { lite = false, extra = [] } = {}
    */
   if (candelabrum) {
     const CS = 1.35;
-    // where the model's three flames stand (its flame cards), in its own space
-    const tipsC = [];
-    candelabrum.traverse((o) => {
-      if (!o.isMesh || !String(o.material.name).includes('flame')) return;
-      o.visible = false;
-      const p = o.geometry.attributes.position, groups = new Map();
-      for (let i = 0; i < p.count; i++) {
-        const k = Math.round(p.getX(i) / 0.04);
-        const g = groups.get(k) ?? { x: 0, z: 0, y: 1e9, n: 0 };
-        g.x += p.getX(i);
-        g.z += p.getZ(i);
-        g.y = Math.min(g.y, p.getY(i));
-        g.n++;
-        groups.set(k, g);
-      }
-      for (const g of groups.values()) tipsC.push(new THREE.Vector3(g.x / g.n, g.y, g.z / g.n).applyMatrix4(o.matrix));
-    });
+    const tipsC = flameTips(candelabrum);
     const shelfY = 1.47;
     for (const sc of house.sconces) {
       for (const o of sc.parts) o.visible = false;

@@ -21,7 +21,7 @@ const R = 0.05; // radius of the bulb, metres
 
 /** What each stage of the work looks like in the glass. Colours are linear, before exposure. */
 export const STAGES = [
-  { name: 'nigredo', liquid: [0.0035, 0.0026, 0.0018], dark: [0.0005, 0.0004, 0.0003], pale: [0.008, 0.006, 0.004], glow: [1.0, 0.5, 0.16], fleck: [0.9, 0.8, 0.6], light: [1.0, 0.6, 0.27], level: 0.1 },
+  { name: 'nigredo', liquid: [0.0035, 0.0026, 0.0018], dark: [0.0005, 0.0004, 0.0003], pale: [0.0036, 0.0026, 0.0017], glow: [1.0, 0.5, 0.16], fleck: [0.9, 0.8, 0.6], light: [1.0, 0.6, 0.27], level: 0.1 },
   { name: 'albedo', liquid: [0.2, 0.195, 0.18], dark: [0.04, 0.04, 0.038], pale: [0.22, 0.21, 0.19], glow: [1.0, 0.95, 0.86], fleck: [1.0, 1.0, 0.96], light: [1.0, 0.93, 0.82], level: 0.05 },
   { name: 'rubedo', liquid: [0.16, 0.008, 0.004], dark: [0.012, 0.001, 0.0006], pale: [0.1, 0.02, 0.008], glow: [1.0, 0.2, 0.05], fleck: [1.0, 0.6, 0.2], light: [1.0, 0.4, 0.18], level: 0.12 },
   { name: 'gold', liquid: [0.34, 0.15, 0.012], dark: [0.05, 0.022, 0.003], pale: [0.3, 0.17, 0.035], glow: [1.0, 0.78, 0.3], fleck: [1.0, 0.92, 0.6], light: [1.0, 0.82, 0.5], level: 0.2 },
@@ -46,7 +46,7 @@ const flaskProfile = () => {
 };
 
 const GlassShader = {
-  uniforms: { tint: { value: new THREE.Color(1.0, 0.78, 0.5) }, glow: { value: 1 }, thick: { value: 0 }, back: { value: new THREE.Color(0, 0, 0) } },
+  uniforms: { behind: { value: null }, res: { value: new THREE.Vector2(1, 1) }, seeing: { value: 0 }, tint: { value: new THREE.Color(1.0, 0.78, 0.5) }, glow: { value: 1 }, thick: { value: 0 }, back: { value: new THREE.Color(0, 0, 0) } },
   vertexShader: /* glsl */ `
     varying vec3 vN; varying vec3 vV; varying vec3 vP;
     void main() {
@@ -58,6 +58,7 @@ const GlassShader = {
     }`,
   fragmentShader: /* glsl */ `
     uniform vec3 tint; uniform float glow; uniform float thick; uniform vec3 back;
+    uniform sampler2D behind; uniform vec2 res; uniform float seeing;
     varying vec3 vN; varying vec3 vV; varying vec3 vP;
     float h31(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
     void main() {
@@ -71,8 +72,21 @@ const GlassShader = {
       float s2 = pow(max(dot(r, normalize(vec3(-0.7, 0.25, 0.65))), 0.0), 120.0) * 0.2;
       // old glass: faint dust
       float dust = h31(floor(vP * 900.0)) * 0.004;
+      float line = pow(1.0 - ndv, 6.0); // the very edge, where the glass is seen along its thickness
       float a = clamp(fres * 0.5 + s1 + s2 + dust * fres, 0.0, 1.0);
       vec3 col = tint * (fres * 0.06 * glow + dust) + vec3(1.0, 0.9, 0.75) * (s1 * 0.5 + s2 * 0.12) * glow;
+      if (thick < 0.99) {
+        // the ember's light caught in the wall of the glass, most of it low, near the ember (i10)
+        float low = smoothstep(0.030, -0.046, vP.y), wall = pow(1.0 - ndv, 1.7);
+        col += (1.0 - thick) * tint * glow * (line * (0.035 + 0.24 * low) + wall * 0.020 * low * low);
+        // and the room, seen through a ball of liquid: small, upside down, sliding round as you walk
+        if (seeing > 0.0) {
+          vec2 uv = gl_FragCoord.xy / res, k = vec2(res.y / res.x, 1.0);
+          vec3 thru = texture2D(behind, clamp(uv - n.xy * k * 0.44, vec2(0.01), vec2(0.99))).rgb, off = texture2D(behind, clamp(uv + n.xy * k * 0.62, vec2(0.01), vec2(0.99))).rgb;
+          float lt = dot(thru, vec3(0.3, 0.6, 0.1)), lo = dot(off, vec3(0.3, 0.6, 0.1));
+          col += (1.0 - thick) * seeing * (thru * smoothstep(0.05, 0.5, lt) * (0.05 + 0.5 * wall) + off * smoothstep(0.05, 0.5, lo) * (0.02 + 1.1 * fres));
+        }
+      }
       if (thick > 0.01) {
         // large, close: old thick glass. Amber in its depth, the light behind it bent in along its sides, dirt on it
         float neck = smoothstep(0.044, 0.052, vP.y);
@@ -165,12 +179,15 @@ const ReactionShader = {
         if (h < surf) {
           /* ── liquid ── */
           float depth = surf - h;
+          // (black, but the ember is seen through it: thin where its light is)
           float dens = 6.0;
           // The next stage blooms up from the ember in clouds rather than fading in everywhere.
           float hN = (h + 1.0) / max(surf + 1.0, 0.2);
           float cloud = fbm(vec3(q.x * 2.4, q.y * 2.4 - time * 0.16, q.z * 2.4 + time * 0.06));
           float front = smoothstep(0.14, -0.14, hN * 0.9 + (cloud - 0.5) * 1.1 - (frac * 1.9 - 0.45));
           vec3 liquid = mix(liquidA, liquidB, front);
+          float ink = (1.0 - work) * (1.0 - clamp(dot(liquid, vec3(14.0)), 0.0, 1.0)); // how black it still is
+          dens = mix(dens, 1.6 + 4.4 * smoothstep(0.10, 0.62, de), ink);
           // bubbles: small spheres drifting up; inside one the liquid is thin, and its skin catches the light
           vec3 bc = vec3(q.x * 5.5 + sin(q.y * 5.0 + time) * 0.2, (q.y - rise) * 5.5, q.z * 5.5);
           vec3 id = floor(bc), f = fract(bc) - 0.5;
@@ -183,8 +200,8 @@ const ReactionShader = {
           // slow convection: darker and paler bodies of liquid turning past each other
           float conv = work > 0.9 ? 0.5 : fbm(vec3(q.x * 2.2 + time * 0.04, q.y * 2.2 - time * 0.1, q.z * 2.2));
           // the ember lights the liquid close to it, so black stays black further out
-          vec3 lit = glowCol * (0.006 / (0.02 + de * de * de * 8.0)) * heat;
-          col = liquid * (0.4 + 1.2 * conv) * (1.0 - 0.84 * work) + lit * (1.0 - 0.6 * work);
+          vec3 lit = glowCol * mix(0.085 * exp(-de * 6.5) + 0.0006, 0.006 / (0.02 + de * de * de * 8.0), work) * heat;
+          col = liquid * mix(0.10 + 1.25 * conv * conv, (0.4 + 1.2 * conv) * 0.16, work) + lit * (1.0 - 0.6 * work);
           if (work > 0.01) {
             vec3 wq = q + 0.42 * (vec3(noise(q * 2.3 + time * 0.05), noise(q * 2.3 + 7.1 - time * 0.06), noise(q * 2.3 + 13.7)) - 0.5);
             float tn = fbm(vec3(wq.x * 1.75 + time * 0.035, wq.y * 4.0 - time * 0.07, wq.z * 1.75) + 2.0);
@@ -204,7 +221,7 @@ const ReactionShader = {
           // grains carried round in the liquid
           vec3 fc = vec3(q.x * 15.0 + sin(time * 0.3 + q.y * 3.0), (q.y - time * 0.06) * 15.0, q.z * 15.0 + cos(time * 0.25 + q.y * 2.0));
           float grain = step(1.0 - 0.1 * flecks * (1.0 - 0.85 * work), hash(floor(fc) + 9.1)) * smoothstep(0.32, 0.0, length(fract(fc) - 0.5));
-          acc += T * fleckCol * grain * 0.9 * ds * 10.0 * (0.4 + 0.6 * heat);
+          acc += T * fleckCol * grain * 0.9 * ds * 10.0 * (0.4 + 0.6 * heat) * mix(0.35 + 2.4 * exp(-de * 2.2), 1.0, work);
         } else {
           /* ── vapour ── */
           float ang = time * 0.35 + q.y * 1.4;
@@ -226,7 +243,7 @@ const ReactionShader = {
         }
         acc += T * aStep * col;
         // the ember itself, under the liquid
-        acc += T * glowCol * exp(-de * de * 22.0) * 20.0 * ds * heat * (1.0 - 0.9 * work);
+        acc += T * glowCol * (exp(-de * de * 26.0) * mix(3.0, 2.0, work) + exp(-de * de * 260.0) * 260.0 * (1.0 - work)) * ds * heat;
         T *= 1.0 - aStep;
         if (T < 0.02) break;
       }
@@ -278,7 +295,7 @@ export const buildVessel = (glowTex) => {
     P(Math.max(0.0004, 0.0118 * Math.cos(a)), 0.0175 + 0.0078 * Math.sin(a));
   }
   const stopperGeo = new THREE.LatheGeometry(prof, 48);
-  const stopper = new THREE.Mesh(stopperGeo, soften(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.035, 0.026, 0.019), roughness: 0.42, metalness: 0.05 })));
+  const stopper = new THREE.Mesh(stopperGeo, soften(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.075, 0.052, 0.034), roughness: 0.55, metalness: 0.0 })));
   stopper.position.y = neckTop;
   body.add(stopper);
   const waxGeo = new THREE.TorusGeometry(0.0145, 0.0042, 12, 48);
@@ -444,5 +461,10 @@ export const buildVessel = (glowTex) => {
   };
   /** Height of the whole flask, bulb to stopper, at scale 1 (main.js sizes it against the screen). */
   const height = R + neckTop + 0.03;
-  return { group, body, light, glass, inside, state, update, slosh, sl, R, height, react, stepReaction, rx, setLarge };
+  /** The view behind it, for the glass to bend (fx.js keeps a small copy of the last frame): its picture, and the size of the screen. */
+  const see = (texture, w, h) => {
+    const g = glassMat.uniforms;
+    (g.behind.value = texture), (g.seeing.value = texture ? 1 : 0), g.res.value.set(w, h);
+  };
+  return { group, body, light, glass, inside, see, get large() { return glassMat.uniforms.thick.value; }, state, update, slosh, sl, R, height, react, stepReaction, rx, setLarge };
 };

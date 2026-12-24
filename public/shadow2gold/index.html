@@ -29,6 +29,7 @@
       #start.fire { gap: 16px; }
       @media (max-height: 500px) { #start.fire .small, #start.fire .howto { display: none; } #start.fire .keys { display: none !important; } }
       @media (max-height: 820px) { #start.fire { gap: 12px; } #start.fire #mark { display: none; } }
+      @media (max-height: 720px) { #start.fire > .small:not([id]) { display: none; } } /* (it sat against the sound switch) */
       #loading { font-size: 11px; letter-spacing: 0.4em; margin-left: 0.4em; text-transform: uppercase; opacity: 0.8; animation: breathe 3.2s ease-in-out infinite; }
       #intro-load { font-size: 10px; letter-spacing: 0.35em; opacity: 0.7; min-height: 1.4em; }
       /* while the game is being made ready the studio mark turns (a transform: it goes on turning even while the page is busy) */
@@ -46,7 +47,9 @@
       #end2 { overflow-y: auto; justify-content: safe center; background: rgba(0, 0, 0, 0.9); }
       #end2 .note { font-size: 10px; letter-spacing: 0.22em; opacity: 0.55; }
       #end2 .howto { max-width: 620px; }
-      #distil, #distilpause { border-color: #ffd89a; color: #ffd89a; opacity: 1; }
+      #distil, #distilpause, #godown { border-color: #ffd89a; color: #ffd89a; opacity: 1; }
+      #end2 .who { flex-wrap: wrap; justify-content: center; }
+      #end2.down #distil { border-color: rgba(242, 230, 204, 0.4); color: inherit; opacity: 0.8; } /* (the way on comes first) */
       @media (max-height: 500px), (max-width: 640px) { #end2 { gap: 14px; padding: 16px; } #end2 .howto { font-size: 17px; line-height: 1.36; } #end2 .howto p { margin-bottom: 9px; } #end2 .who button { font-size: 15px; letter-spacing: 0.14em; padding: 10px 16px; white-space: nowrap; } }
       #end { background: rgba(0, 0, 0, 0.9); }
       /* (on a narrow phone the pause card's buttons broke in two) */
@@ -64,6 +67,23 @@
       /* the songs or the sound effects, while you play: top right, on a computer too (there the M beside it is how: the mouse is taken) */
       #musicbtn { right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); padding: 8px 14px; font-size: 11px; line-height: 1.2; display: flex; align-items: center; gap: 8px; cursor: pointer; }
       body:not(.touch) #musicbtn { opacity: 0.75; border-width: 1px; }
+      /* the pause card: what has been taken back, and the player's settings (feel.js) */
+      #pause { overflow-y: auto; justify-content: safe center; }
+      #pause:has(.set input:active) { background: rgba(0, 0, 0, 0.3); } /* (so the brightness can be seen while it is set) */
+      #pauseback { color: #ffd89a; margin: 10px 0 0; } #pauseback:empty { display: none; }
+      #pauseback small { display: block; font-family: Inter, sans-serif; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--cream); opacity: 0.55; margin-bottom: 6px; }
+      .sets { display: grid; grid-template-columns: repeat(2, minmax(0, 250px)); gap: 12px 30px; justify-content: center; width: 100%; }
+      .set { font: inherit; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: inherit; background: none; border: 0; padding: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 34px; cursor: pointer; text-align: left; }
+      .set span { opacity: 0.8; white-space: nowrap; }
+      .set i { font-style: normal; color: #ffd89a; border-bottom: 1px solid rgba(255, 216, 154, 0.4); padding-bottom: 2px; white-space: nowrap; }
+      .set-b:hover i, .set-b:focus-visible i { border-color: #ffd89a; } .set-b:focus-visible { outline: none; }
+      .set input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 70px; max-width: 120px; height: 26px; background: none; cursor: pointer; touch-action: none; }
+      .set input::-webkit-slider-runnable-track { height: 1px; background: rgba(242, 230, 204, 0.5); }
+      .set input::-moz-range-track { height: 1px; background: rgba(242, 230, 204, 0.5); }
+      .set input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: #ffd89a; box-shadow: 0 0 12px rgba(255, 190, 90, 0.6); }
+      .set input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #ffd89a; }
+      @media (max-width: 640px) { .sets { grid-template-columns: minmax(0, 300px); gap: 4px; } #pause { gap: 16px; } }
+      @media (max-height: 620px) { #pause { gap: 12px; } #pause .keys { gap: 8px 18px; } }
       #nub { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(242, 230, 204, 0.7); }
       /* the man / woman choice on the title card */
       .who { display: flex; gap: 14px; align-items: center; }
@@ -98,7 +118,7 @@
         .tip { top: calc(80px + var(--lineh, 0px) + env(safe-area-inset-top)); bottom: auto; font-size: clamp(17px, 2.3vh, 21px); }
       }
       .word { left: 50%; top: 44%; transform: translate(-50%, -50%); text-align: center; transition: opacity 1.4s ease; }
-      .word-main { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: clamp(44px, 8vh, 92px); letter-spacing: 0.2em; margin-left: 0.2em; color: #ffd89a; text-shadow: 0 0 40px rgba(255, 200, 110, 0.45), 0 0 6px #000; }
+      .word-main { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: min(clamp(44px, 8vh, 92px), 11.2vw); white-space: nowrap; letter-spacing: 0.2em; margin-left: 0.2em; color: #ffd89a; text-shadow: 0 0 40px rgba(255, 200, 110, 0.45), 0 0 6px #000; }
       .word-sub { font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(17px, 2.3vh, 22px); margin-top: 10px; opacity: 0.85; text-shadow: 0 0 10px #000; }
       /* the horned skull (src/skull.js): what it says, and the dark round its eye holes when it is worn */
       .skullsay { position: fixed; z-index: 4; left: 50%; top: 66%; transform: translate(-50%, -50%); width: min(520px, 82vw); text-align: center; pointer-events: none; opacity: 0; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: clamp(19px, 2.6vh, 26px); line-height: 1.35; letter-spacing: 0.03em; color: #d9735c; text-shadow: 0 0 14px rgba(160, 20, 0, 0.7), 0 0 4px #000; }
@@ -107,8 +127,35 @@
       .whisper { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 84vw); text-align: center; font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(20px, 2.8vh, 28px); line-height: 1.4; transition: opacity 1.2s ease; }
       .whisper.low { top: 69%; }
 
+      /*
+       * The two opening pages stand in the house itself (2026-12-23): black until it is lit and furnished, then the dark
+       * goes and the corridor is there behind the words, its candles moving. `lit` on the body: main.js.
+       */
+      #intro, #start { isolation: isolate; text-shadow: 0 0 14px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.8); }
+      #intro::before, #start::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #000; transition: opacity 4s ease; }
+      #intro::after, #start::after { content: ""; position: fixed; inset: 0; z-index: -2; background: radial-gradient(ellipse 72% 70% at 50% 46%, rgba(4, 2, 1, 0.6), rgba(2, 1, 0, 0.36) 65%, rgba(0, 0, 0, 0.62)); }
+      body.intro #start { opacity: 0; pointer-events: none; }
+      body.paused .line, body.paused .tip, body.paused .whisper { opacity: 0 !important; }
+      body.lit #intro::before, body.lit #start::before { opacity: 0; }
+      .au { background: linear-gradient(100deg, #b9782c, #ffe3a6 38%, #d79a45 62%, #ffd98f); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 22px rgba(255, 180, 80, 0.45)); }
+      body:not(.on) #musicbtn, body:not(.on) #pausebtn, body:not(.on) #stick { opacity: 0 !important; pointer-events: none; }
+      /* small screens: Begin, Wake and Go on are always in sight */
+      @media (max-height: 500px) {
+        #intro .concept, #intro .cards, #intro .hint, #intro-credits { order: 2; }
+        #intro #intro-begin { position: static; }
+        #intro .title br, #start .title br { display: none; }
+        #intro .title, #start .title { font-size: clamp(30px, 5vw, 44px); }
+        #start { gap: 12px; }
+        #start .howto { font-size: 18px; line-height: 1.35; } #start .howto p { margin-bottom: 4px; }
+        #start .howto .soft, #start .small { display: none; } #start .keys { display: none !important; }
+      }
+      @media (max-width: 460px) and (max-height: 760px) { #start .keys { display: none !important; } #pause .keys { gap: 8px 14px; font-size: 10px; letter-spacing: 0.12em; } }
+      #pause .sets + .who button { font-size: 15px; letter-spacing: 0.16em; padding: 9px 16px; }
+      #resume { border-color: #ffd89a !important; color: #ffd89a; opacity: 1; }
       /* the introduction page, before the title card (words: src/texts.js, INTRO) */
-      #intro { z-index: 6; background: #000; overflow-y: auto; justify-content: safe center; gap: 22px; transition: opacity 0.9s ease; }
+      #intro, #start { background: none; }
+      #start { overflow-y: auto; justify-content: safe center; }
+      #intro { z-index: 6; overflow-y: auto; justify-content: safe center; gap: 22px; transition: opacity 0.9s ease; }
       #intro .tag { font-size: 10px; letter-spacing: 0.4em; margin-left: 0.4em; text-transform: uppercase; color: #ffd89a; border: 1px solid rgba(255, 216, 154, 0.45); border-radius: 999px; padding: 5px 12px 4px; }
       #intro .title { font-size: clamp(34px, 5vw, 64px); }
       #intro .concept { max-width: 600px; text-align: center; font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(18px, 2.4vh, 22px); line-height: 1.45; }
@@ -122,7 +169,9 @@
       .lcard .tx { font-family: "Cormorant Garamond", Georgia, serif; font-size: 17px; opacity: 0.9; }
       .lcard .try { margin-top: auto; padding-top: 8px; font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.55; }
       .lcard.off { cursor: default; opacity: 0.35; filter: grayscale(1); pointer-events: none; border-style: dashed; }
-      #intro .bigbtn { font: inherit; font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; letter-spacing: 0.35em; text-transform: uppercase; color: #ffd89a; background: rgba(255, 216, 154, 0.06); border: 1px solid #ffd89a; border-radius: 4px; padding: 12px 34px 12px 40px; cursor: pointer; }
+      #intro .bigbtn { font: inherit; font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; letter-spacing: 0.35em; text-transform: uppercase; color: #ffd89a; background: rgba(255, 216, 154, 0.06); border: 1px solid #ffd89a; border-radius: 4px; padding: 12px 34px 12px 40px; cursor: pointer; position: sticky; bottom: 14px; z-index: 1; flex: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      @media (max-height: 760px) { #intro { gap: 13px; } #intro #mark2 { display: none; } }
+      @media (max-height: 640px) { #start { gap: 14px; } #start #mark { display: none; } }
       #intro .bigbtn:hover, #intro .bigbtn:focus-visible { background: rgba(255, 216, 154, 0.16); outline: none; }
       #intro-credits { max-width: 640px; font-size: 12px; opacity: 0.6; text-align: center; }
       #intro-credits summary { cursor: pointer; letter-spacing: 0.25em; text-transform: uppercase; font-size: 10px; }
@@ -135,16 +184,16 @@
       { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
     </script>
   </head>
-  <body>
+  <body class="intro">
     <div id="intro" class="overlay">
       <svg id="mark2" width="84" height="84" viewBox="-55 -55 110 110"></svg>
       <div class="small" id="intro-studio"></div>
       <div class="title" id="intro-title"></div>
       <div class="tag" id="intro-tag"></div>
       <div class="concept" id="intro-concept"></div>
-      <div class="cards" id="intro-cards"></div>
       <button id="intro-begin" class="bigbtn" type="button"></button>
       <div class="small" id="intro-load"></div>
+      <div class="cards" id="intro-cards"></div>
       <div class="hint" id="intro-hint"></div>
       <!-- credits: the CC BY models must be named where players can see them (assets/*/CREDITS.md has the rest) -->
       <details id="intro-credits">
@@ -171,7 +220,7 @@
     <div id="start" class="overlay">
       <svg id="mark" width="84" height="84" viewBox="-55 -55 110 110"></svg>
       <div class="small">Soul Spiral Studio</div>
-      <div class="title">SHADOW<br />TO GOLD</div>
+      <div class="title">SHADOW <br />TO <span class="au">GOLD</span></div>
       <div class="level">I · NIGREDO</div>
       <div class="howto">
         <p>The house you have always lived in. A light floats beside you.<br /><b>On the wall hang the faces you wear, and the ones you hide.</b></p>
@@ -196,6 +245,7 @@
       <div id="loading">Lighting the candles…</div>
       <div id="choose" class="prompt" style="display: none">Choose, then wake</div>
       <div id="go" class="prompt" style="display: none"><span class="desk-only">Click to wake</span><span class="touch-only">Tap to wake</span></div>
+      <button id="wakewater" class="again" type="button" style="display: none"></button>
       <button id="wakefire" class="again" type="button" style="display: none"></button>
       <button id="music" class="restart" type="button">Sound: music</button>
       <button id="restart" class="restart" type="button" style="display: none">Start again</button>
@@ -213,14 +263,23 @@
         <div><kbd>ESC · P</kbd>pause</div>
         <div><kbd>M</kbd>music · effects</div>
       </div>
+      <div class="keys" id="padkeys" style="display: none">
+        <div><kbd>LEFT STICK</kbd>walk</div>
+        <div><kbd>RIGHT STICK</kbd>look</div>
+        <div><kbd>A</kbd>pick · take</div>
+        <div><kbd>B</kbd>leave</div>
+        <div><kbd>Y</kbd>turn round</div>
+        <div><kbd>TRIGGER</kbd>hurry</div>
+      </div>
       <div class="keys touch-only">
         <div><kbd>LEFT CIRCLE</kbd>walk · to its edge: hurry</div>
         <div><kbd>RIGHT, DRAG</kbd>look · hold at a side: turn</div>
         <div><kbd>PICK · TAP</kbd>pick</div>
       </div>
-      <div class="howto"><p class="soft" id="pausehow"></p></div>
+      <div class="howto"><p class="soft" id="pausehow"></p><p class="back" id="pauseback"></p></div>
+      <div class="who"><button id="resume" class="again" type="button">Go on</button></div>
+      <div class="sets" id="sets"></div>
       <div class="who">
-        <button id="resume" class="again" type="button">Go on</button>
         <button id="musicpause" class="again" type="button">Sound: music</button>
  <button id="distilpause" class="again" type="button" style="display: none">Distil again</button>
         <button id="restartgame" class="again" type="button">Start again</button>
@@ -235,6 +294,7 @@
       </div>
       <div class="small" id="end2small">The second work · to come</div>
       <div class="who">
+        <button id="godown" class="again" type="button" style="display: none"></button>
         <button id="distil" class="again" type="button" style="display: none">Distil again</button>
         <button id="again2" class="again" type="button">Stay a while</button>
       </div>

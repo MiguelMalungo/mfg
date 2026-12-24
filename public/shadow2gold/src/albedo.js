@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildLibrary, buildMoonHall, moonOnFigure } from './dream.js';
+import { piece, oldWood, setClock, flameTips } from './dressing.js';
 import { buildGallery } from './gallery.js';
-import { WATER, ROOM_Y, ROOM_W, Z_STAIR_END, Z_ROOM_END, WAINSCOT, Z_END } from './house.js';
+import { WATER, ROOM_Y, ROOM_W, Z_STAIR_END, Z_ROOM_END, WAINSCOT, Z_END, RISE, RUN, STEPS } from './house.js';
 import { doorLeaf, doorCase, board, moulding, wainscotBay } from './joinery.js';
 import { LETTERS, ALBEDO } from './texts.js';
+import { FILL_N, candleFill, drown, makePages, makeSunkLight, wet as drowned } from './drown.js';
+import { setDay, DAY, makeSky, wetFlags, hallStone as agedStone } from './daylight.js';
 
 /*
  * Level II, albedo (PLAN.md 10.5), under the house. In order:
@@ -64,7 +68,7 @@ const mplane = (w, h, tile) => {
 };
 
 /** A word floating in the air, drawn on a canvas (the three feelings). */
-export const wordSprite = (text) => {
+export const wordSprite = (text, { glow = 0.9, blur = 24 } = {}) => {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 160;
@@ -72,8 +76,8 @@ export const wordSprite = (text) => {
   x.font = 'italic 96px "Cormorant Garamond", Georgia, serif';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.shadowColor = 'rgba(255,240,210,0.9)';
-  x.shadowBlur = 24;
+  x.shadowColor = `rgba(255,240,210,${glow})`;
+  x.shadowBlur = blur;
   x.fillStyle = '#f4ead8';
   x.fillText(text, 256, 84);
   const t = new THREE.CanvasTexture(c);
@@ -101,7 +105,7 @@ const dreamMaterial = (rim) => {
         vRV = -mvPosition.xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 rimCol; varying vec3 vRN; varying vec3 vRV;')
-      .replace('#include <opaque_fragment>', 'float fr = pow(1.0 - abs(dot(normalize(vRN), normalize(vRV))), 4.0);\noutgoingLight += rimCol * fr;\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', '// a body of light: far off it glows from within, close to only its edge does\nfloat fv = 1.0 - abs(dot(normalize(vRN), normalize(vRV))), ff = smoothstep(1.5, 9.0, length(vRV));\nfloat fr = mix(pow(fv, 4.0), 0.42 * pow(fv, 1.7) + 0.05, ff);\noutgoingLight += rimCol * fr;\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'st2g-dream-figure';
   return m;
@@ -123,53 +127,8 @@ const worldUV = (mesh, tile) => {
   uv.needsUpdate = true;
 };
 
-/**
- * A soft fill of candle light for a place with no light of its own (the flooded corridor): up to 12 points
- * (the chandelier, the clusters of candles), added as indirect light with a falloff and a little of the
- * surface's facing, and darker toward the water and the ceiling. Not real lights: each of those costs on
- * every pixel of the frame.
- */
-const FILL_N = 12;
-const candleFill = (mat, fill, { lowY, highY, key }) => {
-  const prev = mat.onBeforeCompile;
-  mat.onBeforeCompile = (sh, r) => {
-    prev?.call(mat, sh, r);
-    sh.uniforms.cfP = fill.P;
-    sh.uniforms.cfN = fill.N;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCfW;').replace(
-      '#include <project_vertex>',
-      `#include <project_vertex>
-      vec4 cfp = vec4(transformed, 1.0);
-      #ifdef USE_INSTANCING
-        cfp = instanceMatrix * cfp;
-      #endif
-      vCfW = (modelMatrix * cfp).xyz;`,
-    );
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec4 cfP[${FILL_N}]; uniform int cfN; varying vec3 vCfW;`)
-      .replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
-        {
-          vec3 nW = inverseTransformDirection(normal, viewMatrix);
-          vec3 e = vec3(0.0);
-          for (int i = 0; i < ${FILL_N}; i++) {
-            if (i >= cfN) break;
-            vec3 l = cfP[i].xyz - vCfW;
-            float d2 = dot(l, l);
-            e += cfP[i].w * (0.35 + 0.65 * max(dot(nW, l * inversesqrt(d2)), 0.0)) / (d2 + 0.8);
-          }
-          float cs = 1.0 - 0.6 * (1.0 - smoothstep(${lowY.toFixed(2)}, ${(lowY + 0.6).toFixed(2)}, vCfW.y)) - 0.5 * smoothstep(${(highY - 0.7).toFixed(2)}, ${highY.toFixed(2)}, vCfW.y);
-          reflectedLight.indirectDiffuse += material.diffuseColor * vec3(1.0, 0.62, 0.32) * e * clamp(cs, 0.0, 1.0);
-        }`,
-      );
-  };
-  mat.customProgramCacheKey = () => 'st2g-fill-' + key;
-  mat.needsUpdate = true;
-  return mat;
-};
-
-export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, api }) => {
+export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, lite = false, api }) => {
+  const fine = lite ? 0 : 1; // (a phone does without the candles' glints: drown.js)
   const group = new THREE.Group();
   scene.add(group);
   const gltf = new GLTFLoader();
@@ -253,7 +212,7 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
       const m = (o.material = o.material.clone());
       m.roughness = 0.72;
       m.metalness = 0;
-      if ('specularIntensity' in m) m.specularIntensity = 0.12; // a coat this dark shows little but its sheen
+      if ('specularIntensity' in m) m.specularIntensity = 0.22;
       m.vertexColors = false; // the file's vertex colours lifted the coat to a pale grey whatever its texture
       // repaint the coat: an even dark grey that keeps only a little of the photo's variation, so the
       // chestnut and the white blaze do not come back up when the eye adapts to the dark
@@ -267,7 +226,7 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
         const d = x.getImageData(0, 0, c.width, c.height);
         for (let i = 0; i < d.data.length; i += 4) {
           const l = (0.3 * d.data[i] + 0.59 * d.data[i + 1] + 0.11 * d.data[i + 2]) / 255;
-          const v = 255 * (0.05 + 0.06 * l);
+          const v = 255 * (0.075 + 0.11 * l);
           d.data[i] = v * 1.03;
           d.data[i + 1] = v;
           d.data[i + 2] = v * 0.96;
@@ -281,6 +240,13 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
         m.map = t;
       }
       m.color.setRGB(1, 1, 1);
+      // wet from the water: the candles run along it, and stand on its edge against the dark (i15)
+      candleFill(m, cellarFill, { lowY: -100, highY: 100, key: 'horse', soft: 0.4, spec: 0.40 * fine, rim: 0.035, wrap: 0.10 });
+      const was = m.onBeforeCompile;
+      m.onBeforeCompile = (sh, r) => {
+        was(sh, r);
+        if (m.map) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ float w = texture2D(dwDetail, vMapUv * vec2(3.0, 5.0)).a; roughnessFactor = mix(0.82, 0.52, smoothstep(0.42, 0.62, w)); diffuseColor.rgb *= 0.7 + 0.6 * texture2D(dwDetail, vMapUv * 9.0).g; }');
+      };
     });
     const clip = g.animations[0];
     const fps = 24;
@@ -399,7 +365,7 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
   const list = LETTERS.map((def, i) => {
     const d = doors[i];
     const m = new THREE.Mesh(src.geometry, src.material.clone());
-    m.material.emissive = new THREE.Color(0.5, 0.06, 0.03);
+    m.material.emissive = new THREE.Color(0.95, 0.50, 0.20); // (gold through the paper, and the seal red on it)
     m.material.emissiveMap = src.material.map;
     m.material.emissiveIntensity = 0;
     m.scale.setScalar(1.6);
@@ -421,11 +387,10 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
   const _t = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 
   // the next letter to find: a soft warm light pooled on the water round it, so it can be found in the dark
-  const beacon = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(1.0, 0.72, 0.42), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  beacon.rotation.x = -Math.PI / 2;
-  beacon.renderOrder = 2;
-  group.add(beacon);
-  api.noWaterMirror?.([beacon]);
+  // (it comes up from below, through the moving water: drown.js)
+  const beacon = makeSunkLight();
+  group.add(beacon.mesh);
+  api.noWaterMirror?.([beacon.mesh]);
 
   /*
    * The letter opened (i16): what is inside an envelope is a sheet folded in three. Read, it rises to your
@@ -642,62 +607,53 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
   };
 
   /* ═════════════ the dream rooms ═════════════ */
-  const loadModel = (id) => gltf.loadAsync(`./assets/house/models/${id}/${id}_1k.gltf`).then((g) => g.scene);
-  const roomShell = (o, w, len, h) => {
+  /* furnish(g, w, len, h): what the room is made of and what stands in it (dream.js) */
+  const roomShell = (o, w, len, h, furnish) => {
     const g = new THREE.Group();
     g.position.copy(o);
     group.add(g);
-    const floor = add(new THREE.Mesh(mplane(w, len, 1.28), house.floorMat), g);
+    const kit = furnish(g, w, len, h), M = kit.mats;
+    g.userData.kit = kit;
+    const floor = add(new THREE.Mesh(mplane(w, len, 1.28), M.floor), g);
     floor.rotation.x = -Math.PI / 2;
-    const ceil = add(new THREE.Mesh(mplane(w, len, 2.2), house.ceilMat), g);
+    const ceil = add(new THREE.Mesh(mplane(w, len, 2.2), M.ceil), g);
     ceil.rotation.x = Math.PI / 2;
     ceil.position.y = h;
     for (const s of [-1, 1]) {
-      const wall = add(new THREE.Mesh(mplane(len, h, 1.7), house.wallMat), g);
+      const wall = add(new THREE.Mesh(mplane(len, h, 1.7), M.wall), g);
       wall.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2;
       wall.position.set((s * w) / 2, h / 2, 0);
       for (const [kind, y] of [['skirting', 0], ['chairRail', 1.0], ['cornice', h]]) {
-        const m = add(new THREE.Mesh(moulding(kind, len), house.joinMat), g);
+        const m = add(new THREE.Mesh(moulding(kind, len), (kind === 'cornice' && M.cornice) || M.wood), g);
         m.position.set((s * w) / 2, y, len / 2);
         m.scale.x = -s;
       }
     }
     for (const s of [-1, 1]) {
-      const end = add(new THREE.Mesh(mplane(w, h, 1.7), house.wallMat), g);
+      const end = add(new THREE.Mesh(mplane(w, h, 1.7), M.wall), g);
       end.position.set(0, h / 2, (-s * len) / 2);
       if (s < 0) end.rotation.y = Math.PI;
     }
     // a closed door in the wall behind you: the one you came in by
-    const leaf = add(new THREE.Mesh(doorLeaf(0.95, 2.2, 0.045), house.joinMat), g);
+    const leaf = add(new THREE.Mesh(doorLeaf(0.95, 2.2, 0.045), M.wood), g);
     leaf.rotation.y = Math.PI;
     leaf.position.set(0, 0, len / 2 - 0.03);
-    const cs = add(new THREE.Mesh(doorCase(0.95, 2.2), house.joinMat), g);
+    const cs = add(new THREE.Mesh(doorCase(0.95, 2.2), M.wood), g);
     cs.rotation.y = Math.PI;
     cs.position.set(0, 0, len / 2 - 0.005);
     return g;
   };
 
   // the secret room: a small warm room of the house, a table with a candelabrum, a painting, and a box
-  const room1 = roomShell(ROOM1, 4.4, 5.6, 3.1);
-  const box1 = new THREE.Group(); // the music box: its lid opens
-  {
-    const wood = house.joinMat;
-    box1.add(new THREE.Mesh(board(0.2, 0.07, 0.13, 0, 0.035, 0, 'x'), wood));
-    const lid = new THREE.Group();
-    lid.position.set(0, 0.07, -0.065);
-    const lm = new THREE.Mesh(board(0.21, 0.018, 0.14, 0, 0.009, 0.065, 'x'), wood);
-    lid.add(lm);
-    box1.add(lid);
-    box1.userData.lid = lid;
-    const inside = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 1.2), fog: false }));
-    inside.rotation.x = -Math.PI / 2;
-    inside.position.y = 0.0712; // just over the box's top: the light that comes out of it
-    inside.visible = false;
-    box1.add(inside);
-    box1.userData.inside = inside;
-    box1.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
-  }
-  Promise.all(['ClassicConsole_01', 'brass_candleholders', 'fancy_picture_frame_01', 'side_table_tall_01'].map(loadModel)).then(([con, cand, frame, side]) => {
+  const room1 = roomShell(ROOM1, 4.4, 5.6, 3.1, (g, w, len, h) => buildLibrary({ group: g, house, candle: house.candle, glowTex, lite, w, len, h }));
+  const box1 = room1.userData.kit.casket; // the music box: its lid opens (dream.js)
+  Promise.all(['ClassicConsole_01', 'brass_candleholders', 'fancy_picture_frame_01', 'side_table_tall_01', 'vintage_grandfather_clock_01'].map(piece)).then(([con, cand, frame, side, clock]) => {
+    for (const o of [con, side, clock]) oldWood(o, { red: 0.4, dark: 1.05 });
+    setClock(clock, 11.92); // it stopped at the hour the other one shows when you wake
+    frame.traverse((o) => { if (o.isMesh && /canvas/.test(o.material.name)) ((o.material = o.material.clone()), o.material.color.setRGB(0.20, 0.165, 0.12), (o.material.roughness = 0.9)); });
+    for (const [o, k] of [[con, 1], [cand, 0.3], [frame, 0.55], [side, 1], [clock, 0.8]]) room1.userData.kit.lit(o, k);
+    clock.position.set(-1.46, 0, -2.6);
+    room1.add(clock);
     const c = con.clone();
     c.scale.setScalar(0.85);
     c.position.set(0, 0, -2.5);
@@ -708,37 +664,49 @@ export const buildAlbedo = ({ scene, house, people, glowTex, renderer, gender, a
     const cd = cand.clone();
     cd.scale.setScalar(1.2);
     cd.position.set(-0.45, top, -2.55);
-    cd.traverse((o) => o.isMesh && String(o.material.name).includes('flame') && (o.visible = false));
+    const tips = flameTips(cd);
     room1.add(cd);
-    for (const [x, y] of [[-0.6, 0.33], [-0.45, 0.31], [-0.3, 0.33]]) house.candle(room1, x, top + y * 1.2 - 0.02, -2.55, 0.002, 0.3);
+    for (const p of tips) {
+      const fl = house.candle(room1, cd.position.x + p.x * 1.2, top + p.y * 1.2 - 0.006, cd.position.z + p.z * 1.2, 0.002, 0.24);
+      fl.parent.children[fl.parent.children.indexOf(fl) - 1].visible = false; // (the model has its own candles)
+    }
     const f = frame.clone();
     f.scale.setScalar(1.7);
     f.position.set(0, 1.75, -2.79);
     room1.add(f);
     const sd = side.clone();
     sd.scale.setScalar(1.1);
-    sd.position.set(1.65, 0, -2.1);
+    sd.position.set(1.36, 0, -2.18);
     room1.add(sd);
+    // the folio lies open on it, turned a little toward you
+    const fo = room1.userData.kit.folio, tb = new THREE.Box3().setFromObject(side);
+    fo.position.set(1.36, tb.max.y * 1.1 + 0.002, -2.18);
+    fo.rotation.y = 0.32;
+    room1.add(fo);
     room1.traverse((o) => o.isMesh && (o.receiveShadow = true));
   });
 
   // the dream corridor: long, narrow, night; the same for the feeling and for the other role
-  const room2 = roomShell(ROOM2, DREAM_HW * 2, DREAM_LEN, 3.1);
-  const dreamFig = people.makeFigure(dreamMaterial(new THREE.Color(0.09, 0.1, 0.12)), gender, { neutral: true });
+  const room2 = roomShell(ROOM2, DREAM_HW * 2, DREAM_LEN, 3.1, (g, w, len, h) => buildMoonHall({ group: g, house, lite, w, len, h }));
+  const dreamFig = people.makeFigure(moonOnFigure(dreamMaterial(new THREE.Color(0.055, 0.062, 0.072))), gender, { neutral: true });
   dreamFig.obj.visible = false;
   dreamFig.mesh.castShadow = false;
   group.add(dreamFig.obj);
   const fig = { pos: new THREE.Vector3(), yaw: 0, speed: 0 };
   const feelings = Object.entries(ALBEDO.rooms.feeling.words).map(([k, text], i) => {
-    const s = wordSprite(text);
+    const s = wordSprite(text, { glow: 0.3, blur: 16 });
     s.visible = false;
     group.add(s);
     return { k, s, i, mesh: s, def: {}, onPick: null };
   });
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.45, 1.2), fog: false }));
-  const orbHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1, 0.92, 0.8), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  orbHalo.scale.setScalar(0.07);
-orbHalo.material.opacity = 0.22;
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 12, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.20, 0.02), fog: false })); // (gold: strong enough a colour to keep it in the silver, fx.js)
+  const orbHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.36, 0.115, 0.010), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  orbHalo.scale.setScalar(0.17);
+  orbHalo.material.opacity = 0.4;
+  const orbHeart = new THREE.Sprite(orbHalo.material.clone());
+  orbHeart.scale.setScalar(0.055);
+  orbHeart.material.opacity = 1;
+  orb.add(orbHeart);
   orb.add(orbHalo);
   orb.visible = false;
   group.add(orb);
@@ -751,9 +719,12 @@ orbHalo.material.opacity = 0.22;
         st.room = { i: d.i, kind, t: 0, step: 'look', L };
         api.words.clearTips?.();
         if (kind === 'room') {
-          api.teleport(ROOM1.x, ROOM1.z + 2.0, 0);
-          setRoam(new THREE.Vector3(ROOM1.x - 0.2, 2.2, ROOM1.z - 1.4), new THREE.Color(1.0, 0.78, 0.5), 1.2, 7);
+          // (upright, the view is narrow: come in at the side and look across, or you would not see one book)
+          if (innerWidth < innerHeight) api.teleport(ROOM1.x + 1.0, ROOM1.z + 2.1, 0.40, -0.06);
+          else api.teleport(ROOM1.x, ROOM1.z + 2.0, 0);
+          setRoam(new THREE.Vector3(ROOM1.x - 0.2, 2.2, ROOM1.z - 1.4), new THREE.Color(1.0, 0.72, 0.42), 0.55, 7);
           box1.userData.lid.rotation.x = 0;
+          room1.userData.kit.open(0);
           box1.userData.inside.visible = false;
           api.words.tip(ALBEDO.rooms.room.line, { id: 'room1', times: 1 });
         } else {
@@ -835,6 +806,9 @@ orbHalo.material.opacity = 0.22;
         if (c === 'shame') fig.yaw = turnToward(fig.yaw, Math.atan2(dx, dz) + Math.PI, 1.6, dt);
         feelings.forEach((f) => f.k !== c && (f.s.material.opacity = Math.max(0, f.s.material.opacity - dt)));
       }
+      // the words stand a little under the brightness that burns them out, and the one your eye is on is lit
+      const on = R.chosen ?? lookedAt(camera, st.wide)?.k, gain = Math.min(3, st.paperGain ?? 1);
+      for (const f of feelings) { const c = f.s.material.color; c.setScalar(c.r + ((f.k === on ? 0.30 : 0.13) * gain - c.r) * (R.t < 0.2 ? 1 : 1 - Math.exp(-dt * 7))); }
     } else {
       // the other role: it goes ahead of you to the end of the corridor, then stops and turns
       const end = ROOM2.z - DREAM_LEN / 2 + 1.2;
@@ -880,9 +854,10 @@ orbHalo.material.opacity = 0.22;
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
-    const brick = new THREE.MeshStandardMaterial({ map: bt('diff_1k.jpg', true), normalMap: bt('nor_gl_1k.jpg'), roughnessMap: bt('rough_1k.jpg'), roughness: 1, color: new THREE.Color(0.16, 0.14, 0.12), normalScale: new THREE.Vector2(1.4, 1.4) });
+    const brick = new THREE.MeshStandardMaterial({ map: bt('diff_1k.jpg', true), normalMap: bt('nor_gl_1k.jpg'), roughnessMap: bt('rough_1k.jpg'), roughness: 1, color: new THREE.Color(0.16, 0.14, 0.12), normalScale: new THREE.Vector2(0.9, 0.9) });
     for (const w of S.walls) w.material = brick;
-    candleFill(brick, stairFill, { lowY: -100, highY: 100, key: 'stair-brick' });
+    candleFill(brick, stairFill, { lowY: -100, highY: 100, key: 'stair-brick', soft: 0.06, spec: 0.35 * fine, wrap: 0.20 });
+    drown(brick, 'stair');
     // the treads: a worn, smoother top on each step and a rounded edge, one merged mesh
     const parts = [];
     for (let i = 0; i < S.steps.length; i++) {
@@ -923,8 +898,33 @@ orbHalo.material.opacity = 0.22;
     worldUV(treads, 1.6);
     treads.castShadow = false;
     // the candles on the steps light the stone round them (a fill: they are not lights)
-    candleFill(stepMat, stairFill, { lowY: -100, highY: 100, key: 'stair-step' });
-    candleFill(treadMat, stairFill, { lowY: -100, highY: 100, key: 'stair-tread' });
+    for (const [m, key] of [[stepMat, 'stair-step'], [treadMat, 'stair-tread']]) {
+      candleFill(m, stairFill, { lowY: -100, highY: 100, key, soft: 0.07, spec: 1.3 * fine, wrap: 0.18 });
+      drown(m, 'tread');
+    }
+    // a timber runs down the left wall with the steps (i14); broken brick and plaster lie along both sides
+    {
+      const slope = Math.atan2(RISE, RUN), z0 = Z_END - 1.0, run = STEPS * RUN, len = run / Math.cos(slope);
+      const timber = house.joinMat.clone();
+      candleFill(timber, stairFill, { lowY: -100, highY: 100, key: 'stair-timber', soft: 0.09, spec: 1.2 * fine, wrap: 0.22 });
+      drown(timber, 'wood', { paint: 0.60, colour: [0.07, 0.056, 0.036] });
+      for (const [w, h, off] of [[0.045, 0.15, 0], [0.075, 0.035, 0.09]]) {
+        const b = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, len), timber));
+        b.position.set(-S.sx / 2 + w / 2, 1.0 - RISE / 2 - run * Math.tan(slope) / 2 + off, z0 - run / 2);
+        b.rotation.x = -slope;
+      }
+      const rock = new THREE.IcosahedronGeometry(1, 1), rp = rock.attributes.position, v = new THREE.Vector3();
+      for (let k = 0; k < rp.count; k++) (v.fromBufferAttribute(rp, k), v.multiplyScalar(0.72 + 0.4 * Math.abs(Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7))), rp.setXYZ(k, v.x, v.y * 0.7, v.z));
+      rock.computeVertexNormals();
+      const Q = (k) => Math.abs(Math.sin(k * 91.3458) * 47453.5453) % 1, N = 150;
+      const stones = add(new THREE.InstancedMesh(rock, treadMat, N)), m4 = new THREE.Matrix4(), e = new THREE.Euler(), q4 = new THREE.Quaternion();
+      for (let k = 0; k < N; k++) {
+        const i = Math.floor(Q(k) * 18), sd = Q(k + 0.31) < 0.38 ? -1 : 1, r = 0.007 + 0.036 * Math.pow(Q(k + 0.57), 3.2);
+        const x = sd * (S.sx / 2 - 0.03 - 0.20 * Math.pow(Q(k + 0.71), 2)), z = S.steps[i].position.z + (Q(k + 0.83) - 0.5) * 0.24;
+        stones.setMatrixAt(k, m4.compose(v.set(x, S.steps[i].position.y + 0.2 + r * 0.45, z), q4.setFromEuler(e.set(Q(k + 0.13) * 6, Q(k + 0.17) * 6, Q(k + 0.19) * 6)), new THREE.Vector3(r, r, r * (0.7 + 0.8 * Q(k + 0.23)))));
+      }
+      stones.frustumCulled = false;
+    }
     // more candles round each one already burning on the steps: clusters, as in i14 (halo on the first only)
     const R = (k) => Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;
     const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(0.5, 0.25, 0.09), transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -972,7 +972,8 @@ orbHalo.material.opacity = 0.22;
     if (near) pts.sort((a, b) => a.p.distanceToSquared(near) - b.p.distanceToSquared(near));
     else pts.sort((a, b) => b.n - a.n);
     const n = Math.min(FILL_N, pts.length);
-    for (let i = 0; i < n; i++) fill.P.value[i].set(pts[i].p.x, pts[i].p.y, pts[i].p.z, fill.K * 0.05 * Math.min(pts[i].n, 8));
+    fill.base ??= new Float32Array(FILL_N);
+    for (let i = 0; i < n; i++) ((fill.base[i] = fill.K * 0.05 * Math.min(pts[i].n, 8)), fill.P.value[i].set(pts[i].p.x, pts[i].p.y, pts[i].p.z, fill.base[i]));
     fill.N.value = n;
   };
   // The cellar is dressed as a corridor of the house gone under: papered walls, panelling down into the
@@ -988,10 +989,27 @@ orbHalo.material.opacity = 0.22;
     const wood = house.panelMat.clone();
     const doorWood = house.joinMat.clone();
     // no light of its own here: the chandelier's and the candles' light is laid on as a fill (candleFill)
-    for (const [m, key] of [[paper, 'paper'], [ceilP, 'ceil'], [wood, 'panel'], [doorWood, 'door']]) candleFill(m, cellarFill, { lowY: WATER, highY: CROOF, key });
+    // (and what the water has done to them, and the light it throws up: drown.js)
+    for (const [m, key, kind, spec, lap] of [[paper, 'paper', 'wall', 0.7, 1.7], [ceilP, 'ceil', 'ceil', 0, 1.9], [wood, 'panel', 'wood', 0.4, 1.0], [doorWood, 'door', 'wood', 0.5, 1.0]]) {
+      candleFill(m, cellarFill, { lowY: WATER, highY: CROOF, key, soft: 0.5, spec: spec * fine, lap });
+      drown(m, kind, { paint: key === 'panel' ? 0.56 : 0.5, colour: key === 'panel' ? [0.075, 0.062, 0.042] : [0.105, 0.09, 0.062] });
+    }
     // the clones were taken before the dressing may have put the photographed surfaces on the house's
     // materials: they follow them when it does (see update)
     cellarFill.pairs = [[paper, house.wallMat], [ceilP, house.ceilMat], [wood, house.panelMat], [doorWood, house.joinMat]];
+    // the three doors standing in the water: a bare leaf in a plain frame, its old pale paint in flakes (i15)
+    house.cellar.sunk.forEach((d, i) => {
+      const m = house.joinMat.clone();
+      candleFill(m, cellarFill, { lowY: -100, highY: 100, key: 'sunk', soft: 0.5, spec: 0.5 * fine, lap: 1.0 });
+      drown(m, 'wood', { paint: 0.455, colour: [0.094, 0.080, 0.055], local: true, off: [3.1 * i + 0.7, 1.9 * i] });
+      cellarFill.pairs.push([m, house.joinMat]);
+      d.group.children.slice().forEach((o) => o.material === house.joinMat && d.group.remove(o)); // (the moulded casings made cupboards of them)
+      d.leaf.material = m;
+      for (const g of [board(0.075, 2.29, 0.11, -0.52, 1.145, -0.01, 'y'), board(0.075, 2.29, 0.11, 0.52, 1.145, -0.01, 'y'), board(1.16, 0.085, 0.13, 0, 2.30, -0.01, 'x')]) {
+        const fr = add(new THREE.Mesh(g, m), d.group);
+        fr.castShadow = true;
+      }
+    });
     const topW = ROOM_Y + WAINSCOT;
     for (const s of [-1, 1]) {
       const rot = s < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -1042,6 +1060,8 @@ orbHalo.material.opacity = 0.22;
     const ceil = add(new THREE.Mesh(mplane(ROOM_W, len, 2.2), ceilP));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(0, CROOF, mid);
+    // (the water mirrors the flames, not the glow the eye puts round them)
+    api.noWaterMirror?.(house.flames.map((q) => q.halo).filter(Boolean));
     // a chandelier over the water (the house's own, once the dressing has hung it), and its light
     // (no light of its own: every extra light costs on every pixel; its candles, their halos and the water's mirror carry it)
     const hang = (tries) => {
@@ -1055,6 +1075,10 @@ orbHalo.material.opacity = 0.22;
       api.noWaterMirror?.([c]); // its flames are mirrored already by the candles' glow on the water
     };
     hang(5);
+    // letters nobody will read, afloat among the three that are sealed (i16)
+    for (const m of house.letters) m.visible = false;
+    const pages = makePages({ n: lite ? 26 : 46, z0: Z_STAIR_END + 0.4, z1: Z_ROOM_END + 1.0, keep: list.map((L) => L.home), fill: cellarFill, halfWidth: ROOM_W / 2 - 0.35 });
+    group.add(pages);
   }
 
   /* ═════════════ 4. the oculus hall ═════════════ */
@@ -1077,7 +1101,11 @@ orbHalo.material.opacity = 0.22;
   // an old door shuts the arch until the three letters are read
   const hallDoor = new THREE.Group();
   hallDoor.position.set(-ARCH_W / 2 + 0.02, ROOM_Y, Z_ROOM_END - 0.05);
-  const hdLeaf = new THREE.Mesh(doorLeaf(ARCH_W - 0.04, ARCH_H - 0.02, 0.06, true), house.joinMat);
+  const hdMat = house.joinMat.clone();
+  candleFill(hdMat, cellarFill, { lowY: -100, highY: 100, key: 'sunk', soft: 0.5, spec: 0.5 * fine, lap: 1.0 });
+  drown(hdMat, 'wood', { paint: 0.50, colour: [0.094, 0.080, 0.055], local: true, off: [11.3, 4.1] });
+  cellarFill.pairs.push([hdMat, house.joinMat]);
+  const hdLeaf = new THREE.Mesh(doorLeaf(ARCH_W - 0.04, ARCH_H - 0.02, 0.06, true), hdMat);
   hdLeaf.position.x = (ARCH_W - 0.04) / 2;
   hdLeaf.castShadow = hdLeaf.receiveShadow = true;
   hallDoor.add(hdLeaf);
@@ -1098,6 +1126,8 @@ orbHalo.material.opacity = 0.22;
   // the hall's own stone: darker and browner than the cellar's (i13a, i13b)
   const hallStone = stone.clone();
   hallStone.color = new THREE.Color(0.42, 0.39, 0.35);
+  agedStone(hallStone);
+  wetFlags(wet);
   const hallMid = (HALL_Z0 + HALL_Z1) / 2;
   {
     // the floor: broken flagstones, some tilted, some gone, black water between them (the water is the house's,
@@ -1131,7 +1161,7 @@ orbHalo.material.opacity = 0.22;
       // the ribs of arches across the vault, in the dark overhead
       for (let z = HALL_Z0 - 1.5; z > HALL_Z1 + 1; z -= 3.2) {
         if (s > 0) {
-          const rib = add(new THREE.Mesh(new THREE.TorusGeometry(HALL_HW - 0.3, 0.18, 8, 28, Math.PI), stone));
+          const rib = add(new THREE.Mesh(new THREE.TorusGeometry(HALL_HW - 0.3, 0.18, 8, 28, Math.PI), hallStone));
           rib.position.set(0, HALL_Y + HALL_H - 2.6, z);
           rib.scale.y = 1.1;
         }
@@ -1217,14 +1247,14 @@ orbHalo.material.opacity = 0.22;
     dark.position.set(0, HALL_Y + DH / 2 - 1.5, HALL_Z1 - 3.1);
     group.add(dark);
     // the vault, with the round opening over the column
-    const ceil = add(new THREE.Mesh(new THREE.RingGeometry(1.05, 14, 48, 1), stone));
+    const ceil = add(new THREE.Mesh(new THREE.RingGeometry(1.05, 14, 48, 1), hallStone));
     ceil.rotation.x = Math.PI / 2;
     ceil.position.set(0, HALL_Y + HALL_H, COLUMN_Z);
     // rubble along the foot of the walls, and puddles that hold the light
     const rub = new THREE.IcosahedronGeometry(1, 0);
     for (let i = 0; i < 26; i++) {
       const s = i % 2 ? 1 : -1, r = 0.08 + Math.random() * 0.22;
-      const m = new THREE.Mesh(rub, stone);
+      const m = new THREE.Mesh(rub, hallStone);
       m.scale.set(r, r * 0.6, r * 1.2);
       m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
       m.position.set(s * (HALL_HW - 0.6 - Math.random() * 0.4), HALL_Y + r * 0.25, HALL_Z0 - 0.8 - Math.random() * (HALL_LEN - 2));
@@ -1246,7 +1276,7 @@ orbHalo.material.opacity = 0.22;
    * deep cove, a ring of brackets, an outer moulding), the sky only a dim disc at the top of the well. The stone
    * of the well is lit by the sky above it, brightest near the top; a haze hangs in the mouth where the shaft begins.
    */
-  const WELL = 1.6, OR = 1.05;
+  const WELL = 2.3, OR = 1.05;
   const skyLit = (mat, top, bottom, k) => {
     const m = mat.clone();
     m.onBeforeCompile = (sh) => {
@@ -1254,17 +1284,17 @@ orbHalo.material.opacity = 0.22;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vSkyY;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += diffuseColor.rgb * vec3(0.75, 0.8, 0.9) * ${k.toFixed(3)} * pow(clamp((vSkyY - ${bottom.toFixed(2)}) / ${(top - bottom).toFixed(2)}, 0.0, 1.0), 2.0);`);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(${DAY.join(', ')}) * ${k.toFixed(3)} * pow(clamp((vSkyY - ${bottom.toFixed(2)}) / ${(top - bottom).toFixed(2)}, 0.0, 1.0), 2.0);`);
     };
     m.customProgramCacheKey = () => 'st2g-skylit-' + k;
     return m;
   };
-  const wellMat = skyLit(hallStone, skyTop + WELL, skyTop - 0.6, 0.55);
+  const wellMat = skyLit(hallStone, skyTop + WELL, skyTop - 0.9, 3.2);
   const well = new THREE.Mesh(new THREE.CylinderGeometry(OR, OR * 1.12, WELL, 40, 4, true), wellMat);
   well.material.side = THREE.BackSide;
   well.position.set(0, skyTop + WELL / 2, COLUMN_Z);
   group.add(well);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(OR, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.215, 0.24), fog: false })); // the sky, dim, seen up the well
+  const disc = makeSky(OR); // the sky seen up the well
   disc.rotation.x = Math.PI / 2;
   disc.position.set(0, skyTop + WELL - 0.01, COLUMN_Z);
   group.add(disc);
@@ -1291,14 +1321,22 @@ orbHalo.material.opacity = 0.22;
     }
     ring(OR + 0.85, 0.09, -0.62);
     ring(OR + 1.0, 0.05, -0.72);
+    // up the well: two rows of coffers
+    for (const y of [0.62, 1.42, 2.2]) ring(OR + 0.02 + 0.055 * (1 - y / WELL), 0.05, y);
+    for (let i = 0; i < 18; i++) {
+      const a = ((i + 0.5) / 18) * Math.PI * 2, b = new THREE.BoxGeometry(0.075, WELL - 0.1, 0.1);
+      b.translate(0, WELL / 2, OR + 0.045);
+      b.rotateY(a);
+      parts.push(b.toNonIndexed());
+    }
     for (const g of parts) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-    const mouth = new THREE.Mesh(mergeGeometries(parts), skyLit(hallStone, skyTop + 0.1, skyTop - 1.4, 0.32));
+    const mouth = new THREE.Mesh(mergeGeometries(parts), skyLit(hallStone, skyTop + WELL, skyTop - 1.2, 3.2));
     mouth.material.side = THREE.DoubleSide;
     mouth.position.set(0, skyTop, COLUMN_Z);
     group.add(mouth);
   }
   // the haze in the mouth, where the light comes in
-  const mouthHaze = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.55, 0.58, 0.66), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const mouthHaze = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.55, 0.44, 0.28), transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   mouthHaze.scale.set(3.6, 2.2, 1);
   mouthHaze.position.set(0, skyTop - 0.3, COLUMN_Z);
   group.add(mouthHaze);
@@ -1318,13 +1356,16 @@ orbHalo.material.opacity = 0.22;
         float dust = 0.8 + 0.2 * h(floor(vP.xz * 40.0 + vec2(0.0, time * 2.0)));
         // looking up the shaft you see through its whole length: it must not burn white
         float along = abs(normalize(cameraPosition - vW).y);
-        gl_FragColor = vec4(vec3(0.016, 0.0175, 0.02) * k * dust * (1.0 - edge * 0.9) * (1.0 - 0.85 * along), 1.0);
+        gl_FragColor = vec4(vec3(0.030, 0.024, 0.015) * k * dust * (1.0 - edge * 0.9) * (1.0 - 0.85 * along), 1.0);
       }`,
   });
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 1.0, HALL_H, 40, 1, true), shaftMat);
   shaft.position.set(0, HALL_Y + HALL_H / 2, COLUMN_Z);
+  shaft.layers.set(3); // (seen only in the water's mirror: the light itself hangs in the air, fx.js)
   group.add(shaft);
-  const spot = new THREE.SpotLight(new THREE.Color(0.82, 0.88, 1.0), 9, HALL_H + 4, 0.13, 0.5, 2); // the statue is the one lit thing (i13a)
+  const daylight = { x: 0, z: COLUMN_Z, foot: HALL_Y, top: skyTop + 0.3, r: 0.62, widen: 0.055, k: 0, open: OR, col: DAY };
+  st.shaft = daylight;
+  const spot = new THREE.SpotLight(new THREE.Color(1.0, 0.84, 0.58), 9, HALL_H + 4, 0.13, 0.5, 2); // the statue is the one lit thing (i13a)
   spot.position.set(0, skyTop, COLUMN_Z + 0.3);
   spot.target.position.set(0, COLUMN_TOP + 1.2, COLUMN_Z);
   group.add(spot, spot.target);
@@ -1593,13 +1634,14 @@ orbHalo.material.opacity = 0.22;
     if (p.z > 100) {
       // inside whichever dream room you are in
       const R = st.room;
-      const o = R?.kind === 'room' ? ROOM1 : ROOM2, hw = R?.kind === 'room' ? 2.2 : DREAM_HW, hl = R?.kind === 'room' ? 2.8 : DREAM_LEN / 2;
+      const o = R?.kind === 'room' ? ROOM1 : ROOM2, hw = R?.kind === 'room' ? room1.userData.kit.halfWidth : DREAM_HW, hl = R?.kind === 'room' ? 2.8 : DREAM_LEN / 2;
       p.x = Math.max(o.x - hw + r, Math.min(o.x + hw - r, p.x));
       p.z = Math.max(o.z - hl + r + (R?.kind === 'room' ? 0.35 : 0), Math.min(o.z + hl - r, p.z));
       // the figure in the dream corridor stands at arm's length
       if (R && R.kind !== 'room') {
         const fx = p.x - fig.pos.x, fz = p.z - fig.pos.z, fd = Math.hypot(fx, fz), fr = 0.75;
         if (fd < fr && fd > 1e-4) ((p.x = fig.pos.x + (fx / fd) * fr), (p.z = fig.pos.z + (fz / fd) * fr));
+        p.z = Math.max(p.z, fig.pos.z + 1.2); // and nobody slides off it, to stand beside it with their nose to a wall
       }
       return true;
     }
@@ -1643,7 +1685,8 @@ orbHalo.material.opacity = 0.22;
     let k = 0;
     const open = () => {
       k = Math.min(1, k + 0.05);
-      lid.rotation.x = -1.6 * k;
+      lid.rotation.x = -1.75 * k * k * (3 - 2 * k);
+      room1.userData.kit.open(k);
       if (k < 1) requestAnimationFrame(open);
     };
     open();
@@ -1682,6 +1725,7 @@ orbHalo.material.opacity = 0.22;
   /** What the eye is on and can be picked. `wide`: on a touch screen, aimed with a thumb, the reach is longer
    * and the cone wider (a letter floats low on the water, below the middle of the view). */
   const lookedAt = (camera, wide = false) => {
+    st.wide = wide;
     if (st.busy) return null;
     const W = wide ? 1.7 : 1.25;
     const R = st.room;
@@ -1696,7 +1740,7 @@ orbHalo.material.opacity = 0.22;
         return best;
       }
       if (R.kind === 'other' && R.step === 'turned') {
-        figPick.mesh.position.copy(fig.pos).setY(1.2);
+        figPick.mesh.position.copy(fig.pos).setY(1.35);
         return inView(camera, figPick.mesh.position, 2.4 * W, 0.3 * W) < Infinity ? figPick : null;
       }
       return null;
@@ -1717,6 +1761,7 @@ orbHalo.material.opacity = 0.22;
 
   /* ═════════════ each frame ═════════════ */
   const update = (dt, t, camera, flaskPos, sound, player) => {
+    drowned.time.value = t % 3600;
     camPos.copy(camera.position);
     // the flooded corridor's fill: gathered again every few seconds while you are near it (the chandelier
     // is hung once the dressing has loaded), and its cloned surfaces follow the house's photographed ones
@@ -1734,12 +1779,21 @@ orbHalo.material.opacity = 0.22;
           c.needsUpdate = true;
         }
     }
+    for (const fl of [stairFill, cellarFill]) for (let i = 0; i < fl.N.value; i++) { // no candle burns quite still
+      const p = fl.P.value[i], q = p.x * 7.1 + p.z * 3.7;
+      p.w = fl.base[i] * (1 + 0.09 * Math.sin(t * 6.7 + q) + 0.07 * Math.sin(t * 11.3 + q * 2.3) + 0.05 * Math.sin(t * 2.1 + q));
+    }
     // the exposure of each place, graded against its trailer frame (mean luma: i14 0.08, iflood 0.10, i15 0.14,
     // i13a 0.09): the flask lights the near walls strongly, so the picture is brought down where it is close
     {
       const z = player.pos.z;
-      const want = st.expo ?? (z > 100 ? 0.9 : z > -46.2 ? 1 : z > Z_STAIR_END ? 0.42 : z > Z_ROOM_END ? 0.8 : 0.6); // (expo: level III's own)
-      st.exposure += (want - st.exposure) * (1 - Math.exp(-dt * 1.5));
+      const want = st.expo ?? (z > 150 ? 0.95 : z > 100 ? 0.78 : z > -46.2 ? 1 : z > Z_STAIR_END ? 0.37 : z > Z_ROOM_END ? 0.56 : 0.6); // (expo: level III's own)
+      const at = z > 100 ? st.room?.kind : null, snap = at !== st.wasIn; // (in and out of a dream it is dark: nothing to ease)
+      st.wasIn = at;
+      st.exposure += (want - st.exposure) * (snap ? 1 : 1 - Math.exp(-dt * 1.5));
+      // and the flask is held low there: on the stair and over the water the candles do the lighting (i14, iflood)
+      const lamp = st.lampIn != null ? st.lampIn : z > 100 ? (z > 150 ? 0.16 : 0.2) : st.expo != null || z > -46.2 ? 1 : z > Z_STAIR_END ? 0.17 : z > Z_ROOM_END ? 0.55 : 0.50;
+      st.lamp = (st.lamp ?? 1) + (lamp - (st.lamp ?? 1)) * (snap ? 1 : 1 - Math.exp(-dt * 1.5));
     }
     // draw each place only when you can see it: the hall once its door is open and you are near it; each
     // dream room only while you are in it; the cellar not while you are in a dream room
@@ -1753,22 +1807,28 @@ orbHalo.material.opacity = 0.22;
     other.obj.visible = (hallOn || oth.state === 'guided') && !oth.hidden;
     room1.visible = st.room?.kind === 'room';
     room2.visible = !!st.room && st.room.kind !== 'room';
+    if (room1.visible) room1.userData.kit.flicker(t);
+    if (room2.visible) room2.userData.kit.carry(orb.visible ? orb.position : null, t);
+    st.moon = room2.visible ? room2.userData.kit.beams : null;
+    st.tone = room1.visible ? room1.userData.kit.tone : room2.visible ? room2.userData.kit.tone : null;
     shaftMat.uniforms.time.value = t;
+    daylight.k = hallOn ? 0.040 : 0;
+    setDay(daylight);
     updateHorse(dt, t, player, camera);
     // the letters: the next one glows; a picked one rises to your eye, then sinks with its seal broken
     const nxt = nextLetter();
     for (const L of list) {
       const m = L.mesh;
       if (L.state === 'water') {
-        m.position.y = WATER + 0.006 + 0.005 * Math.sin(t * 0.9 + L.seed);
+        m.position.y = WATER + 0.012 + 0.005 * Math.sin(t * 0.9 + L.seed); // (clear of the light under it, which else showed through its middle as a white disc)
         // the next one glows, and a soft light stands over it, once the horse has come and led you in (the
         // same test as for picking it: a lit letter can always be read)
         const lit = L === nxt && ledIn();
         m.material.emissiveIntensity += ((lit ? 0.12 + 0.05 * Math.sin(t * 1.6) : 0) - m.material.emissiveIntensity) * (1 - Math.exp(-dt * 2));
         if (L === nxt) {
-          beacon.position.set(m.position.x, WATER + 0.004, m.position.z);
-          const want = lit && !st.busy ? 0.32 + 0.06 * Math.sin(t * 1.6) : 0;
-          beacon.material.opacity += (want - beacon.material.opacity) * (1 - Math.exp(-dt * 2));
+          beacon.mesh.position.set(m.position.x, WATER + 0.0008, m.position.z);
+          const want = lit && !st.busy ? 0.9 + 0.1 * Math.sin(t * 1.6) : 0;
+          beacon.u.k.value += (want - beacon.u.k.value) * (1 - Math.exp(-dt * 2));
         }
       } else if (L.state === 'rising') {
         L.k = Math.min(1, L.k + dt / 1.1);
@@ -1794,7 +1854,8 @@ orbHalo.material.opacity = 0.22;
         if (L.k >= 1) ((L.state = 'gone'), (m.visible = false));
       }
     }
-    if (!nxt || st.room) beacon.material.opacity = 0;
+    if (!nxt || st.room) beacon.u.k.value = 0;
+    beacon.mesh.visible = beacon.u.k.value > 0.004;
     sheet.cam = camera;
     updateSheet(dt, camera);
     // the doors under the water: swing open with light behind; walk in and the dream takes you

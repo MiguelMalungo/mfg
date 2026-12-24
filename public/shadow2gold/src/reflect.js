@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /*
  * Floor reflections (refs/v08.jpg: the candles and the sack doubled in a worn, waxed floor).
@@ -28,9 +29,12 @@ export const makeFloorReflection = (renderer, scene, camera, floorMat, { hide = 
   const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: true });
   rt.texture.generateMipmaps = false;
   const vcam = new THREE.PerspectiveCamera();
+  if (key !== 'floor') vcam.layers.enable(3); // (the statue's shaft of light is a plain cone in the water, and real light in the air: fx.js)
   const texMatrix = new THREE.Matrix4();
   const u = {
     tRefl: { value: rt.texture },
+    tReflA: { value: null },
+    tReflB: { value: null },
     reflMatrix: { value: texMatrix },
     reflStrength: { value: 4.0 },
     reflTexel: { value: new THREE.Vector2(1, 1) },
@@ -52,7 +56,7 @@ export const makeFloorReflection = (renderer, scene, camera, floorMat, { hide = 
       .replace(
         '#include <common>',
         `#include <common>
-        uniform sampler2D tRefl; uniform mat4 reflMatrix; uniform float reflStrength; uniform vec2 reflTexel;
+        uniform sampler2D tRefl, tReflA, tReflB; uniform mat4 reflMatrix; uniform float reflStrength; uniform vec2 reflTexel;
         uniform vec3 glowPos[8]; uniform vec3 glowCol[8]; uniform int glowN; uniform float glowStrength;
         varying vec3 vReflW;`,
       )
@@ -68,23 +72,16 @@ export const makeFloorReflection = (renderer, scene, camera, floorMat, { hide = 
           vec3 toEye = cameraPosition - vReflW;
           float dist = length(toEye);
           float cosT = clamp(toEye.y / dist, 0.0, 1.0);
-          float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
+          float F = ${streak ? '0.085 + 0.915' : '0.04 + 0.96'} * pow(1.0 - cosT, 5.0);
           // polish: smooth planks mirror, rough patches and the gaps barely do
           float polish = pow(clamp(1.0 - roughnessFactor, 0.0, 1.0), 2.4);
-          // a blur stretched along the screen's vertical, wider for rougher wood
-          float spread = (2.0 + 26.0 * roughnessFactor) + ${(90 * streak).toFixed(1)};
-          vec3 refl = vec3(0.0);
-          float wsum = 0.0;
-          for (int i = 0; i < 12; i++) {
-            float fi = float(i);
-            float a = fi * 2.39996;
-            float r = sqrt((fi + 0.5) / 12.0);
-            vec2 o = vec2(cos(a) * ${streak ? '0.05' : '0.35'}, sin(a) * 1.0) * r * spread * reflTexel;
-            float w = 1.0 - r * 0.6;
-            refl += texture2D(tRefl, ruv + o).rgb * w;
-            wsum += w;
-          }
-          refl /= wsum;
+          // the mirror itself, and the same drawn out along the screen's vertical, a little and a lot (update, below):
+          // the rougher the wood, the longer the streak
+          ruv = clamp(ruv, vec2(0.002), vec2(0.998));
+          vec3 refl = mix(texture2D(tRefl, ruv).rgb, texture2D(tReflA, ruv).rgb, ${streak ? '0.55' : 'smoothstep(0.05, 0.24, roughnessFactor)'});
+          refl = mix(refl, texture2D(tReflB, ruv).rgb, ${streak ? '0.38' : 'smoothstep(0.20, 0.52, roughnessFactor)'});
+          // (the dim ceiling and walls would lie on wet boards as pale sheets: they are held back, the lights are not)
+          float keepLight = dot(refl, vec3(0.3, 0.6, 0.1)); refl *= ${streak ? '1.0' : 'mix(0.38, 1.0, smoothstep(0.015, 0.14, keepLight))'};
           // fade out at the edges of the mirrored image, where there is nothing to sample
           float edge = smoothstep(0.0, 0.04, ruv.x) * smoothstep(1.0, 0.96, ruv.x) * smoothstep(0.0, 0.04, ruv.y) * smoothstep(1.0, 0.96, ruv.y);
           // The candles' glow in the air is added after the scene is drawn (the haze pass), so the
@@ -101,23 +98,52 @@ export const makeFloorReflection = (renderer, scene, camera, floorMat, { hide = 
             float c = sqrt(max(dot(q, q) - h * h, 0.0) + wide);
             glow += glowCol[i] * (atan((30.0 - h) / c) - atan(-h / c)) / c;
           }
-          outgoingLight += (refl * reflStrength * edge + glow * glowStrength) * F * polish * diffuseColor.a;
+          vec3 shine = refl * reflStrength * edge + glow * glowStrength;
+          // standing water is black but for the lights in it (decay.js says where it stands)
+          #ifdef DC_WET
+            float wetK = dcAged ? dcWet : 0.0;
+          #else
+            float wetK = smoothstep(0.24, 0.10, roughnessFactor);
+          #endif
+          ${streak ? '' : 'shine *= mix(1.0, mix(0.10, 1.0, smoothstep(0.06, 0.7, dot(shine, vec3(0.3, 0.6, 0.1)))), wetK);'}
+          outgoingLight += shine * F * polish * diffuseColor.a;
         }
         #include <opaque_fragment>`,
       );
   };
-  floorMat.customProgramCacheKey = () => 'st2g-refl-v3-' + key + streak;
+  floorMat.customProgramCacheKey = () => 'st2g-refl-v8-' + key + streak;
   floorMat.needsUpdate = true;
 
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _up = new THREE.Vector3(), _d = new THREE.Vector3();
+  const _pl = new THREE.Plane(), _c = new THREE.Vector4(), _q = new THREE.Vector4();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   const reflectPoint = (v) => v.set(v.x, 2 * planeY - v.y, v.z);
   let scale = 0.5;
+
+  // the two drawn-out copies: each pass gathers along the vertical, the second from the first
+  const blurRT = () => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
+  const rtA = blurRT(), rtB = blurRT();
+  u.tReflA.value = rtA.texture;
+  u.tReflB.value = rtB.texture;
+  const blur = new THREE.ShaderMaterial({
+    uniforms: { t: { value: null }, s: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: /* glsl */ `
+      uniform sampler2D t; uniform vec2 s; varying vec2 vUv;
+      void main() {
+        vec3 c = vec3(0.0); float w = 0.0;
+        for (int i = -6; i <= 6; i++) { float x = float(i), g = exp(-x * x / 14.0); c += g * min(texture2D(t, vUv + vec2((mod(x + 6.0, 2.0) - 0.5) * s.x, x * s.y)).rgb, vec3(6.0)); w += g; }
+        gl_FragColor = vec4(c / w, 1.0);
+      }`,
+  });
+  const quad = new FullScreenQuad(blur);
 
   const resize = () => {
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     rt.setSize(Math.max(2, Math.round(s.x * scale)), Math.max(2, Math.round(s.y * scale)));
     u.reflTexel.value.set(1 / rt.width, 1 / rt.height);
+    rtA.setSize(rt.width, rt.height);
+    rtB.setSize(Math.max(2, rt.width >> 1), Math.max(2, rt.height >> 1));
   };
   resize();
 
@@ -143,23 +169,37 @@ export const makeFloorReflection = (renderer, scene, camera, floorMat, { hide = 
     vcam.updateProjectionMatrix();
     vcam.updateMatrixWorld();
     texMatrix.copy(bias).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse);
+    // only what is above the mirror: its plane is made the camera's near plane (Lengyel). A clipping plane did this
+    // before, and every surface had a second shader for it, looked up twice a frame
+    _pl.copy(MIRROR).applyMatrix4(vcam.matrixWorldInverse);
+    _c.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant);
+    const e = vcam.projectionMatrix.elements;
+    _q.set((Math.sign(_c.x) + e[8]) / e[0], (Math.sign(_c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    _c.multiplyScalar(2 / _c.dot(_q));
+    (e[2] = _c.x), (e[6] = _c.y), (e[10] = _c.z + 1), (e[14] = _c.w);
 
     // draw: without the floor itself, without whatever the caller hides, above the floor only
     const was = hide.map((o) => o.visible);
     hide.forEach((o) => (o.visible = false));
     const floorVis = [];
     scene.traverse((o) => o.material === floorMat && (floorVis.push(o), (o.visible = false)));
-    const prevClip = renderer.clippingPlanes;
     const prevAuto = renderer.shadowMap.autoUpdate;
     const prevTarget = renderer.getRenderTarget();
-    renderer.clippingPlanes = [MIRROR];
     renderer.shadowMap.autoUpdate = false; // the shadow maps from the main render are still good
     renderer.setRenderTarget(rt);
     renderer.clear();
     renderer.render(scene, vcam);
+    const long = rt.height / 400; // (the same length of streak at any sharpness)
+    blur.uniforms.t.value = rt.texture;
+    blur.uniforms.s.value.set(1.2 / rt.width, ((streak ? 2.9 : 1.1) * long) / rt.height);
+    renderer.setRenderTarget(rtA);
+    quad.render(renderer);
+    blur.uniforms.t.value = rtA.texture;
+    blur.uniforms.s.value.set(2.4 / rt.width, ((streak ? 8 : 4.6) * long) / rt.height);
+    renderer.setRenderTarget(rtB);
+    quad.render(renderer);
     renderer.setRenderTarget(prevTarget);
     renderer.shadowMap.autoUpdate = prevAuto;
-    renderer.clippingPlanes = prevClip;
     floorVis.forEach((o) => (o.visible = true));
     hide.forEach((o, i) => (o.visible = was[i]));
   };

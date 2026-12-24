@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { parquet, wallpaper, wood, stone, rng } from './textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { flameGlowTexture, parquet, wallpaper, wood, stone, plain, rng } from './textures.js';
 import { doorLeaf, doorCase, doorKnob, wainscotBay, cornerShade, moulding, board } from './joinery.js';
 
 /*
@@ -47,32 +48,38 @@ const rotateMaps = (maps, angle) => {
   return maps;
 };
 
-export const buildHouse = (scene, glowTex) => {
+/** coded: paint the floor, paper and wood in code (?nodress). Otherwise dressing.js lays photographs on them at once, and painting what nobody would see cost a phone some seconds. */
+export const buildHouse = (scene, glowTex, { coded = false } = {}) => {
   const group = new THREE.Group();
   scene.add(group);
   const L = Z_BACK - Z_END;
   const zMid = (Z_BACK + Z_END) / 2;
 
   /* ── materials ── */
-  const floorMaps = rotateMaps(parquet(1024), Math.PI / 4);
+  const floorMaps = coded ? rotateMaps(parquet(1024), Math.PI / 4) : plain(60, 45, 30);
   const floorMat = new THREE.MeshStandardMaterial({ ...floorMaps, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(0.9, 0.9) });
-  const paper = wallpaper(1024);
+  const paper = coded ? wallpaper(1024) : plain(90, 80, 60);
   // walls and woodwork go darker where they meet the floor and the ceiling (joinery.js: cornerShade)
   const wallMat = cornerShade(new THREE.MeshStandardMaterial({ ...paper, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }), H, 0, 'wall-shade');
   const ceilMat = new THREE.MeshStandardMaterial({ ...paper, roughness: 1, color: new THREE.Color(0.5, 0.48, 0.44) });
   // the doors and the panelling are modelled (joinery.js); this is their wood
-  const woodMaps = wood(512);
+  const woodMaps = coded ? wood(512) : plain(60, 45, 30);
   const joinMat = cornerShade(new THREE.MeshStandardMaterial({ ...woodMaps, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }), H, 0, 'join-shade');
   // the panelling also sits in the shadow of its own chair rail
   const panelMat = cornerShade(new THREE.MeshStandardMaterial({ ...woodMaps, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) }), H, WAINSCOT, 'panel-shade');
   const woodMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.03, 0.019, 0.011), roughness: 0.5 });
   const brassMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.38, 0.25, 0.09), roughness: 0.38, metalness: 1 });
-  const waxMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.55, 0.47, 0.33), roughness: 0.6, emissive: new THREE.Color(0.25, 0.1, 0.02), emissiveIntensity: 0.6 });
+  const waxMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.42, 0.35, 0.24), roughness: 0.5 });
+  // the flame shines down into the wax: the top two fingers glow from inside (uv.y: metres under the rim; uv.x 0: the wick)
+  waxMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWax;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWax = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWax;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vWax.x > 0.5) totalEmissiveRadiance += vec3(1.0, 0.43, 0.11) * (0.34 * exp(-vWax.y / 0.014) + 0.035 * exp(-vWax.y / 0.06)); else diffuseColor.rgb *= 0.03;');
+  };
   const stoneMaps = stone(512);
   const stoneMat = new THREE.MeshStandardMaterial({ ...stoneMaps, roughness: 1 });
   // flames are brighter than white so the bloom picks them up
-  const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.0, 2.6, 0.8), fog: false });
-  const haloMat = new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.0, 0.55, 0.2), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.0, 2.6, 0.8), fog: false, vertexColors: true });
+  const haloMat = new THREE.SpriteMaterial({ map: flameGlowTexture(), color: new THREE.Color(1.0, 0.55, 0.2), transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 
   const add = (mesh, cast = false) => {
     mesh.receiveShadow = true;
@@ -140,6 +147,22 @@ export const buildHouse = (scene, glowTex) => {
   const back = add(new THREE.Mesh(metricPlane(W, H, 1.7, 1.7), wallMat));
   back.rotation.y = Math.PI;
   back.position.set(0, H / 2, Z_BACK);
+  // panelled as the others are, with their rail, skirting and cornice (2026-12-23: it had stood bare)
+  {
+    const N = 4, bays = new THREE.InstancedMesh(wainscotBay(W / N, WAINSCOT), panelMat, N), m4 = new THREE.Matrix4();
+    for (let k = 0; k < N; k++) bays.setMatrixAt(k, m4.makeRotationY(Math.PI).setPosition((k + 0.5) * (W / N) - W / 2, 0, Z_BACK - 0.001));
+    bays.receiveShadow = true;
+    bays.frustumCulled = false;
+    group.add(bays);
+    const lower = add(new THREE.Mesh(metricPlane(W, WAINSCOT, 0.9, 0.9), panelMat));
+    lower.rotation.y = Math.PI;
+    lower.position.set(0, WAINSCOT / 2, Z_BACK - 0.0008);
+    for (const [kind, y] of [['skirting', 0], ['chairRail', WAINSCOT], ['cornice', H]]) {
+      const m = add(new THREE.Mesh(moulding(kind, W), joinMat), kind !== 'skirting');
+      m.rotation.y = Math.PI / 2;
+      m.position.set(W / 2, y, Z_BACK);
+    }
+  }
 
   /* ── closed doors along the walls ── */
   const sideLeafGeo = doorLeaf(0.95, 2.2, 0.045), sideCaseGeo = doorCase(0.95, 2.2), knobGeo = doorKnob();
@@ -166,15 +189,53 @@ export const buildHouse = (scene, glowTex) => {
   /* ── candles: chandeliers and sconces ── */
   const flames = []; // { mesh, halo, light?, seed, base }
   const lights = []; // every warm point light, for the haze pass
-  const flameGeo = new THREE.SphereGeometry(1, 10, 8);
-  flameGeo.translate(0, 0.75, 0);
+  const waxR = rng(412), stubGeo = new THREE.CylinderGeometry(0.011, 0.013, 0.01, 8);
+  // a flame is a drop, not a ball: blue and thin at the wick, fullest a third of the way up, drawn to a point
+  const flameGeo = (() => {
+    const pts = [], n = 12;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      pts.push(new THREE.Vector2(Math.max(0.0001, 1.95 * Math.pow(k, 0.42) * Math.pow(1 - k, 0.9)), -0.2 + 2.75 * k));
+    }
+    const g = new THREE.LatheGeometry(pts, 9), y = g.attributes.position, c = new Float32Array(y.count * 3);
+    for (let i = 0; i < y.count; i++) {
+      const k = (y.getY(i) + 0.2) / 2.75, low = Math.min(1, k / 0.24), tip = Math.max(0, (k - 0.6) / 0.4);
+      c.set([0.12 + 1.05 * low * low, (0.1 + 1.05 * low * low) * (1 - 0.3 * tip), (0.55 + 0.6 * low) * (1 - 0.5 * tip)], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    return g;
+  })();
+  /** A candle that has been burning: melted at the top, wax run down its sides, a black wick. h: its height. */
+  const waxGeo = (h) => {
+    const nx = 18, ny = Math.max(5, Math.min(14, Math.round(h / 0.012))), g = new THREE.CylinderGeometry(1, 1, 1, nx, ny, true), p = g.attributes.position, uv = g.attributes.uv;
+    const runs = Array.from({ length: 2 + Math.floor(waxR() * 3) }, () => ({ a: waxR() * 6.283, len: h * (0.18 + 0.75 * waxR() * waxR()) + 0.006, w: 0.2 + 0.16 * waxR(), d: 0.0018 + 0.0016 * waxR() }));
+    const lean = [waxR() * 6.283, waxR() * 6.283];
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i)), down = (0.5 - p.getY(i)) * h; // metres below the rim
+      let r = 0.0108 + 0.0022 * (down / h) + 0.0005 * Math.sin(a * 3 + lean[0]) + 0.0004 * Math.sin(down * 190 + lean[1]);
+      if (down > h - 0.004) r += 0.0035; // where it stands in its own pool
+      for (const q of runs) {
+        const da = Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)) / q.w, end = (q.len - down) / 0.006;
+        r += q.d * Math.exp(-da * da) * Math.min(1, Math.max(0, end)) * (1 + 0.7 * Math.exp(-Math.pow((down - q.len + 0.007) / 0.005, 2)));
+      }
+      const rim = down < 1e-5 ? 0.0022 * Math.sin(a + lean[1]) + 0.0011 * Math.sin(2 * a + lean[0]) : 0;
+      p.setXYZ(i, Math.cos(a) * r, h / 2 - down + rim, Math.sin(a) * r);
+      uv.setXY(i, 1, down);
+    }
+    g.computeVertexNormals();
+    const cap = new THREE.CircleGeometry(0.0112, nx).rotateX(-Math.PI / 2).translate(0, h / 2 - 0.0012, 0);
+    for (let i = 0; i < cap.attributes.uv.count; i++) cap.attributes.uv.setXY(i, 1, 0);
+    const wick = new THREE.CylinderGeometry(0.0009, 0.0011, 0.009, 5).translate(0, h / 2 + 0.003, 0);
+    for (let i = 0; i < wick.attributes.uv.count; i++) wick.attributes.uv.setXY(i, 0, 0);
+    return mergeGeometries([g, cap, wick]);
+  };
   const candle = (parent, x, y, z, h = 0.1, haloSize = 0.28) => {
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, h, 8), waxMat);
+    const stick = new THREE.Mesh(h < 0.02 ? stubGeo : waxGeo(h), waxMat);
     stick.position.set(x, y + h / 2, z);
     parent.add(stick);
     const fl = new THREE.Mesh(flameGeo, flameMat);
-    fl.scale.set(0.0085, 0.02, 0.0085);
-    fl.position.set(x, y + h + 0.004, z);
+    fl.scale.set(0.0062, 0.0165, 0.0062);
+    fl.position.set(x, y + h + 0.006, z);
     parent.add(fl);
     const halo = new THREE.Sprite(haloMat.clone());
     halo.scale.setScalar(haloSize);
@@ -600,7 +661,7 @@ export const buildHouse = (scene, glowTex) => {
     for (const f of flames) {
       const a = Math.sin(t * 11.3 + f.seed) * Math.sin(t * 5.1 + f.seed * 1.7);
       const b = Math.sin(t * 2.3 + f.seed * 0.6);
-      f.mesh.scale.y = 0.02 * (1 + 0.14 * a + 0.06 * b);
+      f.mesh.scale.y = 0.0165 * (1 + 0.14 * a + 0.06 * b);
       f.mesh.rotation.z = 0.12 * Math.sin(t * 3.1 + f.seed) + 0.05 * a;
       f.halo.scale.setScalar(f.haloSize * (1 + 0.1 * a));
     }
