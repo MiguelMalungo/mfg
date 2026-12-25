@@ -5,10 +5,15 @@
 import { makeEngine } from './engine.js';
 import makePlain, { MODES } from './worlds/plain.js';
 import { makeMusic } from './music.js';
+import { makeSfx } from './sfx.js';
+import { makeGuide } from './guide.js';
 
 const E = await makeEngine({ audioModes: MODES });
 // (the songs, played in layers that follow each place: it wraps E.add, so it comes before the places)
 E.music = makeMusic(E);
+// (short sounds for what you do, in the songs' own notes; and the guide: what each place asks of you)
+E.sfx = makeSfx(E);
+E.guide = makeGuide(E);
 const want = E.params.get('only')?.split(',');
 const makers = [
   ['chamber', () => import('./worlds/chamber.js')],

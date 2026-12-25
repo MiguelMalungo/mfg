@@ -1007,8 +1007,141 @@ export default async function makeEgg(E) {
     body.visible = k > 0.2;
   };
 
+  /* ───────── the hours: twelve rings standing across the stream ─────────
+     Time here is the way travelled, so the hours are places on it. Each ring is a clock's face of fine gold wire, with a
+     bead for every hour gone: one on the first, a full round on the twelfth. Steer through one and it rings and stays
+     lit. They stand to the left and right of a straight ride, so you have to cross the threads to reach them.
+     (2026-12-24, for the owner's "it should be more clear if there is a puzzle to complete"; not from the script.) */
+  const HOURS = 12, RING = 3.7;
+  const gates = [];
+  const hourU = { lit: null, next: uniform(-1), k: uniform(1) };
+  const hoursG = new THREE.Group();
+  hoursG.name = 'hours';
+  {
+    // evenly spaced along the way itself
+    const way = [[0, 0.03]];
+    const p0 = wayPoint(0.03, 0.2, 2.6, new THREE.Vector3()), p1 = new THREE.Vector3();
+    for (let i = 1; i <= 600; i++) {
+      const q = 0.03 + (0.945 - 0.03) * (i / 600);
+      wayPoint(q, 0.2, 2.6, p1);
+      way.push([way[i - 1][0] + p1.distanceTo(p0), q]);
+      p0.copy(p1);
+    }
+    const total = way[600][0];
+    const qAt = (m) => way[way.findIndex((w) => w[0] >= m)]?.[1] ?? 0.945;
+    const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
+    for (let k = 0; k < HOURS; k++) {
+      const q = qAt(13 + ((total - 13) * k) / (HOURS - 1));
+      const lon = 0.2 + 0.42 * Math.sin(k * 1.25 + 0.6) * (q < 0.12 ? 1.5 : 1);
+      const at = wayPoint(q, lon, 2.6, new THREE.Vector3());
+      wayPoint(q + 0.002, lon, 2.6, Z).sub(at).normalize();
+      wayPoint(q, lon, 3.6, Y).sub(at);
+      Y.addScaledVector(Z, -Y.dot(Z)).normalize();
+      X.crossVectors(Y, Z);
+      // (at the rim of the ember the way is narrow, and the last ones with it)
+      const r = RING * (1 - 0.34 * smooth((q - 0.84) / 0.1));
+      gates.push({ q, lon, at, r, rung: false, m: M.makeBasis(X, Y, Z).setPosition(at).scale(ONE.setScalar(r / RING)).clone() });
+      ONE.set(1, 1, 1);
+    }
+    const lit = (hourU.lit = new THREE.InstancedBufferAttribute(new Float32Array(HOURS * 2), 2)); // how lit it is; how long ago it rang (1 to 0)
+    lit.setUsage(THREE.DynamicDrawUsage);
+    // the wire: two rings, and twelve short marks
+    const pos = [], nor = [], idx = [];
+    const add = (g) => {
+      const b = pos.length / 3;
+      pos.push(...g.attributes.position.array);
+      nor.push(...g.attributes.normal.array);
+      for (const i of g.index.array) idx.push(b + i);
+    };
+    add(new THREE.TorusGeometry(RING, 0.05, 8, 160));
+    add(new THREE.TorusGeometry(RING - 0.34, 0.02, 6, 140));
+    for (let i = 0; i < 12; i++) {
+      const g = new THREE.CylinderGeometry(0.022, 0.022, i % 3 ? 0.2 : 0.42, 6);
+      const a = (i / 12) * 2 * PI, R0 = RING - (i % 3 ? 0.13 : 0.24);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationZ(-a).multiply(new THREE.Matrix4().makeTranslation(0, R0, 0)));
+      add(g);
+    }
+    const wire = new THREE.BufferGeometry();
+    wire.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    wire.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    wire.setAttribute('lit', lit);
+    wire.setIndex(idx);
+    const shade = (tint, which, state) => {
+      const n = normalWorld, V = normalize(cameraPosition.sub(positionWorld));
+      const lamp = max(dot(n, normalize(vec3(-0.4, 0.7, 0.6))), 0).mul(0.75).add(pow(max(dot(n, V), 0), 2).mul(0.35)).add(0.2);
+      const on = state.x, just = state.y;
+      const nextUp = smoothstep(0.6, 0.0, abs(which.sub(hourU.next)));
+      const breath = sin(time.mul(3.1)).mul(0.5).add(0.5);
+      return mix(tint.mul(lamp.mul(0.62)), COL.glow.mul(lamp.mul(0.8).add(0.55)), max(on, nextUp.mul(breath.mul(0.3).add(0.32)))).mul(just.mul(1.8).add(1)).mul(u.thread).mul(hourU.k);
+    };
+    const wm = new THREE.MeshBasicNodeMaterial();
+    wm.fog = false;
+    wm.colorNode = shade(COL.lineHi, float(instanceIndex), attribute('lit', 'vec2'));
+    const wires = new THREE.InstancedMesh(wire, wm, HOURS);
+    gates.forEach((g, k) => wires.setMatrixAt(k, g.m));
+    // the beads: as many as the hours gone
+    const N = (HOURS * (HOURS + 1)) / 2;
+    const bg = new THREE.SphereGeometry(0.17, 20, 14);
+    const own = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
+    const beadLit = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2);
+    beadLit.setUsage(THREE.DynamicDrawUsage);
+    bg.setAttribute('gate', own);
+    bg.setAttribute('lit', beadLit);
+    const bm = new THREE.MeshBasicNodeMaterial();
+    bm.fog = false;
+    bm.colorNode = shade(COL.emberLit.mul(1.25), attribute('gate', 'float'), attribute('lit', 'vec2'));
+    const beads = new THREE.InstancedMesh(bg, bm, N);
+    let i = 0;
+    gates.forEach((g, k) => {
+      for (let h = 1; h <= k + 1; h++, i++) {
+        const a = (h / 12) * 2 * PI;
+        own.array[i] = k;
+        beads.setMatrixAt(i, M.makeTranslation(Math.sin(a) * RING, Math.cos(a) * RING, 0).premultiply(g.m));
+      }
+    });
+    // and the ring that runs out from one as it sounds
+    const rg = new THREE.PlaneGeometry(RING * 4.4, RING * 4.4);
+    rg.setAttribute('lit', lit);
+    const rm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    rm.fog = false;
+    const rr = length(uv().sub(0.5)).mul(4.4 * RING).div(RING); // (1 at the ring's own wire)
+    const just = attribute('lit', 'vec2').y;
+    const go = just.oneMinus();
+    const wave = (d) => exp(rr.sub(go.mul(1.15).add(1 - d)).div(0.022).pow(2).negate()).mul(step(1 - d, rr));
+    rm.colorNode = COL.glow.mul(wave(0).add(wave(0.12).mul(0.5)).add(wave(0.24).mul(0.25)).add(exp(abs(rr.sub(1)).mul(-7)).mul(0.35))).mul(just.mul(just)).mul(smoothstep(2.2, 1.8, rr)).mul(u.thread);
+    if (FULL) leaveLayers(rm);
+    const waves = new THREE.InstancedMesh(rg, rm, HOURS);
+    gates.forEach((g, k) => waves.setMatrixAt(k, g.m));
+    waves.renderOrder = 6;
+    for (const me of [wires, beads, waves]) (me.frustumCulled = false), hoursG.add(me);
+    figure.add(hoursG);
+    hourU.show = () => {
+      let b = 0;
+      gates.forEach((g, k) => {
+        const [on, just2] = [g.on ?? 0, g.just ?? 0];
+        lit.array[k * 2] = on, lit.array[k * 2 + 1] = just2;
+        for (let h = 0; h <= k; h++, b++) (beadLit.array[b * 2] = on), (beadLit.array[b * 2 + 1] = just2);
+      });
+      lit.needsUpdate = beadLit.needsUpdate = true;
+      waves.visible = gates.some((g) => (g.just ?? 0) > 0.002);
+    };
+    hourU.show();
+  }
+  /** From where you were to where you are: an hour you have gone through rings. */
+  const passHours = (q0, q1) => {
+    if (Math.abs(q1 - q0) > 0.2) return;
+    for (const [k, g] of gates.entries()) {
+      if (g.rung || (g.q - q0) * (g.q - q1) > 0) continue;
+      if (wayPoint(g.q, s.lon, 2.6, dA).distanceTo(g.at) > g.r * 0.98) continue;
+      g.rung = true;
+      g.just = 1;
+      s.lastHour = k;
+      s.hours++;
+    }
+  };
+
   /* ───────── what you do here ───────── */
-  const s = { q: 0.03, lon: 0.2, travel: 0, metres: 0, ticks: 0, t: 0, stage: 0, phase: 'ride', pt: 0, lookIdle: 0, ly: 0, lp: 0, steer: -1, flash: -1, target: new THREE.Vector3(), said: {} };
+  const s = { hours: 0, lastHour: -1, vs: 0, q: 0.03, lon: 0.2, travel: 0, metres: 0, ticks: 0, t: 0, stage: 0, phase: 'ride', pt: 0, lookIdle: 0, ly: 0, lp: 0, steer: -1, flash: -1, target: new THREE.Vector3(), said: {} };
   const TXE = TX.egg;
   const here = new THREE.Vector3();
   const from = new THREE.Vector3();
@@ -1081,10 +1214,14 @@ export default async function makeEgg(E) {
     spawn: [0, 0, 0, 0],
     post: { bloom: [0.3, 0.45, 0.6], exposure: 1, bokeh: 0.3, grain: 0.2, range: 60, rangeK: 2 },
     tuneScale: 1,
-    s, u, figure, wayPoint, counts, trail, markWay, CA, CB, AX, E1, E2, CENTRE, RA, RB,
+    s, u, figure, wayPoint, counts, trail, markWay, gates, hoursG, CA, CB, AX, E1, E2, CENTRE, RA, RB,
+    /** The twelve hours: how many have rung, and the next one on your way. */
+    hours: { of: HOURS, rung: () => s.hours, next: () => gates.find((g) => !g.rung && g.q > s.q + 0.004) },
 
     enter() {
-      Object.assign(s, { q: 0.03, lon: 0.2, t: 0, stage: 0, phase: 'ride', pt: 0, lookIdle: 9, ly: 0, lp: 0, said: {} });
+      for (const g of gates) Object.assign(g, { rung: false, on: 0, just: 0 });
+      hourU.show();
+      Object.assign(s, { hours: 0, lastHour: -1, vs: 0, q: 0.03, lon: 0.2, t: 0, stage: 0, phase: 'ride', pt: 0, lookIdle: 9, ly: 0, lp: 0, said: {} });
       figure.scale.setScalar(1);
       figure.position.set(0, 0, 0);
       seedAt(0);
@@ -1125,16 +1262,27 @@ export default async function makeEgg(E) {
         else dq = speed * dt * per;
         if (dq > 0.5) dq -= 1;
         if (dq < -0.5) dq += 1;
+        const q0 = s.q;
         s.q += dq;
         s.q = Math.max(0.004, s.q);
         // A and D: across the threads, D always to your right. (Round the upper sphere the threads are numbered the
         // other way about from the lower: until 2026-11-30 D went left there and right on the lower.)
-        if (ix) {
-          wayPoint(s.q, s.lon + 0.01, 2.6, dA);
-          wayPoint(s.q, s.lon - 0.01, 2.6, dB);
-          const d = dA.sub(dB).dot(rgt.crossVectors(fwd, up));
-          if (Math.abs(d) > 1e-3) s.steer = Math.sign(d);
-          s.lon += ix * dt * 0.55 * s.steer;
+        // (It leans into it and out again, never faster than twelve metres a second across: where the threads stand wide
+        // apart, the same half turn a second threw you eighteen metres to the side. And as you come up to an hour you
+        // are nearly in line with, the stream takes you the rest of the way.)
+        wayPoint(s.q, s.lon + 0.01, 2.6, dA);
+        wayPoint(s.q, s.lon - 0.01, 2.6, dB);
+        const d = dA.sub(dB).dot(rgt.crossVectors(fwd, up));
+        const wide = Math.abs(dA.length()) / 0.02; // metres across for one of lon
+        if (ix && Math.abs(d) > 1e-3) s.steer = Math.sign(d);
+        const want = ix * Math.min(0.55, 12 / Math.max(wide, 1)) * s.steer;
+        s.vs += (want - s.vs) * (1 - Math.exp(-dt * (ix ? 7 : 10)));
+        s.lon += s.vs * dt;
+        if (!auto && Math.abs(dq) > 1e-6) {
+          const g = world.hours.next();
+          const ahead = g ? (g.q - s.q) / per : 99, off = g ? Math.abs(g.lon - s.lon) * wide : 99;
+          if (ahead < 13 && off < g.r * 1.7) s.lon += (g.lon - s.lon) * (1 - Math.exp(-dt * 2.4));
+          passHours(q0, s.q);
         }
         s.travel += dq;
         s.metres += Math.abs(dq) / per;
@@ -1182,6 +1330,18 @@ export default async function makeEgg(E) {
       s.t += dt;
       s.pt += dt;
       u.travel.value = s.travel;
+      {
+        // the hours: what has rung stays lit; the next one breathes
+        const nx = s.phase === 'ride' ? gates.indexOf(world.hours.next()) : -1;
+        hourU.next.value = nx < 0 ? -9 : nx;
+        hourU.k.value = s.phase === 'ride' || s.phase === 'rise' ? 1 : 1 - 0.35 * smooth(s.pt / 6);
+        for (const g of gates) {
+          g.on += ((g.rung ? 1 : 0) - g.on) * (1 - Math.exp(-dt * 9));
+          g.just = g.just > 0.002 ? g.just * Math.exp(-dt * 1.7) : 0;
+        }
+        hourU.show();
+        hoursG.visible = u.thread.value > 0.01;
+      }
       // Passing through the ember: a soft warm light that comes up over two fifths of a second and goes in two.
       // (It was a jump to near white: one flash only, never repeated, but a whole screen's worth at once. PLAN.md 11.)
       if (s.flash !== undefined && s.flash >= 0) {

@@ -153,6 +153,7 @@ export function makeSea(E, place) {
     walk: { speed: 3.3, run: 6.5 },
     tuneScale: 1.3,
     s, u,
+    steps: '', // (each step here drops a ring, and is heard as a drop)
 
     enter() {
       Object.assign(s, { t: 0, stage: 0, tStage: 0, walked: 0, lx: player.pos.x, lz: player.pos.z, since: 0, nd: 0, low: 0, high: 0, top: 0, ending: false, ts: 0, noted: false, endT: 0, homeAt: 0 });

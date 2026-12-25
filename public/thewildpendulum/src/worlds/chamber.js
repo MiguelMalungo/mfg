@@ -26,6 +26,8 @@ import { C, COL, PI, fineLine, zeroLine, ease, leaveLayers } from '../lib/look.j
 import { TX } from '../texts.js';
 import { MODES } from './plain.js';
 import { clouds, makeMist } from '../lib/air.js';
+import { emblem } from '../emblems.js';
+import { ORDER } from '../goals.js';
 
 const DIR = './assets/chamber/';
 /** Which piece opens which world. A piece is shown once its world is built. */
@@ -154,7 +156,8 @@ export default async function makeChamber(E) {
       return sign(d).mul(exp(k.mul(k).negate())).mul(0.85);
     };
     // the ties' holes: two to a panel, each a shallow dish
-    const hu = fract(uu.div(du / 2)).sub(0.5).mul(du / 2);
+    const half = du.mul(0.5);
+    const hu = fract(uu.div(half)).sub(0.5).mul(half);
     const hv = fract(vv.div(DZ)).sub(0.5).mul(DZ);
     const r = length(vec2(hu, hv));
     const dish = smoothstep(0.02, 0.015, r).mul(r.div(0.016)).mul(1.15).div(max(r, 1e-4));
@@ -202,8 +205,6 @@ export default async function makeChamber(E) {
   };
   const by = positionWorld.z.negate(); // Blender's y
   const UV = {
-    side: vec2(by.sub(Y0).div(L), positionWorld.y.div(H)),
-    end: vec2(positionWorld.x.add(W / 2).div(W), positionWorld.y.div(H)),
     ceil: vec2(positionWorld.x.add(W / 2).div(W), by.sub(Y0).div(roofL)),
     floor: vec2(positionWorld.x.add(FLR.W / 2).div(FLR.W), by.sub(FLR.Y0).div(FLR.L)),
   };
@@ -212,12 +213,19 @@ export default async function makeChamber(E) {
     const v = new THREE.Vector3(x, y, z).normalize();
     return vec3(v.x, v.y, v.z);
   };
-  const FACE = {
-    L: { uu: by.sub(Y0), vv: positionWorld.y, du: L / 5, T: vec3(0, 0, -1), B: UP, Ld: dirOf(0.5, 0.62, -0.6) },
-    R: { uu: by.sub(Y0), vv: positionWorld.y, du: L / 5, T: vec3(0, 0, -1), B: UP, Ld: dirOf(-0.5, 0.62, -0.6) },
-    B: { uu: positionWorld.x.add(W / 2), vv: positionWorld.y, du: W / 4, T: vec3(1, 0, 0), B: UP, Ld: dirOf(0, 0.9, 0.45) },
-    F: { uu: positionWorld.x.add(W / 2), vv: positionWorld.y, du: W / 2, T: vec3(1, 0, 0), B: UP, Ld: dirOf(0, 0.5, -0.7) },
+  // (how far along a wall you are, its own directions and its normal: numbers, so that the four share one program)
+  const wallOf = (ax, az, off, len, du, T, Ld, N) => {
+    const uu = positionWorld.x.mul(uniform(ax)).add(positionWorld.z.mul(uniform(az))).add(uniform(off));
+    const N3 = uniform(new THREE.Vector3(...N));
+    return { uv: vec2(uu.div(uniform(len)), positionWorld.y.div(H)), n: N3, face: { uu, vv: positionWorld.y, du: uniform(du), T: uniform(new THREE.Vector3(...T)), B: UP, Ld: uniform(new THREE.Vector3(...Ld).normalize()) } };
   };
+  const WALL = {
+    L: wallOf(0, -1, -Y0, L, L / 5, [0, 0, -1], [0.5, 0.62, -0.6], [1, 0, 0]),
+    R: wallOf(0, -1, -Y0, L, L / 5, [0, 0, -1], [-0.5, 0.62, -0.6], [-1, 0, 0]),
+    B: wallOf(1, 0, W / 2, W, W / 4, [1, 0, 0], [0, 0.9, 0.45], [0, 0, 1]),
+    F: wallOf(1, 0, W / 2, W, W / 2, [1, 0, 0], [0, 0.5, -0.7], [0, 0, -1]),
+  };
+  const wallMat = (k) => stored('wall' + k, WALL[k].uv, WALL[k].n, WALL[k].face);
 
   /* ───────── the room ───────── */
   const plane = (w, h, mat, pos, rot) => {
@@ -228,14 +236,14 @@ export default async function makeChamber(E) {
     return m;
   };
   const midZ = -(Y0 + Y1) / 2;
-  plane(L, H, stored('wallL', UV.side, vec3(1, 0, 0), FACE.L), new THREE.Vector3(-W / 2, H / 2, midZ), [0, PI / 2, 0]);
-  plane(L, H, stored('wallR', UV.side, vec3(-1, 0, 0), FACE.R), new THREE.Vector3(W / 2, H / 2, midZ), [0, -PI / 2, 0]);
+  plane(L, H, wallMat('L'), new THREE.Vector3(-W / 2, H / 2, midZ), [0, PI / 2, 0]);
+  plane(L, H, wallMat('R'), new THREE.Vector3(W / 2, H / 2, midZ), [0, -PI / 2, 0]);
   // the far wall: whole on the left, and up to the sill of the opening on the right
   const win = info.room.window;
-  const matB = stored('wallB', UV.end, vec3(0, 0, 1), FACE.B);
+  const matB = wallMat('B');
   plane(W / 2, H, matB, new THREE.Vector3(-W / 4, H / 2, -Y1), [0, 0, 0]);
   plane(W / 2, win.z0, matB, new THREE.Vector3(W / 4, win.z0 / 2, -Y1), [0, 0, 0]);
-  plane(W, H, stored('wallF', UV.end, vec3(0, 0, -1), FACE.F), new THREE.Vector3(0, H / 2, -Y0), [0, PI, 0]);
+  plane(W, H, wallMat('F'), new THREE.Vector3(0, H / 2, -Y0), [0, PI, 0]);
   plane(W, roofL, stored('ceil', UV.ceil, vec3(0, -1, 0)), new THREE.Vector3(0, H, -(Y0 + roofL / 2)), [PI / 2, 0, 0]);
   // the edge of the roof slab, against the sky
   const edge = new THREE.MeshBasicNodeMaterial();
@@ -249,6 +257,7 @@ export default async function makeChamber(E) {
   refl.target.position.y = 0.002;
   scene.add(refl.target);
   const floorMat = new THREE.MeshBasicNodeMaterial();
+  floorMat.userData.mirror = true; // (see ask, engine.js)
   {
     const p = positionWorld;
     const rel = texture(tex.floor_relief, UV.floor).rgb;
@@ -520,10 +529,14 @@ export default async function makeChamber(E) {
   const nodeOf = {};
   // (an empty that belongs to a piece is named for it: watch_lean, receiver_spark)
   for (const o of [...piecesGltf.scene.children]) (partsOf[o.name.split('__')[0].replace(/_(lean|spark)$/, '')] ||= []).push(o);
+  const makers = {}; // (what makes a piece's materials, by piece: the emblems over them are made the same way)
   /** A piece dressed in its materials. `extra`: materials of its own, by name; each is made by `make(colour, how)`. */
   const dress = (name, extra = () => ({})) => {
     const c = ledgeAt(name);
-    const lp = vec3(c.x * 0.9, c.y + 0.85, c.z * (info.ledges[name].wall === 'B' ? 0.985 : 1));
+    // (What differs from piece to piece and from metal to metal is handed over as numbers, not written into the program:
+    // so all of them share a few programs. Written in, each had its own, twice over for the wet floor's mirror: 158 to
+    // make before the room could be seen, half a minute of work on a first visit.)
+    const lp = uniform(new THREE.Vector3(c.x * 0.9, c.y + 0.85, c.z * (info.ledges[name].wall === 'B' ? 0.985 : 1)));
     const to = lp.sub(positionWorld);
     const d2 = dot(to, to);
     const l = to.div(sqrt(d2));
@@ -537,7 +550,7 @@ export default async function makeChamber(E) {
     const wl = info.ledges[name].wall;
     const patch = new THREE.Vector3(wl === 'L' ? -1 : wl === 'R' ? 1 : 0, 1.05, wl === 'B' ? -1 : 0).normalize();
     const Rv = reflect(V.negate(), normalWorld);
-    const toPatch = dot(Rv, vec3(patch.x, patch.y, patch.z));
+    const toPatch = dot(Rv, uniform(patch));
     const warm = C('#FFD9A0').mul(u.pool[name]);
     const shade = air.r.mul(0.75).add(0.25); // (the hollows keep less of the lamp too)
     // (the lit ledge and wall give some of the lamp back to what does not face it: the side of a cup, the underside of a bowl)
@@ -548,14 +561,16 @@ export default async function makeChamber(E) {
       m.colorNode = base.mul(dim);
       m.aoNode = air.r;
       if (mt) m.envMapIntensity = 1.9; // (gold in a teal room carries the room's teal: the owner's picture has it so)
-      const hl = pow(max(dot(normalWorld, normalize(l.add(V))), 0), shine);
+      const how = (v) => uniform(v);
+      const metal = how(mt);
+      const hl = pow(max(dot(normalWorld, normalize(l.add(V))), 0), how(shine));
       // (a rougher thing shows the lit wall wider and fainter; a thing that is not metal shows it most at a glancing angle)
-      const soft = smoothstep(0.42 - rough * 0.9, 1.0, toPatch).mul(1 - rough * 0.55);
+      const soft = smoothstep(how(0.42 - rough * 0.9), 1.0, toPatch).mul(how(1 - rough * 0.55));
       const glance = pow(float(1).sub(max(dot(normalWorld, V), 0)), 4).mul(0.5).add(0.05);
-      const mirror = mt ? base : vec3(1, 1, 1).mul(glance);
-      let e = base.mul(1 - mt).mul(lampCol.mul(lam).add(fill))
-        .add(mix(vec3(0.04, 0.04, 0.04), base, mt).mul(hl).mul(lampCol).mul(mt ? 2.2 : 0.8))
-        .add(mirror.mul(warm).mul(soft).mul(sheen * (mt ? 0.85 : 1.1)))
+      const mirror = mix(vec3(1, 1, 1).mul(glance), base, metal);
+      let e = base.mul(float(1).sub(metal)).mul(lampCol.mul(lam).add(fill))
+        .add(mix(vec3(0.04, 0.04, 0.04), base, metal).mul(hl).mul(lampCol).mul(how(mt ? 2.2 : 0.8)))
+        .add(mirror.mul(warm).mul(soft).mul(how(sheen * (mt ? 0.85 : 1.1))))
         .mul(shade)
         .add(shells(positionWorld));
       if (glow) e = e.add(glow);
@@ -590,6 +605,7 @@ export default async function makeChamber(E) {
       },
       ...extra({ make, glassy, lampCol, lam, V, dim }),
     };
+    makers[name] = make;
     const made = {};
     const grp = new THREE.Group();
     for (const o of partsOf[name] || []) {
@@ -752,6 +768,90 @@ export default async function makeChamber(E) {
     g.add(spark);
   });
 
+  /* ───────── the emblem of each place, in raised brass on the wall over its piece ─────────
+     Dull until you have done what the place asks; then it is gold and keeps a light of its own, so that one look down
+     the room says how far you are. The one that is next breathes. When you come back from a place you have just done,
+     its lines take the gold one after another before your eyes. (The lines are worked out in emblems.js.) */
+  const EMB = { y: 1.68, size: 0.46, w: 0.0062, h: 0.0036 };
+  const inlay = (strokes) => {
+    const pos = [], nrm = [], air4 = [], run = [], idx = [];
+    const k = EMB.size / 100, SIDES = 6;
+    strokes.forEach((pts, n) => {
+      // (evenly spaced along its way, so that the gold runs evenly; the ends drawn out to a point)
+      const P = pts.map(([x, y]) => [x * k, -y * k]);
+      const closed = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 1e-5;
+      let total = 0;
+      const at = P.map((p, i) => (i ? (total += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1])) : 0));
+      if (total < 1e-5) return;
+      const from = (0.55 * n) / strokes.length;
+      const ring = (x, y, tx, ty, w, t) => {
+        const base = pos.length / 3;
+        for (let j = 0; j <= SIDES; j++) {
+          const a = (j / SIDES) * PI, c = Math.cos(a), s = Math.sin(a);
+          pos.push(x - ty * c * w * EMB.w * 0.5, y + tx * c * w * EMB.w * 0.5, s * w * EMB.h);
+          const l = Math.hypot(c * EMB.h, s * EMB.w * 0.5);
+          nrm.push((-ty * c * EMB.h) / l, (tx * c * EMB.h) / l, (s * EMB.w * 0.5) / l);
+          air4.push(1, 1, 1, 1);
+          run.push(from + 0.45 * t);
+        }
+        return base;
+      };
+      let last = -1;
+      const join = (b) => {
+        if (last >= 0) for (let j = 0; j < SIDES; j++) idx.push(last + j, last + j + 1, b + j, b + j, last + j + 1, b + j + 1);
+        last = b;
+      };
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i ? i - 1 : closed ? P.length - 2 : 0], b = P[i < P.length - 1 ? i + 1 : closed ? 1 : i];
+        let tx = b[0] - a[0], ty = b[1] - a[1];
+        const l = Math.hypot(tx, ty) || 1;
+        (tx /= l), (ty /= l);
+        const cap = EMB.w * 0.5;
+        if (!i && !closed) for (const [o, w] of [[1, 0.05], [0.7, 0.7]]) join(ring(P[i][0] - tx * cap * o, P[i][1] - ty * cap * o, tx, ty, w, 0));
+        join(ring(P[i][0], P[i][1], tx, ty, 1, at[i] / total));
+        if (i === P.length - 1 && !closed) for (const [o, w] of [[0.7, 0.7], [1, 0.05]]) join(ring(P[i][0] + tx * cap * o, P[i][1] + ty * cap * o, tx, ty, w, 1));
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(air4, 4));
+    g.setAttribute('run', new THREE.Float32BufferAttribute(run, 1));
+    g.setIndex(idx);
+    return g;
+  };
+  const emblems = {};
+  for (const p of pieces) {
+    const wall = info.ledges[p.name].wall;
+    const e = (emblems[p.world] = { run: uniform(0), next: uniform(0) });
+    const along = attribute('run', 'float');
+    const gold = smoothstep(e.run, e.run.sub(0.03), along);
+    const head = exp(along.sub(e.run).div(0.016).pow(2).negate()).mul(step(0.001, e.run)).mul(step(e.run, 1.02));
+    // (its own lamp is below it: what reaches it is what the ledge gives back, less and less going up)
+    const wash = u.pool[p.name].mul(smoothstep(EMB.y + 0.34, EMB.y - 0.3, positionWorld.y));
+    const m = makers[p.name]('#C9A04A', {
+      metal: 1, rough: 0.3, sheen: 1,
+      col: mix(C('#6B5230'), C('#F0C86C'), gold),
+      glow: mix(C('#8A6A38').mul(wash.mul(0.2).add(0.028).add(e.next.mul(0.3))), C('#F2C766').mul(wash.mul(0.24).add(0.34)), gold).add(C('#FFE7B0').mul(head.mul(2.2).add(e.next.mul(gold).mul(0.8)))).mul(u.lightK.div(1.15)),
+    });
+    const g = new THREE.Group();
+    g.name = 'emblem_' + p.world;
+    g.position.set(wall === 'L' ? -W / 2 : wall === 'R' ? W / 2 : p.at.x, EMB.y, wall === 'B' ? -Y1 : p.at.z);
+    g.rotation.y = p.group.rotation.y;
+    const circle = Array.from({ length: 129 }, (_, i) => [47.5 * Math.cos((i / 128) * 2 * PI - PI / 2), 47.5 * Math.sin((i / 128) * 2 * PI - PI / 2)]);
+    g.add(new THREE.Mesh(inlay([circle, ...emblem(p.world)]), m));
+    // the warmth it throws on the wall about it
+    const hm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const r2 = dot(uv().sub(0.5).mul(2), uv().sub(0.5).mul(2));
+    hm.colorNode = C('#F0D9A0'); // (pale: an orange light on a teal wall comes out brown, like rust)
+    hm.opacityNode = exp(r2.mul(-4.2)).sub(0.015).max(0).mul(smoothstep(0.2, 1.05, e.run).mul(0.085).add(e.next.mul(0.07))).mul(u.lightK.div(1.15)).mul(float(1).sub(u.burst.mul(0.7)));
+    if (E.Q.full) leaveLayers(hm);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), hm);
+    halo.position.z = 0.002;
+    g.add(halo);
+    scene.add(g);
+  }
+
   /* ───────── the book with pale pages: it keeps the field note of every place you have finished (PLAN.md 5) ───────── */
   const NOTES = [['rest', () => TX.chamber.note], ['plain', () => TX.plain.note], ['pond', () => TX.pond.note], ['descent', () => TX.descent.note], ['tide', () => TX.tide.note],
     ['block', () => TX.block.note], ['ladder', () => TX.ladder.note], ['receiver', () => TX.receiver.note], ['egg', () => TX.egg.note], ['joke', () => TX.joke.bentov]];
@@ -796,7 +896,7 @@ export default async function makeChamber(E) {
       const cell = sh.cells[name];
       if (!cell) return;
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-      const q = uv().sub(0.5).mul(vec2((lw - IN) / lw, (ld - IN) / ld)).add(0.5).mul(vec2(cell[2], cell[3])).add(vec2(cell[0], cell[1]));
+      const q = uv().sub(0.5).mul(vec2((lw - IN) / lw, (ld - IN) / ld)).add(0.5).mul(uniform(new THREE.Vector2(cell[2], cell[3]))).add(uniform(new THREE.Vector2(cell[0], cell[1])));
       m.colorNode = vec3(0, 0.012, 0.014);
       // (deeper under its lamp; without the lamp there is only the room's dim light to be kept off)
       // (it thins to nothing toward the ledge's own edges, or its outline shows as a line there)
@@ -815,7 +915,7 @@ export default async function makeChamber(E) {
   }
 
   /* ───────── what you do here ───────── */
-  const s = { t: 0, swing: 0, phase: 0, held: 0, burstT: -1, said: false, tick: 0, near: null, didRest: !!E.save.get('rest'), wake: 1, wakeHeld: false };
+  const s = { t: 0, swing: 0, phase: 0, held: 0, heldFor: 4.2, crowning: false, burstT: -1, said: false, tick: 0, near: null, didRest: !!E.save.get('rest'), wake: 1, wakeHeld: false };
   const SWING = 0.045; // radians
   const PERIOD = 2 * PI * Math.sqrt((H - J.z) / 9.81);
   const tmp = new THREE.Vector3();
@@ -850,10 +950,11 @@ export default async function makeChamber(E) {
     bokeh: (d) => Math.max(1.0, Math.min(7.5, 9 / (d + 0.2))),
     walk: { speed: 1.9, run: 3.4 },
     restReach: 16,
-    info, u, s, pieces, jewel, pend, lamp, hazeK,
+    info, u, s, pieces, emblems, jewel, jw, book, pend, lamp, hazeK,
+    steps: 'stone',
 
     enter(from) {
-      s.t = 0;
+      s.t = s.wt = 0;
       // each piece you have come back from keeps what happened there
       plateU.fig.value = E.save.get('plain') ? 1 : 0;
       eggU.lit.value = E.save.get('egg') ? 1 : 0;
@@ -869,11 +970,17 @@ export default async function makeChamber(E) {
       s.didRest = s.didRest || !!E.save.get('rest');
       s.wake = s.didRest ? 1 : 0;
       s.wakeHeld = false;
-      if (from && PIECES_BACK[from]) {
-        const c = ledgeAt(PIECES_BACK[from]);
-        const wall = info.ledges[PIECES_BACK[from]].wall;
-        const off = wall === 'L' ? [0.75, 0] : wall === 'R' ? [-0.75, 0] : [0, 0.9];
-        E.teleport(c.x + off[0], c.z + off[1], wall === 'L' ? PI / 2 : wall === 'R' ? -PI / 2 : 0, -0.25);
+      // what was done before you came is gold already; what you have just done takes its gold while you look (update)
+      const back = from && PIECES_BACK[from];
+      const fresh = back && emblems[PIECES[back]].run.value === 0 && E.save.get(PIECES[back]);
+      for (const [k, e] of Object.entries(emblems)) if (E.save.get(k) && !(fresh && k === PIECES[back])) e.run.value = 1.1;
+      if (back) {
+        // (a step farther off and the eyes up, if there is an emblem to be seen taking its gold)
+        const c = ledgeAt(back);
+        const wall = info.ledges[back].wall;
+        const o = fresh ? 1.05 : 0.75;
+        const off = wall === 'L' ? [o, 0] : wall === 'R' ? [-o, 0] : [0, o + 0.15];
+        E.teleport(c.x + off[0], c.z + off[1], wall === 'L' ? PI / 2 : wall === 'R' ? -PI / 2 : 0, fresh ? -0.1 : -0.25);
       }
     },
     began() {
@@ -906,14 +1013,19 @@ export default async function makeChamber(E) {
       // world 0, the Rest Point: you held it at the end of its swing, and for an instant it was everywhere
       if (s.held > 0) {
         s.held -= dt;
-        const k = 1 - Math.max(0, s.held) / 4.2;
+        const k = 1 - Math.max(0, s.held) / s.heldFor;
         u.burst.value = Math.sin(Math.min(1, k * 1.15) * PI) ** 1.5;
         u.restC.value.copy(jw);
         u.restR.value = 2 + 40 * ease(k);
         u.restPhase.value = s.t * 2.2;
         if (s.held <= 0) {
           u.burst.value = 0;
-          if (!s.didRest) {
+          if (s.crowning) {
+            s.crowning = false;
+            E.save.set('crown', true);
+            E.sfx?.finish?.();
+            E.say(TX.chamber.you, 9);
+          } else if (!s.didRest) {
             s.didRest = true;
             E.save.set('rest', true);
             E.note(TX.chamber.note).then(() => E.say(TX.chamber.you, 8));
@@ -927,7 +1039,8 @@ export default async function makeChamber(E) {
       }
       u.restAmt.value = rest.amt;
       u.you.value.set(player.pos.x, player.pos.y + 1.2, player.pos.z);
-      u.jewelGlow.value = 1 + 2.5 * u.burst.value + 0.6 * rest.amt;
+      // (the jewel keeps a little more light for every place you have finished)
+      u.jewelGlow.value = 1 + 0.07 * ORDER.filter((k) => E.save.get(k)).length + 2.5 * u.burst.value + 0.6 * rest.amt;
       shellMat.emissiveIntensity = 0.3 + 0.9 * u.burst.value + 0.12 * rest.amt;
       // before the first expansion all but the jewel is in the dark; after it, day comes into the room
       if (!s.wakeHeld) s.wake += ((s.didRest ? 1 : 0) - s.wake) * (1 - Math.exp(-dt * 0.45));
@@ -943,7 +1056,35 @@ export default async function makeChamber(E) {
         u.pool[p.name].value += (pulse - u.pool[p.name].value) * (1 - Math.exp(-dt * 2));
         p.group.visible = !!on;
       }
-      watchU.sec.value = (Math.floor(s.t) % 60) / 60;
+      // the emblems: gold for what is done, a slow breath for what is next
+      const nextUp = s.didRest ? ORDER.find((k) => !E.save.get(k) && E.worlds[k]) : null;
+      const all = ORDER.every((k) => E.save.get(k));
+      for (const [k, e] of Object.entries(emblems)) {
+        const done = !!E.save.get(k);
+        if (!done) e.run.value = 0;
+        else if (e.run.value < 1.1 && s.t > 1.1) {
+          if (!e.run.value) E.sfx?.gilt?.();
+          e.run.value = Math.min(1.1, e.run.value + dt / 3.4);
+        }
+        // (with all nine done, a light goes round the room from each to the next, in the order of the places; and when
+        // you catch the jewel for the last time they answer one after another, and stay lit until it swings on)
+        const since = s.crowning ? s.heldFor - s.held : -1;
+        const answer = since < 0 ? 0 : 1.7 * Math.max(0, Math.min(1, (since - 0.4 - 0.36 * ORDER.indexOf(k)) / 0.16)) * Math.max(0, Math.min(1, (s.heldFor - 0.3 - since) / 1.8));
+        const turn = all ? (((s.t * 0.13 - ORDER.indexOf(k) / ORDER.length) % 1) + 1) % 1 : 0;
+        const want = s.crowning ? answer : k === nextUp ? 0.5 + 0.5 * Math.sin(s.t * 1.7) : all ? Math.exp(-(((turn - 0.12) / 0.07) ** 2)) : 0;
+        e.next.value += (want - e.next.value) * (1 - Math.exp(-dt * (s.crowning ? 14 : all ? 6 : 3)));
+      }
+      // the watch on its stand. Once you have been through its world it does what the watch there does: look at it
+      // quietly and its second hand hovers; look away, or start, and it runs to catch up
+      {
+        const at = pieces.find((p) => p.name === 'watch').at;
+        tmp.set(at.x, at.y + 0.15, at.z).sub(E.camera.position);
+        E.camera.getWorldDirection(fwd);
+        const quiet = E.save.get('block') && tmp.length() < 2.4 && tmp.normalize().dot(fwd) > 0.9 && player.lookRate < 0.25 && player.moved < 0.3;
+        s.hover = quiet ? (s.hover ?? 0) + dt : 0;
+        s.wt = s.hover > 1.2 ? s.wt : Math.min(s.t, s.wt + dt * (s.t - s.wt > 0.3 ? 9 : 1.02));
+      }
+      watchU.sec.value = (Math.floor(s.wt) % 60) / 60;
       if (nodeOf.watch_hand_s) nodeOf.watch_hand_s.rotation.z = -watchU.sec.value * 2 * PI;
       if (nodeOf.cup__coffee__coffee) nodeOf.cup__coffee__coffee.visible = cupU.full.value > 0.5;
 
@@ -969,15 +1110,20 @@ export default async function makeChamber(E) {
     reach() {
       if (!s.near) return '';
       if (s.near.book) return 'read';
-      return s.near.jewel ? (Math.abs(Math.sin(s.phase)) > 0.9 ? 'hold' : 'wait for the end of its swing') : 'enter';
+      if (s.near.jewel) return Math.abs(Math.sin(s.phase)) > 0.9 ? 'hold' : { w: 'wait for the end of its swing', wait: true };
+      return `enter ${TX.guide[s.near.world].name}`;
     },
     act() {
       if (!s.near) return;
       if (s.near.jewel) {
         if (Math.abs(Math.sin(s.phase)) <= 0.9) return;
-        s.held = 4.2;
+        // (the last thing there is to do is the first thing you did: with all nine places done you catch the jewel once
+        // more, and this time the whole room answers. See goals.js, 'last')
+        s.crowning = ORDER.every((k) => E.save.get(k)) && !E.save.get('crown');
+        s.held = s.heldFor = s.crowning ? 7.5 : 4.2;
         E.audio?.bell(196, 0.9);
-        E.say(TX.chamber.spreads, 8);
+        if (s.crowning) E.sfx?.crown?.();
+        else E.say(TX.chamber.spreads, 8);
         return;
       }
       if (s.near.book) {
@@ -990,7 +1136,7 @@ export default async function makeChamber(E) {
         })();
         return;
       }
-      E.go(s.near.world, { out: 1.8 });
+      E.enter(s.near.world, { out: 1.8 });
     },
 
     confine(p) {
@@ -1025,10 +1171,12 @@ export default async function makeChamber(E) {
     /** For stills: the pendulum at a place in its swing (-1..1), and the first expansion at k (0..1). */
     pose: (swing = 0, burst = 0, wake = 1) => {
       for (const p of pieces) u.pool[p.name].value = here(p.name) ? wake : 0;
+      for (const [k, e] of Object.entries(emblems)) e.run.value = E.save.get(k) ? 1.1 : 0;
       u.pool.book.value = wake;
       s.wake = wake;
       s.wakeHeld = true;
       s.phase = Math.asin(Math.max(-1, Math.min(1, swing)));
+      s.heldFor = 4.2;
       s.held = burst > 0 ? 4.2 * (1 - burst) : 0;
     },
   };

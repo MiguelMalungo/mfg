@@ -122,6 +122,7 @@ export function makeYou(E, place) {
     restReach: 60,
     tuneScale: 1.4,
     s, u, place,
+    steps: 'gravel',
 
     enter() {
       Object.assign(s, { t: 0, h: 0.742, yr: 0.14, stage: 0, tStage: 0, held: 0, left: false });

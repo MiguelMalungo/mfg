@@ -20,6 +20,9 @@
  *   focus(eye, fwd) -> metres           what the lens should be sharp on
  *   reach() -> word or null             something you could act on now (shown small at the foot of the view)
  *   act()                               click, or E
+ *                                       (reach() may also answer { w: word, wait: true }: not quite yet)
+ *   steps                               what your feet are heard on: 'sand', 'stone', 'gravel' or 'water' (sfx.js), or a function
+ *                                       of where you stand; '' for a walk with no sound; left out, you do not walk here
  *   ribbon() -> { mine, other } in Hz   the two waves to draw while you tune (or nothing)
  *   tuneScale                           how fast a scroll moves Tune here (default 1)
  *   views: [{ name, at: [x, z, yaw, pitch], prep() }]   fixed checkpoints for stills (PLAN.md section 10)
@@ -51,6 +54,13 @@ export async function makeEngine({ audioModes }) {
   addEventListener('error', showErr);
   addEventListener('unhandledrejection', showErr);
 
+  /* ───────── what the player has set (the list of puzzles, "Settings") ───────── */
+  const OPT_KEY = 'wildpendulum.settings.1';
+  const opt = { music: 1, sound: 1, look: 1, bright: 1, goals: true, slow: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  try {
+    Object.assign(opt, JSON.parse(localStorage.getItem(OPT_KEY) || '{}'));
+  } catch {}
+
   /* ───────── quality ───────── */
   const LEVELS = {
     high: { grains: 1048576, pixels: 2.4e6, full: true, lines: 96 },
@@ -79,7 +89,7 @@ export async function makeEngine({ audioModes }) {
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   const focus = { dist: uniform(28), range: uniform(40), bokeh: uniform(0.5) };
-  const fx = { exposure: uniform(1), fade: uniform(0), grain: uniform(0.2), flash: uniform(new THREE.Color(0, 0, 0)), contrast: uniform(0), sat: uniform(1) };
+  const fx = { exposure: uniform(1), fade: uniform(0), grain: uniform(0.2), flash: uniform(new THREE.Color(0, 0, 0)), contrast: uniform(0), sat: uniform(1), gamma: uniform(1 / opt.bright) };
   const scenePass = pass(new THREE.Scene(), camera);
   let picture;
   let bloomPass;
@@ -115,10 +125,12 @@ export async function makeEngine({ audioModes }) {
   const shown = renderOutput(graded, THREE.NeutralToneMapping, THREE.SRGBColorSpace).rgb.clamp(0, 1);
   const hard = mix(shown, shown.mul(shown).mul(float(3).sub(shown.mul(2))), fx.contrast);
   const printed = mix(vec3(dot(hard, vec3(0.2126, 0.7152, 0.0722))), hard, fx.sat);
-  pipeline.outputNode = film(vec4(printed, 1), fx.grain);
+  // (the player's own "brightness": the darks are lifted more than the lights, and nothing is burnt out)
+  pipeline.outputNode = film(vec4(printed.max(0).pow(vec3(fx.gamma)), 1), fx.grain);
 
   /* ───────── state ───────── */
-  const state = { started: false, hold: false, t: 0, frame: 0, auto: null, autoT0: 0, rest: 'auto', busy: false, fov: 0 }; // fov: a lens for one still (0: the usual) // rest: 'auto' | 'on' | 'off' (the last two for stills)
+  // device: what you hold: 'mouse' (a mouse or trackpad, the pointer held), 'pane' (the pointer not held), 'touch', 'pad'
+  const state = { started: false, hold: false, paused: false, waiting: false, t: 0, frame: 0, auto: null, autoT0: 0, rest: 'auto', busy: false, fov: 0, device: 'mouse' }; // fov: a lens for one still (0: the usual) // rest: 'auto' | 'on' | 'off' (the last two for stills)
   const player = { pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), yaw: 0, pitch: 0, lookRate: 0, moved: 0 };
   /** Tune: one smooth value, 0..1. Each world gives it its meaning. vel is how fast you are turning it. */
   const tune = { n: 0.33, last: -10, vel: 0, prev: 0.33 };
@@ -143,7 +155,7 @@ export async function makeEngine({ audioModes }) {
     pixelAngle.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / (h * pr);
   }
   resize();
-  addEventListener('resize', () => resize());
+  addEventListener('resize', () => (resize(), state.paused && tick(0, true)));
 
   function teleport(x, z, yaw = player.yaw, pitch = player.pitch, y = null) {
     // (arriving, you stand on the lowest floor there: a place may have floors above one another)
@@ -158,17 +170,24 @@ export async function makeEngine({ audioModes }) {
   let lookAcc = 0;
   const look = (dx, dy) => {
     if (!state.started || state.auto || state.busy) return;
+    dx *= opt.look;
+    dy *= opt.look;
     player.yaw -= dx;
     player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy));
     lookAcc += Math.abs(dx) + Math.abs(dy);
     if (Math.abs(dx) + Math.abs(dy) > 0.0015) active();
   };
-  const retune = (dn) => {
+  // What you turn is given to Tune over the next few frames, not at once, so a wheel's notches and a trackpad's small
+  // steps both make one smooth movement; and near the answer a turn moves it less, so you can stop on it.
+  let toTurn = 0;
+  const turn = (dn) => {
     if (!state.started || state.auto || state.busy) return;
-    tune.n = Math.max(0, Math.min(1, tune.n + dn * (world?.tuneScale ?? 1)));
+    toTurn += dn * (1 - 0.6 * (E.guide?.near ?? 0) ** 3);
+    toTurn = Math.max(-tune.n, Math.min(1 - tune.n, toTurn));
     tune.last = state.t;
     active();
   };
+  const retune = (dn) => turn(dn * (world?.tuneScale ?? 1));
   const act = () => {
     if (!state.started || state.busy) return;
     if (noteOpen) return void closeNote();
@@ -187,21 +206,36 @@ export async function makeEngine({ audioModes }) {
   let noLock = false;
   let dragWord = false; // "click and drag to look" stands at the foot of the view until you have dragged once
   let dragged = false;
+  let freedAt = -1e4;
+  let hadLock = false;
   document.addEventListener('pointerlockerror', () => {
+    // (a browser will not hold the pointer again within a moment of letting it go: the next click takes it)
+    if (hadLock && performance.now() - freedAt < 2500) return;
     if (state.started && !dragged) dragWord = true;
     noLock = true;
+    if (state.device === 'mouse') state.device = 'pane';
   });
   document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement !== canvas) return;
+    if (document.pointerLockElement !== canvas) {
+      freedAt = performance.now();
+      // (Esc gives the pointer back, and the browser keeps that key for itself: so letting go is what opens the list)
+      if (!state.paused && !state.busy && !noteOpen && document.hasFocus()) E.guide?.show(true);
+      return;
+    }
+    hadLock = true;
     noLock = false;
     dragWord = false;
+    if (state.device === 'pane') state.device = 'mouse';
   });
   // (the Claude app's pane names itself, and never holds the pointer: its title says how to look before the first click)
   if (!DEBUG && /\bClaude\/\d/.test(navigator.userAgent)) {
+    state.device = 'pane';
     const k = document.getElementById('key-look');
     if (k) k.textContent = 'click and drag';
   }
+  const onPage = (e) => !!e.target.closest?.('.ui');
   addEventListener('mousedown', (e) => {
+    if (onPage(e)) return;
     dragging = true;
     dragMoved = 0;
     if (e.button === 0 && document.pointerLockElement === canvas) act();
@@ -228,17 +262,24 @@ export async function makeEngine({ audioModes }) {
   addEventListener(
     'wheel',
     (e) => {
+      if (state.paused) return; // (the list of puzzles scrolls)
       e.preventDefault();
       const k = e.deltaMode === 1 ? 16 : 1;
       const dy = e.deltaY * k;
       const dx = e.deltaX * k;
       // two fingers up and down is Tune (a wheel notch is held to a small step); two fingers across turns you
-      if (Math.abs(dy) >= Math.abs(dx)) retune(-Math.sign(dy) * Math.min(Math.abs(dy), 36) * 0.0003);
+      // (a mouse's wheel sends whole notches of 120: each is a step of its own, or it would take ninety to cross the dial)
+      const notch = Math.abs(dy) > 30 && e.wheelDeltaY && Math.abs(e.wheelDeltaY) % 120 === 0;
+      if (notch) retune(-Math.sign(dy) * 0.022);
+      else if (Math.abs(dy) >= Math.abs(dx)) retune(-Math.sign(dy) * Math.min(Math.abs(dy), 36) * 0.0003);
       else look(dx * 0.006, 0);
     },
     { passive: false },
   );
   addEventListener('keydown', (e) => {
+    if (!e.repeat && (e.code === 'Escape' || (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey))) E.guide?.toggle();
+    if (state.paused) return;
+    if (state.device === 'pad') state.device = noLock ? 'pane' : 'mouse';
     if (!e.repeat && e.code === 'KeyE') act();
     if (!e.repeat && e.code === 'KeyH' && state.started && !state.busy && world && world.name !== HOME() && e.shiftKey) go(HOME());
     if (!e.repeat && e.code === 'KeyH' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) askLeave();
@@ -252,7 +293,7 @@ export async function makeEngine({ audioModes }) {
       canvas.requestPointerLock?.()?.catch?.(() => {});
     } catch {}
   };
-  canvas.addEventListener('click', () => state.started && !DEBUG && document.pointerLockElement !== canvas && lock());
+  canvas.addEventListener('click', () => state.started && !DEBUG && !state.paused && document.pointerLockElement !== canvas && lock());
 
   /* ───────── a phone: fingers ─────────
      The owner, 2026-12-01: "it doesnt work to play in the iphone". Until then no touch was read at all: a phone could
@@ -261,6 +302,7 @@ export async function makeEngine({ audioModes }) {
      along to look; two fingers set down together and moved up and down are Tune, as two fingers on a trackpad; a tap is
      the act (enter, go on); standing still is Rest, as ever; the word "leave" is tapped. */
   const TOUCH = document.body.classList.contains('touch');
+  if (TOUCH) state.device = 'touch';
   const touchWalk = { x: 0, y: 0 };
   let touchWord = false; // "left thumb walks · drag to look" at the foot of the view until both have been done
   if (TOUCH) {
@@ -367,6 +409,60 @@ export async function makeEngine({ audioModes }) {
     if (goOn) goOn.textContent = 'Tap to go on';
   }
 
+  /* ───────── a gamepad ─────────
+     Left stick walks, right stick looks, the two triggers turn Tune, A acts, B leaves (asked twice, as H), Start opens
+     the list of puzzles. Any key or finger gives the words back to what you use then. */
+  const padWalk = { x: 0, y: 0 };
+  const padWas = [];
+  function readPad(dt) {
+    padWalk.x = padWalk.y = 0;
+    const p = navigator.getGamepads?.().find((x) => x && x.connected && x.mapping === 'standard');
+    if (!p) return;
+    const ax = (i) => {
+      const v = p.axes[i] || 0;
+      return Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
+    };
+    const down = (i) => !!p.buttons[i]?.pressed;
+    const hit = (i) => down(i) && !padWas[i];
+    const any = p.buttons.some((b) => b.pressed) || [0, 1, 2, 3].some((i) => ax(i));
+    if (any && state.device !== 'pad') state.device = 'pad';
+    if (hit(9)) E.guide?.toggle();
+    if (state.paused) {
+      const all = [...document.querySelectorAll('#menu button:not([disabled]), #menu input')];
+      const step = (hit(13) || hit(15) ? 1 : 0) - (hit(12) || hit(14) ? 1 : 0);
+      if (step) all[(all.indexOf(document.activeElement) + step + all.length) % all.length]?.focus();
+      if (hit(0)) document.activeElement?.click?.();
+      if (hit(1)) E.guide?.show(false);
+    } else if (!state.started) {
+      if (hit(0) || hit(9)) begin();
+    } else {
+      padWalk.x = ax(0) + (down(15) ? 1 : 0) - (down(14) ? 1 : 0);
+      padWalk.y = ax(1) + (down(13) ? 1 : 0) - (down(12) ? 1 : 0);
+      const lx = ax(2), ly = ax(3);
+      if (lx || ly) look(lx * Math.abs(lx) * 2.6 * dt, ly * Math.abs(ly) * 1.8 * dt);
+      const tn = (p.buttons[7]?.value || 0) - (p.buttons[6]?.value || 0);
+      if (Math.abs(tn) > 0.05) retune(tn * Math.abs(tn) * 0.22 * dt);
+      if (hit(0)) act();
+      if (hit(1)) askLeave();
+    }
+    p.buttons.forEach((b, i) => (padWas[i] = b.pressed));
+  }
+
+  /** Everything stands still (the list of puzzles is open), and goes on where it was. */
+  const pause = (on) => {
+    state.paused = on;
+    Object.keys(keys).forEach((k) => (keys[k] = false));
+    toTurn = 0;
+    audio?.duck(on);
+    E.music?.duck?.(on);
+    if (on) document.exitPointerLock?.();
+    else {
+      last = performance.now();
+      active();
+      if (!DEBUG && !TOUCH && state.started) lock();
+    }
+  };
+
   /* ───────── sound ───────── */
   let audio = null;
   const begin = () => {
@@ -374,7 +470,7 @@ export async function makeEngine({ audioModes }) {
     state.started = true;
     $('start').classList.add('hidden');
     try {
-      audio = makeAudio(audioModes);
+      audio = makeAudio(audioModes, opt);
       audio.start();
     } catch (e) {
       showErr(e);
@@ -382,9 +478,16 @@ export async function makeEngine({ audioModes }) {
     if (!DEBUG && !TOUCH) lock();
     if (TOUCH) touchWord = true;
     rest.lastActive = state.t;
+    E.sfx?.begin();
     world?.began?.();
   };
   $('start').addEventListener('click', begin);
+  // (put out of sight, a phone locked in a pocket: it falls silent, and comes back with the picture)
+  document.addEventListener('visibilitychange', () => {
+    if (!audio) return;
+    if (document.hidden) audio.ctx.suspend();
+    else audio.ctx.resume();
+  });
   // (a browser lets sound start only after a click or a key: any later one wakes it, should the first have been missed)
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio?.ctx.state === 'suspended' && audio.ctx.resume());
 
@@ -401,7 +504,7 @@ export async function makeEngine({ audioModes }) {
   /** Shows a line from the script ({ k, t, p }) for `sec` seconds. Lines wait their turn. */
   const say = (line, sec = 7) => {
     if (!line) return;
-    sayQueue.push({ line, sec });
+    sayQueue.push({ line, sec: sec * (opt.slow ? 1.7 : 1) });
   };
   const sayStep = () => {
     if (noteOpen) return;
@@ -412,6 +515,7 @@ export async function makeEngine({ audioModes }) {
     }
     if (!sayUntil && sayQueue.length) {
       const { line, sec } = sayQueue.shift();
+      E.guide?.said(line);
       sayEl.querySelector('.k').innerHTML = line.k ? mark(line.k) : '';
       sayEl.querySelector('.t').innerHTML = line.t ? mark(line.t) : '';
       sayEl.querySelector('.p').innerHTML = line.p ? mark(line.p) : '';
@@ -430,17 +534,22 @@ export async function makeEngine({ audioModes }) {
       noteEl.querySelector('.t').innerHTML = mark(line.t || '');
       noteEl.querySelector('.p').innerHTML = mark(line.p || '');
       noteEl.classList.add('on');
+      E.sfx?.page(true);
       noteOpen = { resolve, t0: state.t };
     });
   const closeNote = () => {
     if (!noteOpen || state.t - noteOpen.t0 < 0.8) return;
     noteEl.classList.remove('on');
+    E.sfx?.page(false);
     const r = noteOpen.resolve;
     noteOpen = null;
     r();
   };
   noteEl.addEventListener('click', closeNote);
   const hintEl = $('hint');
+  const hintKey = hintEl.querySelector('kbd');
+  const hintWord = hintEl.querySelector('.w');
+  const dotEl = $('dot');
   let hintNow = '';
 
   /* ───────── a way out of a world ─────────
@@ -494,6 +603,12 @@ export async function makeEngine({ audioModes }) {
       } catch {}
     },
   };
+  save.clear = () => {
+    save.data = {};
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {}
+  };
   try {
     save.data = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {};
   } catch {}
@@ -529,6 +644,118 @@ export async function makeEngine({ audioModes }) {
     wave((s) => w1(s) + w2(s), 10, 96, 0.95, 1.8);
   }
 
+  /* ───────── a place is made ready without the picture standing still ─────────
+     Every surface has a program of its own for the graphics card, and to make one takes time: for a whole place,
+     seconds, the first time it is seen. Made one after another as they are first drawn, each held up the picture: as you
+     came into a place it stood still for one to several seconds, and again when something new came into view. So a
+     program is only asked for, and the picture goes on without that one surface until it is there (three.js leaves out
+     what is not ready). `prepare` asks for all that is before you, waits for it under black, and then asks for the rest
+     of the place, what is hidden or behind you, while you read the card.
+     (Only what is drawn anew in every frame may be left out of one. A picture that a place draws once, a mask or a map,
+     is drawn in its update, where nothing is soft.) */
+  const making = new Set();
+  let soft = false;
+  const pipes = renderer._pipelines;
+  if (pipes?.getForRender) {
+    const get = pipes.getForRender;
+    pipes.getForRender = function (ro, promises = null) {
+      // (three.js folds a surrounding picture into its soft versions once, on first use: that is not drawn anew either)
+      if (promises || !soft || renderer.getRenderTarget()?.texture?.isPMREMTexture) return get.call(this, ro, promises);
+      const list = [];
+      const r = get.call(this, ro, list);
+      for (const p of list) {
+        const it = new Promise((ok) => {
+          p.then(ok, ok);
+          // (under WebGL a program that is thrown away while it is being made never says that it is done, and the game
+          //  would stand waiting for it)
+          const look = () => (renderer.backend.has(r) ? making.has(it) && setTimeout(look, 100) : ok());
+          if (backend === 'webgl') setTimeout(look, 100);
+        });
+        making.add(it), it.then(() => making.delete(it));
+      }
+      return r;
+    };
+  }
+  const draw = () => {
+    soft = true;
+    try {
+      pipeline.render();
+    } finally {
+      soft = false;
+    }
+  };
+  /** For a picture a place takes once (what a mirror stands in): its programs are asked for and waited for, then it is drawn whole. */
+  const once = async (fn) => {
+    for (let i = 0; i < 8; i++) {
+      soft = true;
+      try {
+        fn();
+      } finally {
+        soft = false;
+      }
+      if (!making.size) return;
+      await made();
+    }
+    fn();
+  };
+  /** What is being made is ready, or has failed, or has taken too long: none of these may keep a player in the dark. */
+  const made = () => Promise.race([Promise.allSettled([...making]), new Promise((r) => setTimeout(r, 25000))]);
+  const settled = async () => {
+    // (what is asked for in one frame may ask for more in the next: a mirror's picture, then what stands in it)
+    for (let i = 0; i < 12; i++) {
+      tick(0, true);
+      if (!making.size) return;
+      await made();
+    }
+  };
+  const drawn = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material;
+  const isShown = (o) => {
+    for (let q = o; q; q = q.parent) if (!q.visible) return false;
+    return true;
+  };
+  /**
+   * Asks for the surfaces of a place, a few in each frame, so that the card moves on while they are asked for: first
+   * those that are shown now, then the rest. Nothing of it is seen (the view is black). `first` is called between the two.
+   */
+  async function ask(w, hurry, first) {
+    const all = [];
+    w.scene.traverse((o) => drawn(o) && all.push(o));
+    const now = all.filter(isShown);
+    const later = all.filter((o) => !now.includes(o));
+    // (water and wet floors see the hidden things as well once these appear, with programs of their own: so a place's
+    // mirrors stand in every picture of what is still hidden)
+    const mirrors = all.filter((o) => o.material.userData?.mirror);
+    let n = 2;
+    let t0 = performance.now();
+    for (const list of [now, later]) {
+      for (let i = 0; i < list.length; ) {
+        const some = list.slice(i, i + n);
+        i += n;
+        const was = all.map((o) => [o, o.visible, o.frustumCulled]);
+        const groups = new Map();
+        for (const o of all) o.visible = false;
+        for (const o of list === later ? [...some, ...mirrors] : some) {
+          o.visible = true;
+          o.frustumCulled = false;
+          for (let q = o.parent; q; q = q.parent) groups.has(q) || drawn(q) || groups.set(q, q.visible), (q.visible = true);
+        }
+        newFrame();
+        try {
+          draw();
+        } catch (e) {
+          if (DEBUG) console.warn('not made ready:', some.map((o) => o.name || o.type).join(', '), e.message);
+        }
+        for (const [q, v] of groups) q.visible = v;
+        for (const [o, v, f] of was) (o.visible = v), (o.frustumCulled = f);
+        const took = performance.now() - t0;
+        n = Math.max(1, Math.min(24, took > 30 ? n >> 1 : took < 14 ? n * 2 : n));
+        if (!hurry() && i < list.length) await new Promise((r) => setTimeout(r, 0));
+        t0 = performance.now();
+      }
+      if (list === now) await first();
+    }
+  }
+
   /* ───────── from one place to another ───────── */
   const HOME = () => (worlds.chamber ? 'chamber' : Object.keys(worlds)[0]);
   const fade = { from: 0, to: 0, t0: 0, dur: 0, done: null };
@@ -550,7 +777,7 @@ export async function makeEngine({ audioModes }) {
     bloomPass.radius.value = b[1];
     bloomPass.threshold.value = b[2];
     fx.exposure.value = p.exposure ?? 1;
-    fx.grain.value = p.grain ?? 0.2;
+    fx.grain.value = (p.grain ?? 0.2) * (opt.calm ? 0.4 : 1);
     fx.contrast.value = p.contrast ?? 0;
     fx.sat.value = p.sat ?? 1;
     focus.bokeh.value = p.bokeh ?? 0.5;
@@ -568,15 +795,20 @@ export async function makeEngine({ audioModes }) {
     // (the studio's mark turns in the dark between two places, while the next one is made ready: index.html, "#loading".
     //  The owner, 2026-12-01: "It should have the logo circling when the game or levels are loading")
     const wait = world && !opt.instant ? $('loading') : null;
+    if (noteOpen) closeNote(); // (a place can be chosen from the list while a field note is up)
     clearTimeout(go.rest);
     wait?.classList.add('on');
-    wait?.firstElementChild?.classList.add('turn');
+    wait?.querySelector('.mark')?.classList.add('turn');
+    const card = wait ? E.guide?.open(name, HOME()) : null;
+    if (wait) E.sfx?.leave();
     if (world) await fadeTo(0, opt.instant ? 0 : opt.out ?? 1.4);
     const darkAt = performance.now();
     world?.leave?.(name);
     sayQueue = [];
     sayEl.classList.remove('on');
     sayUntil = 0;
+    toTurn = 0;
+    E.guide?.arrived();
     world = next;
     scenePass.scene = world.scene;
     applyPost(world);
@@ -587,25 +819,48 @@ export async function makeEngine({ audioModes }) {
     teleport(sp[0], sp[1], sp[2], sp[3]);
     await world.enter?.(from, opt);
     arrive = !opt.instant && world.arrive ? { t0: state.t, ...world.arrive } : null;
-    // (the first frames of a place build its shaders: let them pass under black)
-    tick(0, true);
-    tick(0, true);
+    // (what the place is drawn with is made here, under black: first what you will see, then, behind the card, the rest)
+    let hurry = !card;
+    tick(0, true, true);
+    let others;
+    await new Promise((seen) => (others = ask(world, () => hurry, () => settled().catch((e) => console.warn(e)).then(seen)).catch((e) => (console.warn(e), seen()))));
     if (wait) {
       // (a place that was ready at once still gives the mark a moment in the dark: it is seen whole, not as a flicker)
       const more = 800 - (performance.now() - darkAt);
       if (more > 0) await new Promise((r) => setTimeout(r, more));
     }
+    if (card) {
+      // (the place waits, its time not yet running, until the card has been read or put away)
+      state.waiting = true;
+      await card.read();
+      hurry = true;
+      await others;
+      card.close();
+      state.waiting = false;
+    } else await others;
+    tick(0, true);
     state.busy = false;
     last = performance.now();
     if (wait) {
       wait.classList.remove('on');
-      go.rest = setTimeout(() => wait.firstElementChild?.classList.remove('turn'), 900); // (it turns until it is gone)
+      go.rest = setTimeout(() => wait.querySelector('.mark')?.classList.remove('turn'), 900); // (it turns until it is gone)
+      E.sfx?.arrive();
     }
     await fadeTo(1, opt.instant ? 0 : opt.in ?? 2.4);
     return true;
   }
 
+  /** Into a place from the home room or the list: the Ladder goes on from the life you had come to. */
+  const enter = (name, o = {}) => {
+    const at = name === 'ladder' && !save.get('ladder') ? save.get('ladderAt') || 1 : 1;
+    return go(at > 1 && worlds[`ladder${at}`] ? `ladder${at}` : name, o);
+  };
+
   /* ───────── one step of everything ───────── */
+  let arrowTurn = 0;
+  let zxHeld = 0; // how long Z or X has been held
+  let stride = 0; // steps taken, and how much of the body's rise and fall is seen
+  let sway = 0;
   const fwd = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -619,7 +874,7 @@ export async function makeEngine({ audioModes }) {
     nf.update();
     renderer.info.frame = nf.frameId;
   };
-  function tick(dt = 1 / 60, byHand = false) {
+  function tick(dt = 1 / 60, byHand = false, blind = false) {
     if (byHand) newFrame();
     state.t += dt;
     state.frame++;
@@ -641,8 +896,14 @@ export async function makeEngine({ audioModes }) {
     const free = state.started && !state.auto && !state.busy && !noteOpen;
     // (keys give -1, 0 or 1; a thumb on the stick anything between)
     const clamp1 = (v) => Math.max(-1, Math.min(1, v));
-    const ix = clamp1((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touchWalk.x);
-    const iz = clamp1((keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touchWalk.y);
+    readPad(dt);
+    // the arrows left and right turn you (where the pointer is not held, a hand on the keys alone can then go anywhere);
+    // in a place that carries you they steer, as A and D do
+    const ax = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+    arrowTurn += ((free && !world.move ? ax : 0) - arrowTurn) * (1 - Math.exp(-dt * 9));
+    if (Math.abs(arrowTurn) > 0.01) look(arrowTurn * 1.7 * dt, 0);
+    const ix = clamp1((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (world.move ? ax : 0) + touchWalk.x + padWalk.x);
+    const iz = clamp1((keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touchWalk.y + padWalk.y);
     const moving = free && (ix || iz);
     if (moving) active();
     const wk = world.walk || {};
@@ -673,14 +934,30 @@ export async function makeEngine({ audioModes }) {
       if (gy >= player.pos.y) player.pos.y += (gy - player.pos.y) * (1 - Math.exp(-dt * 14));
       else player.pos.y = Math.max(gy, player.pos.y - dt * (world.sink ?? 2.2));
       player.moved = Math.hypot(player.vel.x, player.vel.z);
+      // your feet: a step for every 0.78 m (a longer one when you run), heard on what lies under them
+      if (!state.auto && dt > 0) {
+        const s0 = Math.floor(stride);
+        stride += (player.moved * dt) / (0.78 + 0.09 * Math.max(0, player.moved - 3));
+        const under = typeof world.steps === 'function' ? world.steps(player.pos) : world.steps;
+        if (Math.floor(stride) !== s0 && player.moved > 0.6 && free && under) E.sfx?.foot(under, player.moved);
+        sway += ((opt.calm || world.steps === undefined ? 0 : Math.min(1, player.moved / 3.3)) - sway) * (1 - Math.exp(-dt * 6));
+      }
     }
     player.lookRate += ((dt > 0 ? lookAcc / dt : 0) - player.lookRate) * (1 - Math.exp(-dt * 6));
     lookAcc = 0;
 
     // Tune by the keys
     if (free) {
+      // (slow at first, to be exact with; held, it gathers speed)
       const z = (keys.KeyX ? 1 : 0) - (keys.KeyZ ? 1 : 0);
-      if (z) retune(z * dt * (keys.ShiftLeft ? 0.012 : 0.05));
+      zxHeld = z ? zxHeld + dt : 0;
+      if (z) retune(z * dt * (keys.ShiftLeft ? 0.012 : 0.04 + 0.13 * ease(Math.min(1, zxHeld / 1.8))));
+    }
+    if (toTurn) {
+      const d = Math.abs(toTurn) < 1e-5 ? toTurn : toTurn * (1 - Math.exp(-dt * 18));
+      tune.n = Math.max(0, Math.min(1, tune.n + d));
+      toTurn -= d;
+      tune.last = state.t;
     }
     if (dt > 0) tune.vel += ((tune.n - tune.prev) / dt - tune.vel) * (1 - Math.exp(-dt * 10));
     tune.prev = tune.n;
@@ -713,7 +990,7 @@ export async function makeEngine({ audioModes }) {
     camera.quaternion.setFromEuler(euler);
     // (a place that carries you may also turn your eye its own way: a stream over a sphere banks you with it)
     if (world.orient) world.orient(camera);
-    camera.position.set(player.pos.x, player.pos.y + (world.eye ?? EYE) + lift, player.pos.z);
+    camera.position.set(player.pos.x, player.pos.y + (world.eye ?? EYE) + lift - 0.016 * sway * (0.5 + 0.5 * Math.cos(stride * 2 * Math.PI)), player.pos.z);
     camera.updateMatrixWorld();
 
     // focus
@@ -728,15 +1005,24 @@ export async function makeEngine({ audioModes }) {
     focus.bokeh.value = (world.bokeh ? world.bokeh(focus.dist.value) : world.post?.bokeh ?? 0.5) * (canvas.height / 1080);
 
     // what you could act on
-    const h = (free && world.reach?.()) || (free && dragWord ? 'click and drag to look' : '') || (free && touchWord ? 'left thumb walks · drag to look' : '');
-    if (h !== hintNow) {
-      hintNow = h;
-      hintEl.textContent = h;
+    const r = free ? world.reach?.() : '';
+    const now = r && !r.wait; // (a word is something a click does now; { w, wait } is said to be coming)
+    const h = (r && (r.w || r)) || (free && dragWord ? 'click and drag to look' : '') || (free && touchWord ? 'left thumb walks · drag to look' : '');
+    const hk = `${now ? 1 : 0}${state.device}${h}`;
+    if (hk !== hintNow) {
+      hintNow = hk;
+      if (h) hintWord.textContent = h;
+      hintKey.textContent = { touch: 'tap', pad: 'A' }[state.device] ?? 'click';
       hintEl.classList.toggle('on', !!h);
+      hintEl.classList.toggle('now', !!now);
+      dotEl.classList.toggle('now', !!now);
+      dotEl.classList.toggle('near', !!r && !now);
     }
+    dotEl.classList.toggle('on', free);
+    E.guide?.frame(dt);
     showLeave();
     sayStep();
-    pipeline.render();
+    if (!blind) draw();
   }
 
   /* ───────── the loop, and the frame rate as it really is ───────── */
@@ -747,7 +1033,8 @@ export async function makeEngine({ audioModes }) {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (state.hold || innerWidth < 8 || innerHeight < 8) return;
+    if (state.paused || !state.started) readPad(dt);
+    if (state.hold || state.paused || state.waiting || innerWidth < 8 || innerHeight < 8) return;
     times.push(now);
     if (times.length > 1200) times.shift();
     tick(dt);
@@ -866,10 +1153,24 @@ export async function makeEngine({ audioModes }) {
   const E = {
     THREE, renderer, camera, canvas, pipeline, params, DEBUG, Q, quality, backend,
     state, player, tune, rest, keys, focus, fx, pixelAngle, worlds, save,
-    say, note, go, teleport, active, waitCard, begin, tick,
+    say, note, go, enter, teleport, active, waitCard, begin, tick, opt, pause, turn, once,
+    /** Draws Tune to a place on the dial. */
+    turnTo: (n) => turn((n - tune.n) / Math.max(0.4, 1 - 0.6 * (E.guide?.near ?? 0) ** 3)),
+    /** Sets one of the player's settings, and keeps it. */
+    setOpt: (k, v) => {
+      opt[k] = v;
+      try {
+        localStorage.setItem(OPT_KEY, JSON.stringify(opt));
+      } catch {}
+      if (k === 'bright') (fx.gamma.value = 1 / v), tick(0, true);
+      if (k === 'calm' && world) applyPost(world);
+      audio?.levels();
+      E.music?.levels();
+    },
     home: () => go(HOME()),
     get world() { return world; },
     get audio() { return audio; },
+    get noteOpen() { return !!noteOpen; },
     get bloom() { return bloomPass; },
     add: (w) => ((worlds[w.name] = w), w),
   };

@@ -240,7 +240,6 @@ export function makePlant(E, place) {
       E.audio?.set({ air: 0.35 + 0.3 * sunUp + 0.3 * wet, airHz: 200 + 500 * s.facing + 900 * wet, drone: 0.3, droneHz: 49.0, sand: wet * 0.6, rest: 0 });
     },
 
-    reach: () => (s.phase === 'grow' && s.slow > 5 ? 'turn to the light' : ''),
     focus: () => 30,
     status: () => `${s.phase} day ${s.day} h ${s.h.toFixed(2)} grow ${s.grow.toFixed(2)} facing ${s.facing.toFixed(2)} water ${s.water.toFixed(2)}`,
     /** For stills. */

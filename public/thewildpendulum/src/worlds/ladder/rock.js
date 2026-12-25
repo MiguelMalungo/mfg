@@ -139,6 +139,8 @@ export function makeRock(E, place) {
     arrive: { h: 0, dur: 0.1 },
     eye: 0,
     s, u, place,
+    /** The traveller is near enough for your one small trick. */
+    trickNow: () => s.phase === 'spirit' && !s.tricked && s.cam > 0.8 && Math.hypot(visitor.x, visitor.z) < 34,
 
     enter() {
       Object.assign(s, { t: 0, phase: 'learn', pt: 0, h: 0.2, yr: 0.1, day: 0, dayLen: 12, blur: 0, W: 0, G: 0, nextVisit: 0, wasNight: true, cam: 0, tricked: false, gather: 0, done: false, said: false, left: false });
@@ -323,13 +325,13 @@ export function makeRock(E, place) {
 
     reach() {
       if ((s.phase === 'learn' || s.phase === 'ages') && asking()) return s.W > 0.12 ? 'give your warmth' : '';
-      if (s.phase === 'spirit' && !s.tricked && s.cam > 0.8 && Math.hypot(visitor.x, visitor.z) < 34) return 'play a trick';
+      if (world.trickNow()) return 'play a trick';
       return '';
     },
     act() {
       const v = asking();
       if ((s.phase === 'learn' || s.phase === 'ages') && v && s.W > 0.12) return void give(v);
-      if (s.phase === 'spirit' && !s.tricked && s.cam > 0.8 && Math.hypot(visitor.x, visitor.z) < 34) {
+      if (world.trickNow()) {
         // a whirl of gold dust in its path: it stops, and others come to see
         s.tricked = true;
         s.phase = 'gathered';

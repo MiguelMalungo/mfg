@@ -15,7 +15,7 @@
 import * as THREE from 'three/webgpu';
 import {
   uniform, vec2, vec3, float, positionWorld, normalWorld, cameraPosition, max, min, mix, smoothstep, exp, pow, dot, length,
-  normalize, fract, abs, atan, asin, floor, cos, sin, step, texture, fwidth, hash, mx_noise_float, mx_noise_vec3,
+  normalize, fract, abs, atan, asin, floor, cos, sin, step, texture, fwidth, hash, mx_noise_float, mx_noise_vec3, Fn, If,
 } from 'three/tsl';
 import { C, COL, PI } from '../../lib/look.js';
 import { clouds, mistPicture, mistOf } from '../../lib/air.js';
@@ -33,8 +33,8 @@ const TILE = 8;
 
 /** The colours of the hours, by how high the sun stands (the sine of its height). */
 const KEYS = [
-  { e: -0.3, zen: '#020609', mid: '#04101A', low: '#07141A', haze: '#091418', warm: '#000000', sun: '#000000', gl: [0.03, 0.045, 0.06], r: ['#050B0E', '#04080B', '#030609'], stars: 1 },
-  { e: -0.1, zen: '#061722', mid: '#0E2C3B', low: '#2B4450', haze: '#4A4A4C', warm: '#7A3A1C', sun: '#000000', gl: [0.09, 0.1, 0.13], r: ['#1B2932', '#111C23', '#0A1217'], stars: 0.55 },
+  { e: -0.3, zen: '#020609', mid: '#04101A', low: '#07141A', haze: '#091418', warm: '#000000', sun: '#000000', gl: [0.05, 0.078, 0.1], r: ['#08141A', '#060E13', '#040A0E'], stars: 1 },
+  { e: -0.1, zen: '#061722', mid: '#0E2C3B', low: '#2B4450', haze: '#4A4A4C', warm: '#7A3A1C', sun: '#000000', gl: [0.115, 0.14, 0.175], r: ['#1B2932', '#111C23', '#0A1217'], stars: 0.55 },
   { e: -0.02, zen: '#0C3346', mid: '#2B5F72', low: '#8C7F70', haze: '#C98E5C', warm: '#E8873E', sun: '#FF8A3C', gl: [0.3, 0.26, 0.26], r: ['#5C5A5E', '#34373E', '#1C2026'], stars: 0.08 },
   { e: 0.09, zen: '#145A72', mid: '#5C93A0', low: '#C8B18C', haze: '#EFC388', warm: '#FFC074', sun: '#FFD49A', gl: [0.98, 0.8, 0.6], r: ['#A9987F', '#7C6D5E', '#55483B'], stars: 0 },
   { e: 0.3, zen: '#0F6079', mid: '#4C8EA1', low: '#8DACAA', haze: '#C6C0A2', warm: '#000000', sun: '#FFE2B4', gl: [1, 1, 1], r: ['#93A8A6', '#7C8E88', '#6B6B5A'], stars: 0 },
@@ -155,6 +155,32 @@ export async function makePlace(E) {
     }
     return light;
   };
+  /**
+   * The Milky Way: a band of far stars and dust, tied to the stars and turning with them. It goes as the stars begin
+   * to draw their arcs (a night at a glance has no single place for it).
+   */
+  const GAL = new THREE.Vector3(0.62, 0.42, 0.46).normalize(); // its pole, among the stars
+  const milky = Fn(([d]) => {
+    const out = vec3(0).toVar();
+    const flat = vec2(dot(d, vM), dot(d, vW));
+    const cs = cos(u.spin), sn = sin(u.spin);
+    const e = vec3(flat.x.mul(cs).add(flat.y.mul(sn)), flat.y.mul(cs).sub(flat.x.mul(sn)), dot(d, vP)).toVar();
+    const lat0 = dot(e, vec3(GAL.x, GAL.y, GAL.z)).toVar();
+    // (layers of noise, and dear: none of them is worked out by day, under the horizon, or away from the band)
+    If(u.stars.greaterThan(0.35).and(u.trail.lessThan(0.35)).and(d.y.greaterThan(0.02)).and(abs(lat0).lessThan(0.6)), () => {
+      const broad = mx_noise_vec3(e.mul(3.4)).toVar(); // (three at the price of two: its clouds, its lanes, and how it wanders)
+      const lat = lat0.add(broad.z.mul(0.05)).toVar();
+      const cloud = broad.x.mul(0.5).add(mx_noise_float(e.mul(9.5)).mul(0.36)).mul(0.5).add(0.5).toVar();
+      const wide = exp(lat.mul(lat).mul(-13)), core = exp(lat.mul(lat).mul(-70)).toVar();
+      // (dark lanes of dust lie along its middle, broken and thin)
+      const lane = smoothstep(0.5, 0.72, broad.y.mul(0.5).add(0.5).add(core.mul(0.1))).mul(core);
+      // the far stars themselves, too many and too faint to be told apart: a fine dust, brighter toward the middle
+      const dust = pow(mx_noise_float(e.mul(310)).mul(0.5).add(0.5), 5).mul(5).mul(float(1).sub(u.soft.mul(0.6)).max(0));
+      const col = mix(C('#6E93AC'), C('#E6D6B8'), core.mul(0.7).add(cloud.sub(0.5).mul(0.6)).clamp(0, 1));
+      out.assign(col.mul(wide.mul(0.13).add(core.mul(0.24))).mul(cloud.mul(cloud).mul(1.5).add(0.4)).mul(dust.mul(0.55).add(0.62)).mul(float(1).sub(lane.mul(0.6))).mul(smoothstep(0.35, 0.02, u.trail)).mul(smoothstep(0.6, 0.46, abs(lat0))));
+    });
+    return out;
+  });
   /** The sky the way d: its colours by height, the warm side at dusk, the sun, the stars, and the ranges. */
   const skyAt = (d, { ranges = true } = {}) => {
     const up = d.y.max(0);
@@ -182,6 +208,7 @@ export async function makePlace(E) {
     // the stars (hidden where the cloud is)
     const st = starsAt(d).mul(u.stars).mul(smoothstep(0.0, 0.1, up)).mul(float(1).sub(u.soft.mul(0.85))).mul(float(1).sub(body.mul(0.9)));
     col = col.add(mix(vec3(0.82, 0.9, 1.0), COL.glow, u.starGold).mul(st));
+    col = col.add(milky(d).mul(smoothstep(0.35, 1.0, u.stars)).mul(smoothstep(0.02, 0.3, up)).mul(float(1).sub(u.soft.mul(0.5))).mul(float(1).sub(body.mul(0.9))));
     // (a life that sees little colour sees little in the sky too)
     const washed = (c) => mix(c, vec3(0.9, 0.98, 1.08).mul(dot(c, vec3(0.3, 0.55, 0.15))), u.grey.mul(0.8));
     if (!ranges) return washed(col).mul(u.gain);
@@ -192,7 +219,9 @@ export async function makePlace(E) {
     const h0 = ridge(0.016, 0.085, 2.2, 3.1);
     const h1 = ridge(0.004, 0.125, 3.6, 17.4);
     const h2 = ridge(-0.05, 0.24, 5.5, 41.0);
-    const mist = (c, k) => mix(c, u.haze, float(k).mul(smoothstep(0.1, 0.0, up)));
+    // (and their feet stand in the haze of the plain: no hard line where they meet it)
+    const foot = smoothstep(0.024, 0.0, up).mul(0.86);
+    const mist = (c, k) => mix(c, u.haze, max(float(k).mul(smoothstep(0.1, 0.0, up)), foot));
     col = mix(col, mist(u.r0, 0.5), smoothstep(h0.add(aa), h0.sub(aa), d.y));
     col = mix(col, mist(u.r1, 0.3), smoothstep(h1.add(aa), h1.sub(aa), d.y));
     col = mix(col, mist(u.r2, 0.12), smoothstep(h2.add(aa), h2.sub(aa), d.y));

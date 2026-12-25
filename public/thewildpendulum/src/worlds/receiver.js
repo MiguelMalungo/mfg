@@ -192,6 +192,7 @@ export default async function makeReceiver(E) {
     eye: EYE,
     move: null,
     s, u, hall, tree, sparks, masks,
+    STATIONS: AT,
 
     enter() {
       reset();
@@ -314,10 +315,7 @@ export default async function makeReceiver(E) {
 
     reach() {
       if (s.ride) return '';
-      if (s.stage === 2) return s.quiet < 0.5 && s.tStage > 5 ? TXR.ui.still : '';
-      if (s.stage === 3) return sparks.inView(0.6) ? TXR.ui.follow : s.quiet < 0.5 ? TXR.ui.still : '';
-      if (s.stage === 5) return s.quiet < 0.5 ? (s.tStage > 20 ? TXR.ui.loud : '') : s.sel < 0.5 && s.tStage > 24 ? TXR.ui.faint : '';
-      if (s.stage === 7) return s.last && !s.done ? TXR.ui.watch : '';
+      if (s.stage === 3 && sparks.inView(0.6)) return TXR.ui.follow;
       return '';
     },
     act() {

@@ -81,7 +81,7 @@ export async function makeMist(E, opts) {
 /** The mist's picture, to be waited for once by a place that then makes several mists at once (mistOf). */
 export const mistPicture = () => mistPic();
 /** The same as makeMist, at once, for a picture already there. */
-export function mistOf(E, pic, { count, place, light, reach = 40, cool = ['#06272F', '#3F97A0'], warm = ['#7C4B1E', '#FFE2B2'], fade = null, tint = null, near = [14, 54], order = 4, along = null }) {
+export function mistOf(E, pic, { count, place, light, reach = 40, cool = ['#06272F', '#3F97A0'], warm = ['#7C4B1E', '#FFE2B2'], fade = null, tint = null, near = [14, 54], order = 4, along = null, soft = 0.8 }) {
   const strength = uniform(1);
   const geo = new THREE.PlaneGeometry(1, 1);
   const aCell = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4); // where in the picture, how warm, how thick
@@ -95,7 +95,7 @@ export function mistOf(E, pic, { count, place, light, reach = 40, cool = ['#0627
     // edge: seen small and flat, the picture's squares would otherwise run into one another and show a line)
     const t = texture(pic, uv().mul(0.94).add(0.03).mul(vec2(0.25, 0.5)).add(cell.xy));
     const e = uv().sub(0.5).abs().mul(2);
-    const edge = smoothstep(1.0, 0.8, e.x).mul(smoothstep(1.0, 0.8, e.y));
+    const edge = smoothstep(1.0, soft, e.x).mul(smoothstep(1.0, soft, e.y)); // (soft: where the fading begins)
     const c = (hex) => vec3(...new THREE.Color(hex).toArray());
     const col = mix(mix(c(cool[0]), c(cool[1]), t.r), mix(c(warm[0]), c(warm[1]), t.r), cell.z);
     const tinted = tint ? col.mul(tint) : col;

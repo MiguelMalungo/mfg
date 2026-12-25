@@ -113,10 +113,16 @@ export default async function makeJoke(E) {
   // of the coming light, brighter as the dawn comes on.
   const dawnCloud = (d, base) => {
     const up = d.y.max(0);
-    const cl = clouds(normalize(vec3(d.x, up, d.z)), u.t, vec3(0, 0.08, -0.997), { scale: 3.1, bend: 0.5, low: -0.1, high: 0.5 });
-    const body = cl.cloud.mul(smoothstep(0.012, 0.07, up)).mul(float(1).sub(smoothstep(0.1, 0.6, up)).mul(0.85).add(0.15)).mul(smoothstep(0.04, 0.35, u.dawn));
-    const cloudCol = mix(C('#123F47'), C('#F7DDA6'), cl.lit.mul(0.8).add(0.2)).mul(smoothstep(0.05, 0.6, u.dawn).mul(0.85).add(0.15));
-    return mix(base, cloudCol, body.mul(0.8));
+    // (long banks, not billows: the dome is pressed flat before the cloud is laid on it. Each has a dark body of the sky's
+    // own teal, and only the side toward the light under the horizon is gold: the nearer to that light, the more)
+    const dn = normalize(vec3(d.x, up, d.z));
+    const cl = clouds(vec3(dn.x, dn.y.mul(2.5), dn.z), u.t, vec3(0, 0.12, -0.997), { scale: 2.5, bend: 0.32, low: 0.02, high: 0.62, reach: 0.12, octaves: 6 });
+    const body = cl.cloud.mul(smoothstep(0.01, 0.09, up)).mul(float(1).sub(smoothstep(0.12, 0.62, up)).mul(0.8).add(0.2)).mul(smoothstep(0.04, 0.35, u.dawn));
+    const toward = max(dot(dn, vec3(0, 0.12, -0.9928)), 0).pow(2.2).mul(0.75).add(0.25);
+    const edge = smoothstep(0.5, 0.98, cl.lit).mul(toward);
+    const shade = mix(C('#0F3A42'), C('#4F8E86'), cl.lit.mul(0.55).add(smoothstep(0.35, 0.0, up).mul(0.45)));
+    const cloudCol = mix(shade, C('#FFE2AB'), edge.mul(0.92)).mul(smoothstep(0.05, 0.6, u.dawn).mul(0.85).add(0.15));
+    return mix(base, cloudCol, body.mul(0.78));
   };
   const skyAt = Fn(([d]) => {
     const col = vec3(skyEarly(d)).toVar();
@@ -190,6 +196,7 @@ export default async function makeJoke(E) {
     // the light under the tree
     col = col.add(GOLD.mul(exp(length(q).mul(-0.09))).mul(u.grow).mul(0.25));
     m.colorNode = col.mul(exp(far.mul(-0.00035)));
+    m.userData.mirror = true; // (see ask, engine.js)
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), m);
     mesh.rotation.x = -PI / 2;
     scene.add(mesh);
@@ -642,33 +649,103 @@ export default async function makeJoke(E) {
     };
     sparkle(0, 0);
 
-    // the ledge at the foot of the hands, and the cup on it
-    const lm = new THREE.MeshBasicNodeMaterial();
-    lm.fog = false;
+    // The ledge at the foot of the hands, and the cup on it. It is a ledge of the home room's: a slab of the same teal
+    // stone, its edge gilt and worn, on a narrower foot; and let into its top, in gold, the rings that run out from the
+    // still point, with the cup standing at their middle. (Made again 2026-12-24: it was a plain box.)
+    const CUPK = 1.42; // (a little larger than life: it is what you have come for, and it is seen from across the sea)
+    const table = new THREE.Group();
+    table.position.set(0, 0, FZ + 9);
     {
-      // a block of the same teal stone as the home room, lit warm from the light above it; its top edge gilt
-      const up = step(0.5, normalWorld.y);
-      const grain = texture(wallPic, mix(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y), positionWorld.xz, up).mul(0.42)).rgb;
-      const edge = smoothstep(0.93, 0.985, positionLocal.y.add(0.5)).mul(float(1).sub(up));
-      lm.colorNode = mix(grain.mul(mix(C('#3E8E92'), C('#C9A46A'), 0.3)).mul(mix(float(0.55), float(1.15), up)), C('#D8A654'), edge.mul(0.8)).mul(1.25).mul(u.faces);
+      const TOP = 1.0, THICK = 0.085;
+      const stoneMat = (slab) => {
+        const m = new THREE.MeshBasicNodeMaterial();
+        m.fog = false;
+        const p = positionWorld, n = normalWorld;
+        const up = step(0.5, n.y);
+        const L = normalize(uOrb.sub(p)), V = normalize(cameraPosition.sub(p));
+        const grain = texture(wallPic, mix(vec2(p.x.add(p.z), p.y), p.xz, up).mul(0.42)).rgb;
+        // lit warm from the light above and behind it; what faces you has only the teal of the cloud
+        const lam = max(dot(n, L), 0);
+        const stone = grain.mul(C('#3E8E92').mul(up.mul(0.35).add(0.62)).add(C('#FFD9A0').mul(lam).mul(0.75)));
+        if (!slab) {
+          // (the slab's own shadow lies on the foot, and the foot goes down into the mist)
+          const under = smoothstep(0.3, 0.0, float(TOP - THICK).sub(p.y));
+          m.colorNode = stone.mul(under.mul(-0.72).add(1)).mul(smoothstep(-0.1, 0.75, p.y).mul(0.6).add(0.4)).mul(1.2).mul(u.faces);
+          return m;
+        }
+        const r = length(p.xz.sub(vec2(0, FZ + 9)));
+        const cupR = 0.0795 * CUPK;
+        const rings = fineLine(r.max(0.02).log().div(Math.log(1.24)).sub(u.t.mul(0.11)), 0.1);
+        const inlay = rings.line.mul(rings.dim).mul(up).mul(smoothstep(cupR * 1.12, cupR * 1.5, r)).mul(smoothstep(1.15, 0.45, r));
+        const pool = exp(r.mul(r).mul(-3.2)).mul(up);
+        const shade = float(1).sub(exp(r.div(cupR).pow(2).mul(-0.75)).mul(0.72).mul(up)); // (where the saucer stands)
+        // the edge: gold leaf over the stone, rubbed through where hands have been
+        const side = float(1).sub(up);
+        const leaf = smoothstep(0.31, 0.45, n2(vec2(p.x.add(p.z).mul(4.3), p.y.mul(46))).mul(0.5).add(n2(vec2(p.x.add(p.z).mul(31), p.y.mul(90))).mul(0.5)));
+        const Hh = normalize(L.add(V));
+        const gold = C('#B98A45').mul(p.y.sub(TOP - THICK).div(THICK).mul(0.6).add(0.45)).add(C('#FFE3AE').mul(pow(max(dot(n, Hh), 0), 8)).mul(0.5));
+        const lip = smoothstep(TOP - 0.007, TOP - 0.002, p.y).mul(side); // (and the arris itself shines)
+        m.colorNode = mix(stone, gold, side.mul(leaf.mul(0.9)))
+          .mul(shade)
+          .add(grain.mul(C('#FFDDA6')).mul(pool).mul(0.8).mul(shade))
+          .add(COL.glow.mul(inlay).mul(pool.mul(0.9).add(0.45)))
+          .add(COL.glow.mul(lip).mul(0.55))
+          .mul(1.2).mul(u.faces);
+        return m;
+      };
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(2.2, THICK, 1.1), stoneMat(true));
+      slab.position.y = TOP - THICK / 2;
+      const footOf = new THREE.Mesh(new THREE.BoxGeometry(1.92, TOP - THICK, 0.84), stoneMat(false));
+      footOf.position.y = (TOP - THICK) / 2;
+      table.add(slab, footOf);
+
+      // the cup: porcelain, thin at the lip, a gilt line round it and round its saucer; the light stands behind it, so
+      // its edge burns and its near side is in shade
+      const glaze = (gilt) => {
+        const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+        m.fog = false;
+        const p = positionWorld, n = normalWorld;
+        const L = normalize(uOrb.sub(p)), V = normalize(cameraPosition.sub(p));
+        const half = dot(n, L).mul(0.5).add(0.5);
+        const shine = pow(max(dot(n, normalize(L.add(V))), 0), 70);
+        const rimLight = pow(float(1).sub(max(dot(n, V), 0)), 3).mul(half);
+        const body = mix(C('#8D8E78'), C('#FFF0D2'), smoothstep(0.08, 0.9, half)).mul(0.96);
+        const g = gilt ? gilt(positionLocal) : float(0);
+        m.colorNode = mix(body, C('#C08F42').mul(half.mul(0.9).add(0.35)), g).add(C('#FFF1D4').mul(shine.mul(1.1).add(rimLight.mul(0.55)))).mul(u.faces);
+        return m;
+      };
+      const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 72), mat);
+      const set = new THREE.Group();
+      set.scale.setScalar(CUPK);
+      set.position.y = TOP;
+      set.rotation.y = -0.35; // (its handle toward your right hand)
+      const line = (a, b) => smoothstep(a - 0.0006, a, b).mul(smoothstep(a + 0.0042, a + 0.0036, b));
+      const saucer = lathe([[0, 0], [0.03, 0], [0.033, 0.0022], [0.037, 0.0026], [0.058, 0.0072], [0.0765, 0.0142], [0.0795, 0.0165], [0.0785, 0.018], [0.0755, 0.0172], [0.057, 0.0102], [0.039, 0.0062], [0.034, 0.0072], [0.031, 0.0056], [0, 0.0054]], glaze((q) => line(0.0735, length(q.xz))));
+      const FOOT = 0.0056;
+      const cup = lathe([[0, 0.002], [0.024, 0.002], [0.0255, 0], [0.0285, 0], [0.0295, 0.004], [0.0285, 0.0075], [0.037, 0.0165], [0.0465, 0.032], [0.0525, 0.05], [0.0555, 0.068], [0.057, 0.084], [0.0574, 0.0868], [0.0566, 0.0882], [0.0554, 0.0868], [0.0538, 0.068], [0.0505, 0.05], [0.0445, 0.0335], [0.034, 0.0195], [0.018, 0.012], [0, 0.011]], glaze((q) => smoothstep(0.0815, 0.0822, q.y)));
+      cup.position.y = FOOT;
+      const curve = new THREE.CatmullRomCurve3([[0.0535, 0.07], [0.066, 0.0765], [0.0795, 0.0705], [0.083, 0.055], [0.074, 0.038], [0.06, 0.0295], [0.0465, 0.0305]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+      const handle = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, 0.0042, 14), glaze(null));
+      handle.scale.z = 1.35; // (flatter than round, as a handle is)
+      handle.position.y = FOOT;
+      // the coffee: nearly black, a brown line where it meets the cup, and the held light lying in it
+      const cfm = new THREE.MeshBasicNodeMaterial();
+      cfm.fog = false;
+      {
+        const p = positionWorld;
+        const r = length(positionLocal.xy).div(0.0552);
+        const V = normalize(cameraPosition.sub(p));
+        const wav = vec2(n2(p.xz.mul(60).add(u.t.mul(0.5))), n2(p.zx.mul(60).sub(u.t.mul(0.4)))).sub(0.5).mul(0.05);
+        const back = reflect(V.negate(), normalize(vec3(wav.x, 1, wav.y)));
+        const seenLight = pow(max(dot(back, normalize(uOrb.sub(p))), 0), 26);
+        cfm.colorNode = mix(C('#160A04'), C('#7A451D'), smoothstep(0.8, 1, r)).add(C('#FFDFA6').mul(seenLight).mul(1.1)).add(C('#2C6A6C').mul(0.12)).mul(u.faces);
+      }
+      const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.0552, 48), cfm);
+      coffee.rotation.x = -PI / 2;
+      coffee.position.y = FOOT + 0.0785;
+      set.add(saucer, cup, handle, coffee);
+      table.add(set);
     }
-    const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.1), lm);
-    ledge.position.set(0, 0.5, FZ + 9);
-    const cm = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-    cm.fog = false;
-    const Vd = normalize(cameraPosition.sub(positionWorld));
-    cm.colorNode = mix(C('#3A2A12'), C('#E9C98E'), pow(max(dot(normalWorld, Vd), 0), 0.7)).mul(1.2).add(COL.glow.mul(pow(float(1).sub(max(dot(normalWorld, Vd), 0)), 3)).mul(0.5));
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.1, 32, 1, true), cm);
-    cup.position.set(0, 1.05, FZ + 9);
-    const base = new THREE.Mesh(new THREE.CircleGeometry(0.04, 24), cm);
-    base.rotation.x = -PI / 2;
-    base.position.set(0, 1.002, FZ + 9);
-    const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.052, 24), new THREE.MeshBasicNodeMaterial({ color: 0x120a04 }));
-    coffee.rotation.x = -PI / 2;
-    coffee.position.set(0, 1.088, FZ + 9);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 8, 24, PI), cm);
-    handle.rotation.z = -PI / 2;
-    handle.position.set(0.058, 1.05, FZ + 9);
     // steam: a few soft threads rising
     const sm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     sm.fog = false;
@@ -678,8 +755,8 @@ export default async function makeJoke(E) {
     sm.opacityNode = exp(sv.x.sub(0.5).sub(curl).pow(2).mul(-60)).mul(sin(sv.y.mul(PI))).mul(n2(vec2(sv.y.mul(4).sub(u.t.mul(0.9)), 2)).mul(0.7).add(0.3)).mul(0.5);
     if (E.Q.full) leaveLayers(sm);
     const steam = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.5), sm);
-    steam.position.set(0, 1.36, FZ + 9);
-    grp.add(ledge, cup, base, coffee, handle, steam);
+    steam.position.set(0, 1.4, FZ + 9);
+    grp.add(table, steam);
     grp.visible = false;
     scene.add(grp);
     atmos(0, 0);
@@ -704,7 +781,8 @@ export default async function makeJoke(E) {
     arrive: { h: 0, dur: 0.1 },
     walk: { speed: 3.3, run: 6.5 },
     tuneScale: 1.2,
-    s, u,
+    s, u, bob, cupAt: faces.cupAt,
+    steps: '', // (each step here drops a ring, and is heard as a drop)
 
     enter() {
       Object.assign(s, { t: 0, phase: 'dark', pt: 0, walked: 0, lx: player.pos.x, lz: player.pos.z, since: 0, nd: 0, grow: 0, th: 0.5, dir: -1, ride: 0, still: 0, flash: 0, said: {}, homeAt: 0 });
@@ -906,11 +984,8 @@ export default async function makeJoke(E) {
       }
     },
     reach() {
-      if (s.phase === 'dark' && s.pt > 8) return 'walk';
-      if (s.phase === 'seed') return Math.hypot(player.pos.x, player.pos.z) < 3.4 ? 'plant the seed' : s.pt > 10 ? 'go to the seed' : '';
-      if (s.phase === 'currents' && s.pt > 12 && Math.abs(u.meet.value) >= 3.5) return u.meet.value < 0 ? 'tune: bring them to the tree (higher)' : 'tune: bring them to the tree (lower)';
-      if (s.phase === 'pendulum' && Math.abs(s.th) < 0.2) return 'take hold';
-      if (s.phase === 'top' && !s.flash && rest.amt < 0.5 && s.pt > 3) return 'be still';
+      if (s.phase === 'seed') return Math.hypot(player.pos.x, player.pos.z) < 3.4 ? 'plant the seed' : '';
+      if (s.phase === 'pendulum') return Math.abs(s.th) < 0.2 ? 'take hold' : { w: 'wait until it is at the bottom', wait: true };
       if (s.phase === 'faces' && Math.hypot(player.pos.x - faces.cupAt.x, player.pos.z - faces.cupAt.z) < 2.6) return 'drink';
       return '';
     },

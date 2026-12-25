@@ -33,7 +33,6 @@ import { C, COL, PI, fineLine, zeroLine, ease, clamp01, leaveLayers, toHalf } fr
 import { TX } from '../texts.js';
 import { hzOf, noteOf, MODES } from './plain.js';
 import { makeMist } from '../lib/air.js';
-import { makeLeaveGround } from '../lib/leaveground.js';
 
 const DIR = './assets/pond/';
 const SIM = { x0: -24.5, z0: -32.0, size: 46.0 }; // the square the water and its waves are worked out on
@@ -772,6 +771,7 @@ export default async function makePond(E) {
   scene.add(refl.target);
   const WK = { mirror: uniform(0.92), bed: uniform(1.0), silt: uniform(2.2), breath: uniform(0.0012), body: uniform(0.06) };
   const waterMat = new THREE.MeshBasicNodeMaterial();
+  waterMat.userData.mirror = true; // (see ask, engine.js)
   {
     const p = positionWorld;
     const suv = vec2(p.x.sub(SIM.x0), p.z.sub(SIM.z0)).div(SIM.size);
@@ -1470,12 +1470,6 @@ export default async function makePond(E) {
     u.skyK.value = 1 - 0.8 * s.unseen;
   };
 
-  // The word "leave" at the top right of the view was faint here: dim gold over bright trees, pale walls and sky,
-  // wherever you stand. So it has a dark ground under it in this place always (lib/leaveground.js; none of it
-  // shows while the word does not). Shown the word over the trees and asked on 2026-11-30 "Give the "leave" word
-  // the same dark ground in the pond?", the owner answered "Yes, the pond too".
-  const leaveGround = makeLeaveGround();
-
   const world = {
     name: 'pond',
     title: 'The Still Pond',
@@ -1486,20 +1480,30 @@ export default async function makePond(E) {
     walk: { speed: 2.6, run: 5 },
     restReach: 40,
     s, u, wu, hu, LAY, shafts, shaftU, flowers, LK, GK, TK, WK, GLK, FK, CK, LFK, mist, ...world_, water, refl, envRT, takeMirrorPicture, fields, splash, stepWaves, showWaves, stillWaves, waveAt,
-    NOTE, T_ANGLE, // (the music follows these: music.js, DRIVE.pond)
+    NOTE, T_ANGLE, DOOR, // (the music and the guide follow these: music.js, DRIVE.pond; goals.js)
+    steps: (p) => (groundH(p.x, p.z) < -0.04 ? '' : 'sand'), // (wading, you are heard already: each step a drip)
+    /** The piece of glass nearest you that hangs within reach of a hand: [x, y, z] (goals.js points at it). */
+    aShard: () => {
+      const { SHARDS } = shardMesh.userData;
+      let best = null, bd = 1e9;
+      for (let k = 0; k < SHARDS; k++) {
+        const p = shardPlace(k, tmp);
+        const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z) + (p.y > 2.4 || p.y < 0.5 ? 40 : 0);
+        if (d < bd) (bd = d), (best = [p.x, p.y, p.z]);
+      }
+      return best;
+    },
 
-    enter() {
+    async enter() {
       reset();
       applyLook();
-      takeMirrorPicture();
       tune.n = 0.33;
       tune.prev = 0.33;
-      leaveGround.lay(true);
+      await E.once(takeMirrorPicture);
     },
 
     update(dt) {
       s.t += dt;
-      leaveGround.show(1);
       u.t.value = s.t;
       u.frame.value = (u.frame.value + 1) % 64;
       // the leaves stir: the gaps drift, very slowly
@@ -1660,9 +1664,6 @@ export default async function makePond(E) {
 
     reach() {
       if (s.stage === 1 || s.stage === 7) return s.thrown - s.landed < 1 && aim() ? TXP.ui.drop : '';
-      if ((s.stage === 2 || s.stage === 3) && rest.amt < 0.3 && s.frozen === 0) return TXP.ui.freeze;
-      if (s.stage === 4) return TXP.ui.shine;
-      if (s.stage === 5) return TXP.ui.sound;
       if (s.stage === 6 && s.held < 0 && s.shat > 0.9 && nearShard() >= 0) return TXP.ui.hold;
       return '';
     },
@@ -1726,7 +1727,6 @@ export default async function makePond(E) {
     bokeh: () => (s.held >= 0 && s.stage === 6 ? 1.6 : 0.25),
     leave() {
       reset();
-      leaveGround.lay(false);
     },
     status: () => `stage ${s.stage} thrown ${s.thrown} rest ${s.restHeld.toFixed(1)} rise ${s.rise.toFixed(2)} flare ${s.flare.toFixed(2)} shat ${s.shat.toFixed(2)} unseen ${s.unseen.toFixed(2)}`,
 

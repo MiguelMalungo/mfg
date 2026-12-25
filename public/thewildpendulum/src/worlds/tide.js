@@ -385,6 +385,7 @@ export default async function makeTide(E) {
       .add(COL.lit.mul(restRings(p)).mul(0.3));
     const g = new THREE.CircleGeometry(DUNE_R + 70, 96);
     g.rotateX(-PI / 2);
+    m.userData.mirror = true; // (see ask, engine.js)
     const water = new THREE.Mesh(g, m);
     water.position.set(MID.x, 0, MID.z);
     scene.add(water);
@@ -727,7 +728,8 @@ export default async function makeTide(E) {
     walk: { speed: 3.3, run: 6.5 },
     restReach: 40,
     tuneScale: 1.2,
-    s, u, TURN, heart, earth,
+    s, u, TURN, TREE, HEART, heart, earth,
+    steps: 'water',
 
     enter() {
       Object.assign(s, { t: 0, stage: 0, tStage: 0, phase: 0, beats: 0, inStep: 0, lockT: 0, still: 0, done: false, said6: false, homeAt: 0, ages: [-10, -10, -10], echoed: [true, true, true], jostled: [true, true, true], jostleT: 9 });
@@ -765,17 +767,17 @@ export default async function makeTide(E) {
         s.echoed.length = 3;
         s.jostled.unshift(false);
         s.jostled.length = 3;
-        if (dt > 0) E.audio?.tick(0.5);
+        if (dt > 0) E.sfx?.heart(1);
       }
       s.jostleT += dt;
       for (let i = 0; i < 3; i++) {
         u.ages[i].value = s.ages[i];
         // the ring is at the tree: its crown is jostled
-        if (!s.jostled[i] && s.ages[i] >= TURN / 2) (s.jostled[i] = true), (s.jostleT = s.ages[i] - TURN / 2);
+        if (!s.jostled[i] && s.ages[i] >= TURN / 2) (s.jostled[i] = true), (s.jostleT = s.ages[i] - TURN / 2), dt > 0 && E.sfx?.leaves();
         // the echo is home again
         if (!s.echoed[i] && s.ages[i] >= TURN) {
           s.echoed[i] = true;
-          if (dt > 0 && off > 0.05) E.audio?.tick(0.22);
+          if (dt > 0 && off > 0.05) E.sfx?.heart(0.42);
         }
       }
       u.beats.value = s.beats + s.phase;

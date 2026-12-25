@@ -7,7 +7,7 @@
  *   loudness are simply added, so the beat is real acoustics, not an effect.
  * Other places: air (a low moving noise), a drone (two low notes a hair apart), a whirr while time is turned, a tick.
  */
-export function makeAudio(modes) {
+export function makeAudio(modes, opt = {}) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const master = ctx.createGain();
   master.gain.value = 0;
@@ -41,6 +41,20 @@ export function makeAudio(modes) {
   // (recordings take the sound from here)
   const tap = ctx.createMediaStreamDestination();
   master.connect(tap);
+  // the short sounds (sfx.js) go round the hush of Rest, or a step finished by standing still would not be heard; they
+  // have the same echo behind them
+  const fx = ctx.createGain();
+  const fxOut = ctx.createGain();
+  const fxSend = ctx.createGain();
+  fxSend.gain.value = 0.55;
+  fx.connect(fxOut);
+  fx.connect(fxSend).connect(conv);
+  fxOut.connect(ctx.destination);
+  fxOut.connect(tap);
+  const vol = () => opt.sound ?? 1;
+  fxOut.gain.value = 0.85 * vol();
+  let ducked = false; // the list of puzzles is open
+  let bed = 0.45; // how much of the room's tone and hum is left (sfx.js turns it down while the songs play)
 
   const osc = (type, f, g, to) => {
     const o = ctx.createOscillator();
@@ -133,7 +147,18 @@ export function makeAudio(modes) {
     tap,
     start() {
       ctx.resume();
-      master.gain.setTargetAtTime(0.7, ctx.currentTime, 1.2);
+      master.gain.setTargetAtTime(0.7 * vol(), ctx.currentTime, 1.2);
+    },
+    fx,
+    bed: (v) => (bed = v),
+    duck(on) {
+      ducked = on;
+      master.gain.setTargetAtTime(on ? 0 : 0.7 * vol(), ctx.currentTime, 0.15);
+    },
+    /** The player has moved the loudness. */
+    levels() {
+      fxOut.gain.setTargetAtTime(0.85 * vol(), ctx.currentTime, 0.05);
+      if (!ducked) master.gain.setTargetAtTime(0.7 * vol(), ctx.currentTime, 0.05);
     },
     /**
      * Everything is 0..1 unless it says otherwise, and anything left out falls silent.
@@ -147,16 +172,16 @@ export function makeAudio(modes) {
       mine.gain.setTargetAtTime(0.2 * mg, t, 0.3);
       plate.forEach((g, i) => g.gain.setTargetAtTime(pl ? 0.02 + 0.2 * pl[i] : 0, t, 0.25));
       sand.gain.setTargetAtTime(0.05 * sd, t, 0.3);
-      air.gain.setTargetAtTime(0.5 * ag, t, 0.6);
+      air.gain.setTargetAtTime(0.5 * ag * bed, t, 0.6);
       airLp.frequency.setTargetAtTime(airHz, t, 0.5);
-      drone.gain.setTargetAtTime(0.12 * dg, t, 0.8);
+      drone.gain.setTargetAtTime(0.12 * dg * bed, t, 0.8);
       d1.o.frequency.setTargetAtTime(droneHz, t, 0.4);
       d2.o.frequency.setTargetAtTime(droneHz * 1.0073, t, 0.4);
       d3.o.frequency.setTargetAtTime(droneHz * 2.005, t, 0.4);
       whirr.gain.setTargetAtTime(0.1 * wg, t, 0.08);
       whirrBp.frequency.setTargetAtTime(whirrHz, t, 0.08);
       hush.frequency.setTargetAtTime(9000 - 8300 * rest, t, 0.35);
-      master.gain.setTargetAtTime(0.7 - 0.35 * rest, t, 0.5);
+      if (!ducked) master.gain.setTargetAtTime((0.7 - 0.35 * rest) * vol(), t, 0.5);
     },
     /** One tick of a great clock: a soft knock with a small bright edge. */
     tick(loud = 1) {

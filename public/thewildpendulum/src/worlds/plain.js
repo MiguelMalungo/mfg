@@ -497,6 +497,7 @@ export default async function makePlain(E) {
     title: 'The Sounding Plain',
     scene,
     spawn: [0, 27, 0, 0.3],
+    steps: 'sand',
     post: { bloom: [0.26, 0.4, 0.6], exposure: 1, bokeh: 0.5, grain: 0.2 },
     arrive: { h: 22, dur: 4.2, tilt: 0.55 },
     restReach: 70,

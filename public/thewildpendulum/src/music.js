@@ -308,7 +308,10 @@ export function makeMusic(E) {
   const slots = [];
   const bank = new Map(); // layer id ("song/layer") -> { ready }
   const clock = { pos: 0, rate: 1, at: 0 };
-  const last = { song: null, rate: 1, freeze: 0, want: new Map(), warm: null };
+  const last = { song: null, rate: 1, freeze: 0, want: new Map(), warm: null, level: 0 };
+  let ducked = false; // the list of puzzles is open: the song goes on, further off
+  const loud = () => last.level * (E.opt?.music ?? 1) * (ducked ? 0.4 : 1);
+
 
   fetch(DIR + 'index.json')
     .then((r) => (r.ok ? r.json() : null))
@@ -492,7 +495,8 @@ export function makeMusic(E) {
     const bright = clamp((d.bright ?? 1) * (1 - 0.45 * still), 0, 1);
     hush.frequency.setTargetAtTime(260 * Math.pow(62, bright), t, 0.3);
     send.gain.setTargetAtTime(clamp((d.echo ?? 0.3) + 0.35 * still, 0, 1), t, 0.5);
-    out.gain.setTargetAtTime(S ? BASE * (index.level ?? 1) * (d.level ?? 1) * (1 - 0.3 * still) : 0, t, S ? 0.9 : 0.5); // (Rest hushes)
+    last.level = S ? BASE * (index.level ?? 1) * (d.level ?? 1) * (1 - 0.3 * still) : 0; // (Rest hushes)
+    out.gain.setTargetAtTime(loud(), t, S ? 0.9 : 0.5);
     last.rate = rate;
     last.freeze = freeze;
   }
@@ -511,6 +515,9 @@ export function makeMusic(E) {
   return {
     frame,
     DRIVE,
+    duck: (on) => ((ducked = on), out?.gain.setTargetAtTime(loud(), ctx.currentTime, 0.25)),
+    /** The player has moved the loudness. */
+    levels: () => out?.gain.setTargetAtTime(loud(), ctx.currentTime, 0.05),
     get index() { return index; },
     get on() { return !!node && !dead; },
     /** Where the song is (seconds into its loop), for anything that wants to move with it. */

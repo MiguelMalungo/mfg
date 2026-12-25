@@ -279,6 +279,7 @@ export default async function makeBeach(E) {
     walk: { speed: 3.3, run: 6.5 },
     restReach: 60,
     s, u, DROPS, DIAL,
+    steps: 'sand',
 
     enter() {
       s.t = 0;

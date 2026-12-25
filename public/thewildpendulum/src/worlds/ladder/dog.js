@@ -99,6 +99,7 @@ export function makeDog(E, place) {
     eye: 0.55,
     walk: { speed: 8.5, run: 13 },
     s, u, place, TRAIL, END,
+    steps: 'gravel',
 
     enter() {
       Object.assign(s, { t: 0, h: 0.795, yr: 0.14, phase: 'seek', pt: 0, nextCall: 6, callA: -1, callB: -1, answer: -1, left: false, ran: 0 });

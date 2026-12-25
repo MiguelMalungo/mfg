@@ -32,7 +32,6 @@ import { C, COL, PI, fineLine, zeroLine, ease, clamp01, leaveLayers, faceTheEye,
 import { TX } from '../texts.js';
 import { makeSphere } from './plain.js';
 import { makeMist } from '../lib/air.js';
-import { makeLeaveGround } from '../lib/leaveground.js';
 
 const D = 12; // how far before you the point you look into hangs
 const K = 34; // how fast things grow as the power is turned: e^K for the whole range
@@ -825,6 +824,7 @@ export default async function makeDescent(E) {
     envCam.position.copy(F);
     /** Takes the all-round picture the steel mirrors (the cloister without the eye). Call with the stage at its own size. */
     st.takeEnv = () => {
+      shadeStale = true;
       st.castShade();
       eye.visible = false;
       forSteel.value = 1;
@@ -1781,62 +1781,138 @@ export default async function makeDescent(E) {
     scene.add(spark);
   }
 
-  // 7. Inside the pulse: a web of fields, each beating at its own rate
+  // 7. Inside the pulse: fields about one heart, each beating at its own rate
+  /*
+   * Each field is a round thing made of nothing but fine line: rings about its own axis, and over them the figure of
+   * the note that stands in it (the still lines, as the sand shows them on the Plain's plate, but on a globe). It
+   * swells and sinks at its own rate. Out of step it is cool and its skin is restless; in step with the heart it is
+   * smooth and gold. A sheaf of threads joins each to the heart, and every heartbeat runs out along them: a field is
+   * in step when it answers just as the beat arrives. (Until 2026-12-24 they were three flat strips of lines about a
+   * flat disc, and nothing said which was in step or which you were looking at.)
+   */
   const FIELDS = [
-    { rate: 0.58, phase: 0, at: [-0.62, 0.1], tilt: 0.5, lock: false, kick: 0, glow: 0 },
-    { rate: 1.22, phase: 0, at: [0.6, 0.2], tilt: -0.6, lock: false, kick: 0, glow: 0 },
-    { rate: 0.94, phase: 0, at: [0.02, -0.5], tilt: 0.05, lock: false, kick: 0, glow: 0 },
+    { rate: 0.58, phase: 0, at: [-4.7, 1.75, -1.3], tall: [-2.1, 4.7, -1.3], r: 2.95, tallR: 2.65, tilt: [0.35, 0.55], spin: 0.09, lock: false, kick: 0, glow: 0 },
+    { rate: 1.22, phase: 0, at: [4.6, 1.95, -0.7], tall: [2.35, 2.9, -0.7], r: 2.75, tallR: 2.48, tilt: [0.5, -0.7], spin: -0.12, lock: false, kick: 0, glow: 0 },
+    { rate: 0.94, phase: 0, at: [0.12, -3.85, -0.9], tall: [0.0, -4.5, 0.1], r: 2.2, tallR: 2.77, tilt: [-0.4, 0.12], spin: 0.075, lock: false, kick: 0, glow: 0 },
   ];
   const HEART_RATE = 0.8; // beats a second: the rate the three are to be brought to
-  const webU = { k: uniform(0), heart: uniform(0), fields: FIELDS.map(() => ({ phase: uniform(0), kick: uniform(0), glow: uniform(0), sel: uniform(0) })) };
+  const webU = {
+    k: uniform(0), heart: uniform(0), hp: uniform(0), any: uniform(0), all: uniform(0),
+    fields: FIELDS.map(() => ({ phase: uniform(0), kick: uniform(0), glow: uniform(0), sel: uniform(0) })),
+  };
   const web = new THREE.Group();
   web.position.copy(F);
   scene.add(web);
+  const HEART = new THREE.Vector3(0, 0.2, -3);
+  let layWeb;
   {
+    const COOL = C('#7FB0A8');
+    const globe = new THREE.SphereGeometry(1, FULL ? 160 : 96, FULL ? 104 : 64);
+    /** The three figures, each a function on a globe of radius 1; its zero lines are what keeps still. */
+    const FIG = [
+      (n) => { const g = 2.618; return n.x.mul(n.x).mul(g).sub(n.y.mul(n.y)).mul(n.y.mul(n.y).mul(g).sub(n.z.mul(n.z))).mul(n.z.mul(n.z).mul(g).sub(n.x.mul(n.x))).mul(1.5); },
+      (n) => { const q = n.mul(3.5); return sin(q.x).mul(cos(q.y)).add(sin(q.y).mul(cos(q.z))).add(sin(q.z).mul(cos(q.x))).mul(0.8); },
+      (n) => { const q = n.mul(n); return dot(q, q).sub(0.6).mul(2.4).add(n.x.mul(n.y).mul(n.z).mul(3.2)); },
+    ];
     FIELDS.forEach((f, i) => {
       const fu = webU.fields[i];
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
       if (FULL) leaveLayers(m);
-      const q = uv();
-      // a sheet of many fine lines: a wave stands in it and beats; a nudge runs along it
-      const along = q.x.sub(0.5).mul(2);
-      const env = float(1).sub(along.mul(along));
-      const beat = sin(fu.phase.mul(2 * PI)).mul(0.5).add(0.5);
-      const stand = sin(along.mul(PI * 2.5)).mul(sin(fu.phase.mul(2 * PI))).mul(0.085);
-      const run = exp(along.sub(fu.kick.mul(2.4).sub(1.2)).pow(2).mul(-14)).mul(sin(along.mul(22).sub(fu.kick.mul(40)))).mul(0.06).mul(smoothstep(1.0, 0.0, fu.kick)).mul(step(0.001, fu.kick));
-      const y = q.y.sub(0.5).add(stand.add(run).mul(env));
-      const ln = fineLine(y.mul(34), 0.16);
-      const body = smoothstep(0.5, 0.3, abs(q.y.sub(0.5)).add(abs(stand).mul(0.5))).mul(env.pow(0.6));
-      const lit = beat.mul(0.55).add(0.3).add(fu.glow.mul(0.7)).add(fu.sel.mul(0.25));
-      m.colorNode = mix(COL.line, COL.glow, fu.glow.mul(0.7).add(beat.mul(0.25))).mul(ln.line.mul(ln.dim)).mul(body).mul(lit).mul(webU.k);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(15, 5.2, 1, 1), m);
-      mesh.position.set(f.at[0] * 7.2, f.at[1] * 7.2, -1.5 + i * 1.2);
-      mesh.rotation.set(0.25 * (i - 1), 0.5 * f.at[0], f.tilt);
+      const n = positionGeometry;
+      const swing = sin(fu.phase.mul(2 * PI));
+      const beat = pow(cos(fu.phase.mul(2 * PI)).mul(0.5).add(0.5), 3);
+      const fig = FIG[i](n);
+      const loose = float(1).sub(fu.glow);
+      // (out of step its skin shivers; a nudge runs over it from pole to pole)
+      const shiver = sin(dot(n, vec3(9, 13, 7)).add(u.t.mul(2.3))).mul(sin(dot(n, vec3(-11, 5, 12)).sub(u.t.mul(1.9)))).mul(loose).mul(0.026);
+      const run = exp(n.y.sub(fu.kick.mul(2.8).sub(1.4)).div(0.17).pow(2).negate()).mul(0.09).mul(step(0.0005, fu.kick));
+      m.positionNode = n.mul(float(1).add(fig.mul(swing).mul(0.085)).add(shiver).add(run).add(beat.mul(0.035)).add(fu.sel.mul(0.03)));
+      const lat = fineLine(asin(clamp(n.y, -1, 1)).div(PI).mul(46), 0.15);
+      const V = normalize(cameraPosition.sub(positionWorld));
+      const rim = pow(float(1).sub(abs(dot(normalWorldGeometry, V))), 2);
+      const near = step(0, dot(normalWorldGeometry, V)).mul(0.62).add(0.38); // (its far side, seen through it, is fainter)
+      const still = zeroLine(fig);
+      const halo = exp(abs(fig).div(fwidth(fig).max(1e-6)).mul(-0.16)).mul(0.2);
+      const lit = beat.mul(0.72).add(0.3).add(fu.glow.mul(0.32)).add(fu.sel.mul(0.42)).mul(float(1).sub(webU.any.mul(float(1).sub(fu.sel)).mul(loose).mul(0.5)));
+      const hue = mix(COOL, mix(COL.line, COL.glow, beat.mul(0.4).add(0.55)), fu.glow);
+      m.colorNode = hue.mul(lat.line.mul(lat.dim).mul(rim.mul(1.5).add(0.3)).add(still.mul(0.62).add(halo).mul(fu.glow.mul(0.5).add(0.62))).add(run.mul(6))).mul(lit).mul(near).mul(webU.k);
+      const mesh = new THREE.Mesh(globe, m);
+      mesh.rotation.set(f.tilt[0], 0, f.tilt[1], 'ZXY');
       web.add(mesh);
       f.mesh = mesh;
+
+      // the threads that join it to the heart: close together at both ends, spread between; each beat runs out along them
+      const tm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      if (FULL) leaveLayers(tm);
+      const q = uv();
+      const wide = pow(sin(q.x.mul(PI)).max(0), 0.7).mul(0.86).add(0.14);
+      const y = q.y.sub(0.5).mul(2).div(wide).add(sin(q.x.mul(7).add(u.t.mul(0.5)).add(i * 2)).mul(0.12));
+      const ln = fineLine(y.mul(5.5), 0.12);
+      const beatAt = exp(q.x.sub(fract(webU.hp)).div(0.075).pow(2).negate());
+      tm.colorNode = mix(COOL, COL.glow, fu.glow).mul(ln.line.mul(ln.dim)).mul(smoothstep(1.06, 0.86, abs(y))).mul(smoothstep(0, 0.08, q.x)).mul(smoothstep(1, 0.9, q.x))
+        .mul(float(0.13).add(fu.glow.mul(0.4)).add(fu.sel.mul(0.12)).add(beatAt.mul(fu.glow.mul(1.1).add(0.42)))).mul(webU.k);
+      f.thread = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), tm);
+      web.add(f.thread);
     });
-    // finer threads between them, which carry what spills from one to the next
+    /** Where they hang: wide of the heart on a wide view, over and under it on a tall one. */
+    const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), eye = new THREE.Vector3();
+    layWeb = () => {
+      const k = ease(clamp01((1.15 - E.camera.aspect) / 0.45));
+      web.worldToLocal(eye.copy(E.camera.position));
+      for (const f of FIELDS) {
+        f.mesh.position.set(...f.at.map((v, j) => v + (f.tall[j] - v) * k));
+        f.mesh.scale.setScalar((f.r + ((f.tallR ?? f.r * 0.84) - f.r) * k));
+        f.mesh.rotation.y = s.t * f.spin;
+        X.copy(f.mesh.position).sub(HEART);
+        const len = X.length();
+        X.divideScalar(len);
+        f.thread.position.copy(HEART).addScaledVector(X, len / 2);
+        Z.copy(eye).sub(f.thread.position).addScaledVector(X, -Z.dot(X)).normalize();
+        Y.crossVectors(Z, X);
+        f.thread.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z));
+        f.thread.scale.set(len, 2.1, 1);
+      }
+    };
+    // finer threads behind them all, which carry what spills from one to the next
     const tm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     if (FULL) leaveLayers(tm);
     const q = uv();
     const sway = sin(q.x.mul(9).add(u.t.mul(0.6))).mul(0.02).add(mx_noise_float(vec2(q.x.mul(3), u.t.mul(0.15))).mul(0.03));
     const ln = fineLine(q.y.add(sway).mul(60), 0.1);
     const spill = max(max(webU.fields[0].kick, webU.fields[1].kick), webU.fields[2].kick);
-    tm.colorNode = COL.line.mul(ln.line.mul(ln.dim)).mul(smoothstep(0.5, 0.2, abs(q.y.sub(0.5)))).mul(float(0.16).add(sin(spill.mul(PI)).mul(0.5)).add(webU.heart.mul(0.12))).mul(webU.k);
+    const ends = smoothstep(0, 0.3, q.x).mul(smoothstep(1, 0.7, q.x)); // (they thin away: no sheet has an edge)
+    tm.colorNode = COL.line.mul(ln.line.mul(ln.dim)).mul(smoothstep(0.5, 0.12, abs(q.y.sub(0.5)))).mul(ends).mul(float(0.15).add(sin(spill.mul(PI)).mul(0.5)).add(webU.heart.mul(0.1)).add(webU.all.mul(0.2))).mul(webU.k);
     for (let i = 0; i < 5; i++) {
-      const t = new THREE.Mesh(new THREE.PlaneGeometry(26, 9), tm);
-      t.position.set((i - 2) * 1.5, Math.sin(i * 2.2) * 2.2, -5 - i * 1.6);
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(32, 10), tm);
+      t.position.set((i - 2) * 1.5, Math.sin(i * 2.2) * 2.2, -6 - i * 1.6);
       t.rotation.set(0.4 * Math.sin(i * 1.7), 0.3 * Math.cos(i), i * 0.63 + 0.3);
       web.add(t);
     }
-    // the heart they all hang about
+    // the heart they all hang about: an ember, its skin always moving, and the light round it
     const em = new THREE.MeshBasicNodeMaterial();
     const V = normalize(cameraPosition.sub(positionWorld));
-    const rim = pow(float(1).sub(max(dot(normalWorld, V), 0)), 2.2);
-    em.colorNode = mix(COL.ember, COL.emberLit, 0.55).mul(float(1.05).sub(rim.mul(0.7))).mul(webU.heart.mul(0.9).add(0.75)).mul(webU.k);
-    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.95, 48, 32), em);
-    heart.position.set(0, 0.2, -3);
+    const face = max(dot(normalWorldGeometry, V), 0);
+    const p = positionGeometry;
+    const boil = mx_noise_float(p.mul(3.1).add(vec3(0, u.t.mul(0.16), 0))).add(mx_noise_float(p.mul(7.5).sub(vec3(u.t.mul(0.12), 0, u.t.mul(0.2)))).mul(0.55));
+    const skin = mix(COL.emberShade, COL.emberLit, smoothstep(-0.55, 0.45, boil));
+    em.colorNode = mix(skin, COL.glow, smoothstep(0.1, 0.95, boil).mul(webU.heart.mul(0.55).add(0.28))).mul(pow(face, 0.75).mul(0.85).add(0.3)).mul(webU.heart.mul(0.95).add(0.85)).mul(webU.k);
+    em.positionNode = p.mul(float(1).add(boil.mul(0.02)).add(webU.heart.mul(0.05)));
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.95, 64, 44), em);
+    heart.position.copy(HEART);
     web.add(heart);
+    const gm = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    if (FULL) leaveLayers(gm);
+    const o = uv().sub(0.5).mul(2);
+    const r = length(o);
+    const rays = mx_noise_float(vec3(o.div(r.max(0.02)).mul(2.6), u.t.mul(0.13))).mul(0.5).add(0.5);
+    // (every beat sends one fine ring out over the fields)
+    const go = fract(webU.hp);
+    const wave = exp(r.sub(go.mul(0.98).add(0.1)).div(0.0065).pow(2).negate()).mul(pow(float(1).sub(go), 1.4)).mul(webU.all.mul(0.5).add(0.26));
+    gm.colorNode = mix(COL.emberLit, COL.glow, 0.25).mul(exp(r.mul(-9)).mul(rays.mul(0.9).add(0.55)).mul(webU.heart.mul(0.75).add(0.55).add(webU.all.mul(0.5)))).add(COL.glow.mul(wave)).mul(smoothstep(1, 0.8, r)).mul(webU.k);
+    const glow = new THREE.Sprite(gm);
+    glow.scale.setScalar(19);
+    glow.position.copy(HEART);
+    web.add(glow);
   }
 
   /* ───────── the air (lib/air.js; the owner asked for this kind of air in every world, 2026-11-28) ───────── */
@@ -1914,30 +1990,6 @@ export default async function makeDescent(E) {
     }
   };
 
-  // The word "leave" (index.html; engine.js, "a way out of a world") stands at the top right of the view in dim gold
-  // until it is pointed at. Over this place's bright work (the iris's wires as the eye grows toward you, the skin's
-  // rings, the cells, the fibres, the atom's pale shell as it passes, the pulse) dim gold on gold was nearly lost.
-  // While such a stage is before you a dark ground lies under the word (lib/leaveground.js says what it is and why
-  // the word's own ground could not do it), so that the word reads there as it does in the dark places. As you
-  // arrive there is none, and the corner of the picture is left clean: the word reads over the cloister. Nor is
-  // there any in the atom's even haze. tools/descent_leave_word.js measures what lies behind the word all the way
-  // down, on three shapes of window, and says where it would be lost without this.
-  // Shown the word lost over the skin and asked on 2026-11-30 "Make the "leave" word readable over the Descent's
-  // gold skin?", the owner answered "Yes, fix it".
-  const leaveGround = makeLeaveGround();
-  /** How much of that ground what is before you asks for, 0..1. */
-  const groundNeed = () => {
-    // (a stage is still bright while it fades: the ground stays whole until the stage is down to a third of itself)
-    const there = (st) => Math.min(1, 3 * st.k.value);
-    const L = stages.lens, A = stages.atom, P = stages.pulse;
-    // (the eye's rim and the iris's wires reach the corner when it has grown to two and a half times; the ground is
-    // whole by twice, and a small turn of the power as you arrive brings none: the picture's corner stays clean)
-    const wires = there(L) * ease((L.size - 1.3) / 0.7);
-    const shell = there(A) * ease((A.size - 1.15) / 0.3); // the atom's pale shell, as it passes you (its haze, after, is even)
-    const pulse = there(P) * ease((P.size - 0.3) / 0.4); // the pulse, from when it is large enough to reach the corner
-    return Math.max(wires, there(stages.skin), there(stages.cells), there(stages.fibres), shell, pulse, webU.k.value);
-  };
-
   const place = () => {
     const d = s.d;
     u.d.value = d;
@@ -1975,10 +2027,22 @@ export default async function makeDescent(E) {
     spawn: [0, 0, 0, 0],
     post: { bloom: [0.3, 0.45, 0.6], exposure: 1, bokeh: 0.3, grain: 0.2, range: 60, rangeK: 2 },
     arrive: { h: 0.0, dur: 0.1 },
-    s, u, stages, AT, FIELDS, webU,
+    s, u, stages, AT, END, FIELDS, webU,
+    /** Where a field still out of step stands: the one nearest to where you look (goals.js points at it). */
+    aField: () => {
+      let to = null;
+      let best = -2;
+      E.camera.getWorldDirection(fwd);
+      for (const f of FIELDS) {
+        if (f.lock) continue;
+        const d = f.mesh.getWorldPosition(tmp).sub(E.camera.position).normalize().dot(fwd);
+        if (d > best) (best = d), (to = f.mesh.getWorldPosition(tmp).toArray());
+      }
+      return to;
+    },
     HEART_RATE, // (the music follows this: music.js, DRIVE.descent)
 
-    enter() {
+    async enter() {
       Object.assign(s, { d: 0, t: 0, phase: 'fall', said: {}, sel: -1, selT: 0, done: false, back: 0, fallen: 0, vel: 0, steps: 0, heartPhase: 0, noted: false, eyeTurn: 0 });
       FIELDS.forEach((f, i) => Object.assign(f, { rate: [0.58, 1.22, 0.94][i], phase: i * 0.31, lock: false, kick: 0, glow: 0 }));
       tune.n = 0;
@@ -1986,9 +2050,8 @@ export default async function makeDescent(E) {
       player.pos.set(0, 0, 0);
       place();
       // (the steel eye mirrors the cloister it stands in: the picture is taken now, with the place at its own size)
-      stages.lens.takeEnv();
       wordShade(true);
-      leaveGround.lay(true);
+      await E.once(stages.lens.takeEnv);
     },
 
     // the picture's look and lens before the eye (see "how you see the eye as you arrive", above)
@@ -2007,7 +2070,6 @@ export default async function makeDescent(E) {
       // (the next place has the usual lens, and the page's own shadow under its words)
       setLens(E.camera, usualLens(E.camera.aspect));
       wordShade(false);
-      leaveGround.lay(false);
     },
 
     // you do not walk here: W and S (or Tune) turn the power
@@ -2078,8 +2140,6 @@ export default async function makeDescent(E) {
       if (E.bloom) E.bloom.strength.value = 0.3 - 0.17 * stages.pulse.k.value * (1 - webU.k.value);
       // (it keeps its axis on you, as the great sphere of the plain does)
       stages.atom.heart.rotation.z += dt * 0.05;
-      // (the word "leave" has a dark ground under it where bright work is behind it)
-      leaveGround.show(groundNeed());
 
       // words along the way
       if (state.started) {
@@ -2100,6 +2160,8 @@ export default async function makeDescent(E) {
         const active = s.phase === 'web';
         s.heartPhase += dt * calm * HEART_RATE;
         webU.heart.value = Math.pow(0.5 + 0.5 * Math.cos(s.heartPhase * 2 * PI), 6);
+        webU.hp.value = s.heartPhase;
+        layWeb();
         const hb = Math.floor(s.heartPhase);
         if (hb !== s.heartBeat) {
           s.heartBeat = hb;
@@ -2107,7 +2169,7 @@ export default async function makeDescent(E) {
         }
         // which field you look at
         E.camera.getWorldDirection(fwd);
-        let best = -1, bestDot = 0.93;
+        let best = -1, bestDot = 0.97; // (you have to turn to it: looking at the heart you look at none of them)
         FIELDS.forEach((f, i) => {
           f.mesh.getWorldPosition(tmp).sub(E.camera.position).normalize();
           const dt2 = tmp.dot(fwd);
@@ -2154,6 +2216,9 @@ export default async function makeDescent(E) {
           fu.glow.value = f.glow;
           fu.sel.value += ((active && i === s.sel ? 1 : 0) - fu.sel.value) * (1 - Math.exp(-dt * 6));
         });
+        const ease3 = 1 - Math.exp(-dt * 3);
+        webU.any.value += ((active && s.sel >= 0 && !FIELDS[s.sel].lock ? 1 : 0) - webU.any.value) * ease3;
+        webU.all.value += ((s.done || s.phase === 'back' ? 1 : 0) - webU.all.value) * ease3;
         if (active && FIELDS.every((f) => f.lock) && !s.done) {
           s.done = true;
           s.doneT = s.t;
@@ -2168,11 +2233,6 @@ export default async function makeDescent(E) {
       E.audio?.set({ air: 0.22 + 0.15 * inEmpty, airHz: 140 + 900 * Math.abs(s.vel) * 20, drone: 0.4 + 0.2 * inEmpty, droneHz: 55 * Math.pow(2, -s.d * 0.9), rest: rest.amt * 0.5 });
     },
 
-    reach() {
-      if (s.phase === 'fall') return s.d < 0.01 && s.t > 4 ? TXD.ui.power : '';
-      if (s.phase === 'web') return s.done ? TXD.ui.step : s.sel >= 0 ? TXD.ui.nudge : '';
-      return '';
-    },
     act() {
       if (s.phase !== 'web' || s.sel < 0) return;
       const f = FIELDS[s.sel];
@@ -2201,12 +2261,13 @@ export default async function makeDescent(E) {
         webU.fields[i].kick.value = 0;
       });
       webU.heart.value = 0.6;
+      webU.hp.value = 0.55;
+      webU.any.value = webU.all.value = 0;
+      layWeb();
       tune.n = d / END;
       tune.prev = tune.n;
       place();
     },
-    /** How much dark ground the word "leave" asks for where the power now stands, 0..1 (tools/descent_leave_word.js). */
-    leaveNeed: () => groundNeed(),
   };
   const at = (yaw = 0, pitch = 0) => [0, 0, yaw, pitch];
   const sizeTo = (name, size) => AT[name] + Math.log(size) / K;
