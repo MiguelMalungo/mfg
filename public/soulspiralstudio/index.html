@@ -4,39 +4,41 @@
 <base href="/soulspiralstudio/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Soul Spiral Studio. First-person games about the first person</title>
-<meta name="description" content="Soul Spiral Studio makes games for the browser about being one person: The Pearl, The Wild Pendulum, The Fourth Way and Shadow to Gold. Each one hands you a light to carry into the dark.">
+<title>Soul Spiral Studio. Six games, one road</title>
+<meta name="description" content="Soul Spiral Studio makes games for the browser: Angels &amp; Demons, O Labirinto da Rainha, The Pearl, The Wild Pendulum, The Fourth Way and Shadow to Gold.">
 <meta name="theme-color" content="#f2e6cc">
 <link rel="canonical" href="https://www.miguelfguedes.pt/soulspiralstudio">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Soul Spiral Studio">
-<meta property="og:title" content="Soul Spiral Studio. First-person games about the first person">
-<meta property="og:description" content="Four games so far: The Pearl, The Wild Pendulum, The Fourth Way and Shadow to Gold. Each one hands you a light to carry into the dark.">
+<meta property="og:title" content="Soul Spiral Studio. Six games, one road">
+<meta property="og:description" content="Soul Spiral Studio makes games for the browser: Angels &amp; Demons, O Labirinto da Rainha, The Pearl, The Wild Pendulum, The Fourth Way and Shadow to Gold.">
 <meta property="og:url" content="https://www.miguelfguedes.pt/soulspiralstudio">
 <meta property="og:image" content="https://www.miguelfguedes.pt/soulspiralstudio/assets/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Soul Spiral Studio. First-person games about the first person">
-<meta name="twitter:description" content="Four games so far: The Pearl, The Wild Pendulum, The Fourth Way and Shadow to Gold. Each one hands you a light to carry into the dark.">
+<meta name="twitter:title" content="Soul Spiral Studio. Six games, one road">
+<meta name="twitter:description" content="Soul Spiral Studio makes games for the browser: Angels &amp; Demons, O Labirinto da Rainha, The Pearl, The Wild Pendulum, The Fourth Way and Shadow to Gold.">
 <meta name="twitter:image" content="https://www.miguelfguedes.pt/soulspiralstudio/assets/img/share.jpg">
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="vendor/three/build/three.module.min.js">
-<link rel="modulepreload" href="vendor/three/build/three.core.min.js">
+<link rel="preload" href="assets/video/ad-reel-poster.webp" as="image" type="image/webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" href="assets/video/ad-reel-s-poster.webp" as="image" type="image/webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="stylesheet" href="styles.css">
-<script>document.documentElement.classList.replace('no-js', 'js');</script>
+<script>
+document.documentElement.classList.replace('no-js', 'js');
+// a film's first picture: the upright one for a window taller than wide
+function posters() { for (const v of document.querySelectorAll('video[data-poster]')) { v.poster = 'assets/video/' + v.dataset.poster + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '-s' : '') + '-poster.webp'; v.removeAttribute('data-poster'); } }
+</script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Organization","name":"Soul Spiral Studio","url":"https://www.miguelfguedes.pt/soulspiralstudio","description":"A studio making games for the browser, built on teachings about the inner life.","logo":"https://www.miguelfguedes.pt/soulspiralstudio/assets/brand/soul-spiral-logo-on-black.svg"}
+{"@context":"https://schema.org","@type":"Organization","name":"Soul Spiral Studio","url":"https://www.miguelfguedes.pt/soulspiralstudio","description":"A studio making games for the browser.","logo":"https://www.miguelfguedes.pt/soulspiralstudio/assets/brand/soul-spiral-logo-on-black.svg"}
 </script>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/min/"}}</script>
 <script type="module" src="src/main.js"></script>
 </head>
 <body>
 <a class="skip" href="#games">Skip to the games</a>
-
-<canvas id="stage" aria-hidden="true"></canvas>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -46,331 +48,171 @@
       <use href="#arm" transform="rotate(240)"/>
       <circle r="4.5" fill="currentColor" stroke="none"/>
     </g>
+    <clipPath id="cut1" clipPathUnits="objectBoundingBox"><path d="M0.7450 0.0800L0.7430 0.0640L0.7390 0.0490L0.7320 0.0360L0.7220 0.0230L0.7090 0.0130L0.6960 0.0060L0.6810 0.0020L0.6650 0.0000L0.3350 0.0000L0.3190 0.0020L0.3040 0.0060L0.2910 0.0130L0.2780 0.0230L0.2680 0.0360L0.2610 0.0490L0.2570 0.0640L0.2550 0.0800L0.2550 0.9200L0.2570 0.9360L0.2610 0.9510L0.2680 0.9640L0.2780 0.9770L0.2910 0.9870L0.3040 0.9940L0.3190 0.9980L0.3350 1.0000L0.6650 1.0000L0.6810 0.9980L0.6960 0.9940L0.7090 0.9870L0.7220 0.9770L0.7320 0.9640L0.7390 0.9510L0.7430 0.9360L0.7450 0.9200Z"/></clipPath><clipPath id="cut2" clipPathUnits="objectBoundingBox"><path d="M0.5000 0.9850L0.5220 0.9520L0.5530 0.9170L0.5910 0.8800L0.6340 0.8410L0.6810 0.8000L0.7300 0.7570L0.7800 0.7110L0.8280 0.6630L0.8740 0.6130L0.9150 0.5610L0.9500 0.5060L0.9770 0.4480L0.9940 0.3880L1.0000 0.3250L0.9980 0.2840L0.9920 0.2450L0.9830 0.2090L0.9710 0.1760L0.9560 0.1460L0.9390 0.1190L0.9190 0.0950L0.8970 0.0740L0.8730 0.0560L0.8480 0.0410L0.8220 0.0300L0.7950 0.0220L0.7680 0.0170L0.7400 0.0150L0.7130 0.0160L0.6870 0.0200L0.6630 0.0270L0.6400 0.0360L0.6190 0.0470L0.5990 0.0610L0.5810 0.0760L0.5640 0.0940L0.5490 0.1130L0.5360 0.1350L0.5240 0.1570L0.5140 0.1820L0.5060 0.2080L0.5000 0.2350L0.4940 0.2080L0.4860 0.1820L0.4760 0.1570L0.4640 0.1350L0.4510 0.1130L0.4360 0.0940L0.4190 0.0760L0.4010 0.0610L0.3810 0.0470L0.3600 0.0360L0.3370 0.0270L0.3130 0.0200L0.2870 0.0160L0.2600 0.0150L0.2320 0.0170L0.2050 0.0220L0.1780 0.0300L0.1520 0.0410L0.1270 0.0560L0.1030 0.0740L0.0810 0.0950L0.0610 0.1190L0.0440 0.1460L0.0290 0.1760L0.0170 0.2090L0.0080 0.2450L0.0020 0.2840L0.0000 0.3250L0.0060 0.3880L0.0230 0.4480L0.0500 0.5060L0.0850 0.5610L0.1260 0.6130L0.1720 0.6630L0.2200 0.7110L0.2700 0.7570L0.3190 0.8000L0.3660 0.8410L0.4090 0.8800L0.4470 0.9170L0.4780 0.9520Z"/></clipPath><clipPath id="cut3" clipPathUnits="objectBoundingBox"><path d="M1.0000 0.5000L0.9980 0.4560L0.9920 0.4130L0.9830 0.3710L0.9700 0.3290L0.9530 0.2890L0.9330 0.2500L0.9100 0.2130L0.8830 0.1790L0.8540 0.1460L0.8210 0.1170L0.7870 0.0900L0.7500 0.0670L0.7110 0.0470L0.6710 0.0300L0.6290 0.0170L0.5870 0.0080L0.5440 0.0020L0.5000 0.0000L0.4560 0.0020L0.4130 0.0080L0.3710 0.0170L0.3290 0.0300L0.2890 0.0470L0.2500 0.0670L0.2130 0.0900L0.1790 0.1170L0.1460 0.1460L0.1170 0.1790L0.0900 0.2130L0.0670 0.2500L0.0470 0.2890L0.0300 0.3290L0.0170 0.3710L0.0080 0.4130L0.0020 0.4560L0.0000 0.5000L0.0020 0.5440L0.0080 0.5870L0.0170 0.6290L0.0300 0.6710L0.0470 0.7110L0.0670 0.7500L0.0900 0.7870L0.1170 0.8210L0.1460 0.8540L0.1790 0.8830L0.2130 0.9100L0.2500 0.9330L0.2890 0.9530L0.3290 0.9700L0.3710 0.9830L0.4130 0.9920L0.4560 0.9980L0.5000 1.0000L0.5440 0.9980L0.5870 0.9920L0.6290 0.9830L0.6710 0.9700L0.7110 0.9530L0.7500 0.9330L0.7870 0.9100L0.8210 0.8830L0.8540 0.8540L0.8830 0.8210L0.9100 0.7870L0.9330 0.7500L0.9530 0.7110L0.9700 0.6710L0.9830 0.6290L0.9920 0.5870L0.9980 0.5440Z"/></clipPath><clipPath id="cut4" clipPathUnits="objectBoundingBox"><path d="M0.8820 0.5000L0.8760 0.4560L0.8680 0.4130L0.8570 0.3710L0.8430 0.3290L0.8270 0.2890L0.8090 0.2500L0.7900 0.2130L0.7680 0.1790L0.7450 0.1460L0.7210 0.1170L0.6960 0.0900L0.6690 0.0670L0.6420 0.0470L0.6150 0.0300L0.5860 0.0170L0.5580 0.0080L0.5290 0.0020L0.5000 0.0000L0.4710 0.0020L0.4420 0.0080L0.4140 0.0170L0.3850 0.0300L0.3580 0.0470L0.3310 0.0670L0.3040 0.0900L0.2790 0.1170L0.2550 0.1460L0.2320 0.1790L0.2100 0.2130L0.1910 0.2500L0.1730 0.2890L0.1570 0.3290L0.1430 0.3710L0.1320 0.4130L0.1240 0.4560L0.1180 0.5000L0.1150 0.5440L0.1150 0.5870L0.1190 0.6290L0.1250 0.6710L0.1350 0.7110L0.1480 0.7500L0.1640 0.7870L0.1830 0.8210L0.2050 0.8540L0.2300 0.8830L0.2580 0.9100L0.2880 0.9330L0.3200 0.9530L0.3530 0.9700L0.3890 0.9830L0.4250 0.9920L0.4620 0.9980L0.5000 1.0000L0.5380 0.9980L0.5750 0.9920L0.6110 0.9830L0.6470 0.9700L0.6800 0.9530L0.7120 0.9330L0.7420 0.9100L0.7700 0.8830L0.7950 0.8540L0.8170 0.8210L0.8360 0.7870L0.8520 0.7500L0.8650 0.7110L0.8750 0.6710L0.8810 0.6290L0.8850 0.5870L0.8850 0.5440Z"/></clipPath><clipPath id="cut5" clipPathUnits="objectBoundingBox"><path d="M0.7220 1.0000L0.7220 0.2220L0.7190 0.1840L0.7090 0.1460L0.6920 0.1110L0.6700 0.0790L0.6430 0.0520L0.6110 0.0300L0.5760 0.0130L0.5390 0.0030L0.5000 0.0000L0.4610 0.0030L0.4240 0.0130L0.3890 0.0300L0.3570 0.0520L0.3300 0.0790L0.3080 0.1110L0.2910 0.1460L0.2810 0.1840L0.2780 0.2220L0.2780 1.0000Z"/></clipPath><clipPath id="cut6" clipPathUnits="objectBoundingBox"><path d="M0.9590 1.0000L0.9590 0.8690L0.9680 0.8570L0.9740 0.8450L0.9800 0.8320L0.9830 0.8200L0.9840 0.8080L0.9850 0.7950L0.9840 0.7830L0.9820 0.7710L0.9790 0.7580L0.9770 0.7460L0.9740 0.7340L0.9700 0.7210L0.9670 0.7090L0.9630 0.6970L0.9590 0.6850L0.9540 0.6720L0.9490 0.6600L0.9440 0.6480L0.9390 0.6350L0.9340 0.6230L0.9300 0.6110L0.9240 0.5980L0.9180 0.5860L0.9120 0.5740L0.9060 0.5620L0.9010 0.5490L0.8960 0.5370L0.8810 0.5250L0.7760 0.5120L0.7370 0.5000L0.7230 0.4880L0.7160 0.4760L0.7120 0.4630L0.7100 0.4510L0.7110 0.4390L0.7120 0.4260L0.7090 0.4140L0.6980 0.4020L0.6840 0.3890L0.6860 0.3770L0.6930 0.3650L0.6830 0.3530L0.6790 0.3400L0.6840 0.3280L0.6890 0.3160L0.6930 0.3030L0.6960 0.2910L0.6930 0.2790L0.6670 0.2660L0.6530 0.2540L0.6490 0.2420L0.6490 0.2300L0.6540 0.2170L0.6620 0.2050L0.6720 0.1930L0.6810 0.1800L0.6910 0.1680L0.7010 0.1560L0.7120 0.1430L0.7220 0.1310L0.7280 0.1190L0.7270 0.1060L0.7230 0.0940L0.7190 0.0820L0.7160 0.0700L0.7160 0.0570L0.7170 0.0450L0.7190 0.0330L0.7230 0.0200L0.7260 0.0080L0.7260 0.0000L0.2800 0.0000L0.2800 0.0080L0.2820 0.0200L0.2820 0.0330L0.2820 0.0450L0.2810 0.0570L0.2800 0.0700L0.2790 0.0820L0.2800 0.0940L0.2840 0.1060L0.2930 0.1190L0.3040 0.1310L0.3150 0.1430L0.3250 0.1560L0.3370 0.1680L0.3480 0.1800L0.3590 0.1930L0.3640 0.2050L0.3650 0.2170L0.3610 0.2300L0.3500 0.2420L0.3290 0.2540L0.3200 0.2660L0.3190 0.2790L0.3220 0.2910L0.3310 0.3030L0.3310 0.3160L0.3260 0.3280L0.3170 0.3400L0.3230 0.3530L0.3230 0.3650L0.3110 0.3770L0.2960 0.3890L0.2900 0.4020L0.2900 0.4140L0.2900 0.4260L0.2880 0.4390L0.2840 0.4510L0.2780 0.4630L0.2660 0.4760L0.2360 0.4880L0.1240 0.5000L0.1110 0.5120L0.1030 0.5250L0.0950 0.5370L0.0860 0.5490L0.0780 0.5620L0.0720 0.5740L0.0680 0.5860L0.0630 0.5980L0.0570 0.6110L0.0500 0.6230L0.0430 0.6350L0.0370 0.6480L0.0310 0.6600L0.0260 0.6720L0.0220 0.6850L0.0180 0.6970L0.0160 0.7090L0.0150 0.7210L0.0160 0.7340L0.0180 0.7460L0.0220 0.7580L0.0270 0.7710L0.0340 0.7830L0.0420 0.7950L0.0510 0.8080L0.0600 0.8200L0.0690 0.8320L0.0780 0.8450L0.0860 0.8570L0.0930 0.8690L0.0930 1.0000Z"/></clipPath>
   </defs>
 </svg>
 
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="rim" id="rim" aria-hidden="true"></div>
+
 <header class="frame">
-  <div class="frame__left">
-    <a class="frame__brand" href="#top" aria-label="Soul Spiral Studio, back to the top">
-      <svg viewBox="-55 -55 110 110" width="30" height="30" aria-hidden="true"><use href="#mark"/></svg>
-      <span>Soul Spiral Studio</span>
-    </a>
-    <p class="presence" aria-hidden="true">
-      <svg class="presence__ring" viewBox="0 0 36 36" width="24" height="24"><circle class="presence__track" cx="18" cy="18" r="14"/><circle class="presence__now" id="ring" cx="18" cy="18" r="14" pathLength="100"/></svg>
-      <span class="presence__where" id="where">New: The Pearl</span>
-      <span class="presence__hint" id="hint"></span>
-    </p>
-  </div>
+  <a class="frame__brand" href="#top" data-go="0" aria-label="Soul Spiral Studio, back to the top">
+    <svg viewBox="-55 -55 110 110" width="32" height="32" aria-hidden="true"><use href="#mark"/></svg>
+    <span>Soul Spiral Studio</span>
+  </a>
+  <nav class="signs" aria-label="The six games"><a class="sign" href="#angels-and-demons" data-go="0" aria-label="Angels &amp; Demons"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="M74.5 8.0L74.3 6.4L73.9 4.9L73.2 3.6L72.2 2.3L70.9 1.3L69.6 0.6L68.1 0.2L66.5 0.0L33.5 0.0L31.9 0.2L30.4 0.6L29.1 1.3L27.8 2.3L26.8 3.6L26.1 4.9L25.7 6.4L25.5 8.0L25.5 92.0L25.7 93.6L26.1 95.1L26.8 96.4L27.8 97.7L29.1 98.7L30.4 99.4L31.9 99.8L33.5 100.0L66.5 100.0L68.1 99.8L69.6 99.4L70.9 98.7L72.2 97.7L73.2 96.4L73.9 95.1L74.3 93.6L74.5 92.0Z"/></svg><span aria-hidden="true">Angels &amp; Demons</span></a><a class="sign" href="#o-labirinto-da-rainha" data-go="1" aria-label="O Labirinto da Rainha"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="M50.0 98.5L52.2 95.2L55.3 91.7L59.1 88.0L63.4 84.1L68.1 80.0L73.0 75.7L78.0 71.1L82.8 66.3L87.4 61.3L91.5 56.1L95.0 50.6L97.7 44.8L99.4 38.8L100.0 32.5L99.8 28.4L99.2 24.5L98.3 20.9L97.1 17.6L95.6 14.6L93.9 11.9L91.9 9.5L89.7 7.4L87.3 5.6L84.8 4.1L82.2 3.0L79.5 2.2L76.8 1.7L74.0 1.5L71.3 1.6L68.7 2.0L66.3 2.7L64.0 3.6L61.9 4.7L59.9 6.1L58.1 7.6L56.4 9.4L54.9 11.3L53.6 13.5L52.4 15.7L51.4 18.2L50.6 20.8L50.0 23.5L49.4 20.8L48.6 18.2L47.6 15.7L46.4 13.5L45.1 11.3L43.6 9.4L41.9 7.6L40.1 6.1L38.1 4.7L36.0 3.6L33.7 2.7L31.3 2.0L28.7 1.6L26.0 1.5L23.2 1.7L20.5 2.2L17.8 3.0L15.2 4.1L12.7 5.6L10.3 7.4L8.1 9.5L6.1 11.9L4.4 14.6L2.9 17.6L1.7 20.9L0.8 24.5L0.2 28.4L0.0 32.5L0.6 38.8L2.3 44.8L5.0 50.6L8.5 56.1L12.6 61.3L17.2 66.3L22.0 71.1L27.0 75.7L31.9 80.0L36.6 84.1L40.9 88.0L44.7 91.7L47.8 95.2Z"/></svg><span aria-hidden="true">O Labirinto da Rainha</span></a><a class="sign" href="#the-pearl" data-go="2" aria-label="The Pearl"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="M100.0 50.0L99.8 45.6L99.2 41.3L98.3 37.1L97.0 32.9L95.3 28.9L93.3 25.0L91.0 21.3L88.3 17.9L85.4 14.6L82.1 11.7L78.7 9.0L75.0 6.7L71.1 4.7L67.1 3.0L62.9 1.7L58.7 0.8L54.4 0.2L50.0 0.0L45.6 0.2L41.3 0.8L37.1 1.7L32.9 3.0L28.9 4.7L25.0 6.7L21.3 9.0L17.9 11.7L14.6 14.6L11.7 17.9L9.0 21.3L6.7 25.0L4.7 28.9L3.0 32.9L1.7 37.1L0.8 41.3L0.2 45.6L0.0 50.0L0.2 54.4L0.8 58.7L1.7 62.9L3.0 67.1L4.7 71.1L6.7 75.0L9.0 78.7L11.7 82.1L14.6 85.4L17.9 88.3L21.3 91.0L25.0 93.3L28.9 95.3L32.9 97.0L37.1 98.3L41.3 99.2L45.6 99.8L50.0 100.0L54.4 99.8L58.7 99.2L62.9 98.3L67.1 97.0L71.1 95.3L75.0 93.3L78.7 91.0L82.1 88.3L85.4 85.4L88.3 82.1L91.0 78.7L93.3 75.0L95.3 71.1L97.0 67.1L98.3 62.9L99.2 58.7L99.8 54.4Z"/></svg><span aria-hidden="true">The Pearl</span></a><a class="sign" href="#the-wild-pendulum" data-go="3" aria-label="The Wild Pendulum"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="M88.2 50.0L87.6 45.6L86.8 41.3L85.7 37.1L84.3 32.9L82.7 28.9L80.9 25.0L79.0 21.3L76.8 17.9L74.5 14.6L72.1 11.7L69.6 9.0L66.9 6.7L64.2 4.7L61.5 3.0L58.6 1.7L55.8 0.8L52.9 0.2L50.0 0.0L47.1 0.2L44.2 0.8L41.4 1.7L38.5 3.0L35.8 4.7L33.1 6.7L30.4 9.0L27.9 11.7L25.5 14.6L23.2 17.9L21.0 21.3L19.1 25.0L17.3 28.9L15.7 32.9L14.3 37.1L13.2 41.3L12.4 45.6L11.8 50.0L11.5 54.4L11.5 58.7L11.9 62.9L12.5 67.1L13.5 71.1L14.8 75.0L16.4 78.7L18.3 82.1L20.5 85.4L23.0 88.3L25.8 91.0L28.8 93.3L32.0 95.3L35.3 97.0L38.9 98.3L42.5 99.2L46.2 99.8L50.0 100.0L53.8 99.8L57.5 99.2L61.1 98.3L64.7 97.0L68.0 95.3L71.2 93.3L74.2 91.0L77.0 88.3L79.5 85.4L81.7 82.1L83.6 78.7L85.2 75.0L86.5 71.1L87.5 67.1L88.1 62.9L88.5 58.7L88.5 54.4Z"/></svg><span aria-hidden="true">The Wild Pendulum</span></a><a class="sign" href="#the-fourth-way" data-go="4" aria-label="The Fourth Way"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="M72.2 100.0L72.2 22.2L71.9 18.4L70.9 14.6L69.2 11.1L67.0 7.9L64.3 5.2L61.1 3.0L57.6 1.3L53.9 0.3L50.0 0.0L46.1 0.3L42.4 1.3L38.9 3.0L35.7 5.2L33.0 7.9L30.8 11.1L29.1 14.6L28.1 18.4L27.8 22.2L27.8 100.0Z"/></svg><span aria-hidden="true">The Fourth Way</span></a><a class="sign" href="#shadow-to-gold" data-go="5" aria-label="Shadow to Gold"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path d="M95.9 100.0L95.9 86.9L96.8 85.7L97.4 84.5L98.0 83.2L98.3 82.0L98.4 80.8L98.5 79.5L98.4 78.3L98.2 77.1L97.9 75.8L97.7 74.6L97.4 73.4L97.0 72.1L96.7 70.9L96.3 69.7L95.9 68.5L95.4 67.2L94.9 66.0L94.4 64.8L93.9 63.5L93.4 62.3L93.0 61.1L92.4 59.8L91.8 58.6L91.2 57.4L90.6 56.2L90.1 54.9L89.6 53.7L88.1 52.5L77.6 51.2L73.7 50.0L72.3 48.8L71.6 47.6L71.2 46.3L71.0 45.1L71.1 43.9L71.2 42.6L70.9 41.4L69.8 40.2L68.4 38.9L68.6 37.7L69.3 36.5L68.3 35.3L67.9 34.0L68.4 32.8L68.9 31.6L69.3 30.3L69.6 29.1L69.3 27.9L66.7 26.6L65.3 25.4L64.9 24.2L64.9 23.0L65.4 21.7L66.2 20.5L67.2 19.3L68.1 18.0L69.1 16.8L70.1 15.6L71.2 14.3L72.2 13.1L72.8 11.9L72.7 10.6L72.3 9.4L71.9 8.2L71.6 7.0L71.6 5.7L71.7 4.5L71.9 3.3L72.3 2.0L72.6 0.8L72.6 0.0L28.0 0.0L28.0 0.8L28.2 2.0L28.2 3.3L28.2 4.5L28.1 5.7L28.0 7.0L27.9 8.2L28.0 9.4L28.4 10.6L29.3 11.9L30.4 13.1L31.5 14.3L32.5 15.6L33.7 16.8L34.8 18.0L35.9 19.3L36.4 20.5L36.5 21.7L36.1 23.0L35.0 24.2L32.9 25.4L32.0 26.6L31.9 27.9L32.2 29.1L33.1 30.3L33.1 31.6L32.6 32.8L31.7 34.0L32.3 35.3L32.3 36.5L31.1 37.7L29.6 38.9L29.0 40.2L29.0 41.4L29.0 42.6L28.8 43.9L28.4 45.1L27.8 46.3L26.6 47.6L23.6 48.8L12.4 50.0L11.1 51.2L10.3 52.5L9.5 53.7L8.6 54.9L7.8 56.2L7.2 57.4L6.8 58.6L6.3 59.8L5.7 61.1L5.0 62.3L4.3 63.5L3.7 64.8L3.1 66.0L2.6 67.2L2.2 68.5L1.8 69.7L1.6 70.9L1.5 72.1L1.6 73.4L1.8 74.6L2.2 75.8L2.7 77.1L3.4 78.3L4.2 79.5L5.1 80.8L6.0 82.0L6.9 83.2L7.8 84.5L8.6 85.7L9.3 86.9L9.3 100.0Z"/></svg><span aria-hidden="true">Shadow to Gold</span></a></nav>
   <nav class="frame__nav" aria-label="Sections">
-    <a href="#games" data-nav="games"><span>Games</span></a>
-    <a href="#studio" data-nav="studio"><span>Studio</span></a>
-    <a href="/soulspiralstudio/other-projects"><span>Other <span class="nav__more">projects</span></span></a>
-    <a href="#contact" data-nav="contact"><span>Contact</span></a>
+    <a href="#games" data-to="games">Games</a>
+    <a href="#studio" data-to="studio">Studio</a>
+    <a href="/soulspiralstudio/other-projects">Other<span class="nav__more"> projects</span></a>
+    <a href="#contact" data-to="contact">Contact</a>
   </nav>
 </header>
 
+<div class="reelbar" id="reelbar" hidden>
+  <ol class="reelbar__scenes" id="scenes"></ol>
+  <button class="reelbar__pause" id="pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
+</div>
+
 <main id="main">
+  <h1 class="sr">Soul Spiral Studio: six games for the browser</h1>
+  <div id="top"></div>
 
-  <!-- ============ the opening: the newest game ============
-       To open on another game: its footage, its words, its two buttons, and its views of the footage in styles.css (.opening[data-mark]). -->
-  <section class="opening" id="top" data-reel="pl" data-pose="0" data-mark="0" data-where="New: The Pearl" aria-labelledby="new-title">
-    <h1 class="sr">Soul Spiral Studio: first-person games about the first person</h1>
-    <div class="opening__picture">
-      <video class="reel__video" muted loop autoplay playsinline preload="auto" poster="assets/video/pl-reel-poster.webp" aria-label="Footage recorded in The Pearl"><source src="assets/video/pl-reel-s.mp4" type="video/mp4" media="(max-width: 820px)"><source src="assets/video/pl-reel.mp4" type="video/mp4"></video>
-      <div class="reel__bar">
-        <button class="reel__pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
-        <ol class="reel__marks"></ol>
-      </div>
-    </div>
-    <div class="opening__leaf">
-      <p class="gate__state">New from Soul Spiral Studio</p>
-      <h2 class="sr" id="new-title">The Pearl</h2>
-      <p class="fit opening__title only-desk" aria-hidden="true"><span class="fit__ln">The</span><span class="fit__ln">Pearl</span></p>
-      <p class="fit opening__title only-phone" aria-hidden="true"><span class="fit__ln">The Pearl</span></p>
-      <p class="gate__line">You forget who you are. Then a letter comes.</p>
-    </div>
-    <div class="opening__go">
-      <a class="btn btn--ink" href="/the_pearl" target="_blank" rel="noopener"><span>Play The Pearl</span><i aria-hidden="true">I</i></a>
-      <button class="link" type="button" data-cinema="pl" aria-haspopup="dialog"><span>Watch the trailer</span></button>
-      <a class="link" href="#games"><span>All four games</span></a>
+  <section class="game game--first" id="angels-and-demons" data-k="0" aria-labelledby="t1">
+    
+    <div class="game__hold">
+      <div class="still" style="--shape:url(#cut1)"><video class="film" data-k="0" muted loop playsinline autoplay preload="auto" data-poster="ad-reel" aria-label="Footage recorded in Angels &amp; Demons"><source src="assets/video/ad-reel-s.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)"><source src="assets/video/ad-reel.mp4" type="video/mp4"></video></div><script>posters()</script>
+      <article class="leaf leaf--1">
+        <p class="slab slab--state"><i class="pips" data-n="1" aria-hidden="true"><b></b></i><span>New from Soul Spiral Studio</span></p>
+        <h2 class="name" id="t1" aria-label="Angels &amp; Demons"><span aria-hidden="true"><span class="name__row"><span class="slab bar bar--1"><b>Angels</b></span><span class="slab bar bar--amp"><b>&amp;</b></span></span><span class="name__row"><span class="slab bar bar--2"><b>Demons</b></span></span></span></h2>
+        <p class="slab line">Your phone is the camera. In the dark, they move.</p>
+        <div class="go"><a class="slab play" href="/angels_n_demons" target="_blank" rel="noopener"><span>Play Angels &amp; Demons</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button class="slab trail" type="button" data-cinema="ad" aria-haspopup="dialog"><video muted loop playsinline preload="none" poster="assets/video/ad-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/ad-trailer-loop.mp4" type="video/mp4"></video><span>Watch the trailer <i>0:58</i></span></button></div>
+        <div class="slab words"><p>Ten demons wait in ten dark places. While your light is on one, it stands still. Take a clear picture of it and it is bound.</p><p>Between them are ten angels, too bright to look at for long. You never fight an angel. You ask it three questions.</p>
+          <dl class="facts"><div><dt>Plays on</dt><dd>A phone, held upright</dd></div><div><dt>Size</dt><dd>Ten demons, ten angels</dd></div></dl></div>
+      </article>
     </div>
   </section>
 
-  <!-- ============ the games, as a list, in front of the monument ============ -->
-  <section class="inside inside--menu" id="games" data-pose="0" data-where="The games" aria-labelledby="games-title">
-    <div class="wrap inside__grid">
-      <div class="inside__text inside__text--wide">
-        <h2 class="inside__lead" id="games-title">Games you play from inside one person. Four so far. Each one hands you a light and a dark place to carry it through.</h2>
-        <ol class="index" aria-label="The games">
-          <li><a href="#the-one-pearl"><span class="index__no">I</span><span class="index__name">The Pearl</span><span class="index__state">New, playable now</span></a></li>
-          <li><a href="#the-wild-pendulum"><span class="index__no">II</span><span class="index__name">The Wild Pendulum</span><span class="index__state">Playable now</span></a></li>
-          <li><a href="#the-fourth-way"><span class="index__no">III</span><span class="index__name">The Fourth Way</span><span class="index__state">Playable now</span></a></li>
-          <li><a href="#shadow-to-gold"><span class="index__no">IV</span><span class="index__name">Shadow to Gold</span><span class="index__state">Playable now</span></a></li>
-        </ol>
-      </div>
+  <section class="menu" id="games" aria-labelledby="games-title">
+    <div class="pins" id="pins" aria-hidden="true"><a class="pin" href="#angels-and-demons" data-go="0" tabindex="-1"><i class="pips" data-n="1" aria-hidden="true"><b></b></i><span>Angels &amp; Demons</span></a><a class="pin" href="#o-labirinto-da-rainha" data-go="1" tabindex="-1"><i class="pips" data-n="2" aria-hidden="true"><b></b><b></b></i><span>O Labirinto da Rainha</span></a><a class="pin" href="#the-pearl" data-go="2" tabindex="-1"><i class="pips" data-n="3" aria-hidden="true"><b></b><b></b><b></b></i><span>The Pearl</span></a><a class="pin" href="#the-wild-pendulum" data-go="3" tabindex="-1"><i class="pips" data-n="4" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>The Wild Pendulum</span></a><a class="pin" href="#the-fourth-way" data-go="4" tabindex="-1"><i class="pips" data-n="5" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>The Fourth Way</span></a><a class="pin" href="#shadow-to-gold" data-go="5" tabindex="-1"><i class="pips" data-n="6" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i><span>Shadow to Gold</span></a></div>
+    <div class="menu__side">
+      <h2 class="menu__title" id="games-title" aria-label="Six games, one road"><span aria-hidden="true"><span class="slab bar bar--ink"><b>Six games</b></span><span class="slab bar bar--bone"><b>One road</b></span></span></h2>
+      <ol class="rows"><li><a class="slab row row--1" href="#angels-and-demons" data-go="0"><i class="pips" data-n="1" aria-hidden="true"><b></b></i><span class="row__name">Angels &amp; Demons</span> <span class="row__state">New</span></a></li><li><a class="slab row row--2" href="#o-labirinto-da-rainha" data-go="1"><i class="pips" data-n="2" aria-hidden="true"><b></b><b></b></i><span class="row__name">O Labirinto da Rainha</span> <span class="row__state">Coming soon</span></a></li><li><a class="slab row row--3" href="#the-pearl" data-go="2"><i class="pips" data-n="3" aria-hidden="true"><b></b><b></b><b></b></i><span class="row__name">The Pearl</span> <span class="row__state">Play</span></a></li><li><a class="slab row row--4" href="#the-wild-pendulum" data-go="3"><i class="pips" data-n="4" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span class="row__name">The Wild Pendulum</span> <span class="row__state">Play</span></a></li><li><a class="slab row row--5" href="#the-fourth-way" data-go="4"><i class="pips" data-n="5" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span class="row__name">The Fourth Way</span> <span class="row__state">Play</span></a></li><li><a class="slab row row--6" href="#shadow-to-gold" data-go="5"><i class="pips" data-n="6" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i><span class="row__name">Shadow to Gold</span> <span class="row__state">Play</span></a></li></ol>
+      <button class="slab roll" id="roll" type="button"><span class="die" id="die" aria-hidden="true"><span class="die__f die__f--1"><i class="pips" data-n="1" aria-hidden="true"><b></b></i></span><span class="die__f die__f--2"><i class="pips" data-n="2" aria-hidden="true"><b></b><b></b></i></span><span class="die__f die__f--3"><i class="pips" data-n="3" aria-hidden="true"><b></b><b></b><b></b></i></span><span class="die__f die__f--4"><i class="pips" data-n="4" aria-hidden="true"><b></b><b></b><b></b><b></b></i></span><span class="die__f die__f--5"><i class="pips" data-n="5" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i></span><span class="die__f die__f--6"><i class="pips" data-n="6" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i></span></span><span id="roll-say" aria-live="polite">Roll the die, play that one</span></button>
     </div>
   </section>
 
-  <!-- ============ I (its footage is the opening) ============ -->
-  <section class="inside" id="the-one-pearl" data-pose="1" data-where="I. The pearl">
-    <div class="wrap inside__grid">
-      <div class="inside__text">
-        <p class="inside__vessel"><span>I</span> The pearl</p>
-        <p class="inside__lead">A king&rsquo;s son goes down into Egypt for one pearl. He eats their food, and forgets who he is. Then a letter comes.</p>
-        <p>Our first game where you see who you are. You guide the prince through paintings in ink and wash, from his father&rsquo;s palace down to the sea, where a serpent lies around the pearl.</p>
-        <p>On the dark roads the sleepers come after him and take his strength. He runs, jumps, and drinks from bottles that say &ldquo;know yourself&rdquo;. Nobody fights, nobody dies, and the serpent is put to sleep with three names.</p>
-        <dl class="facts">
-          <div><dt>State</dt><dd>New. Playable now</dd></div>
-          <div><dt>Plays in</dt><dd>The browser, on a computer or a phone</dd></div>
-          <div><dt>Size</dt><dd>Seven chapters, following the poem</dd></div>
-          <div><dt>About</dt><dd>Remembering who you are</dd></div>
-        </dl>
-        <a class="btn" href="/the_pearl" target="_blank" rel="noopener"><span>Play The Pearl</span><i aria-hidden="true">I</i></a>
-      </div>
+  <section class="game" id="o-labirinto-da-rainha" data-k="1" aria-labelledby="t2">
+    <div class="game__walk" aria-hidden="true"></div>
+    <div class="game__hold">
+      <div class="still" style="--shape:url(#cut2)"><video class="film" data-k="1" muted loop playsinline preload="none" data-poster="lr-reel" aria-label="Footage recorded in O Labirinto da Rainha"><source src="assets/video/lr-reel-s.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)"><source src="assets/video/lr-reel.mp4" type="video/mp4"></video></div>
+      <article class="leaf leaf--2">
+        <p class="slab slab--state"><i class="pips" data-n="2" aria-hidden="true"><b></b><b></b></i><span>Coming soon</span></p>
+        <h2 class="name" id="t2" aria-label="O Labirinto da Rainha"><span aria-hidden="true"><span class="name__row"><span class="slab bar bar--1"><b>O Labirinto</b></span></span><span class="name__row"><span class="slab bar bar--2"><b>da Rainha</b></span></span></span></h2>
+        <p class="slab line">Down the rabbit hole there is a maze. Behind its doors, real treats.</p>
+        <div class="go"><p class="slab play play--soon"><span>Coming soon</span></p>
+          <button class="slab trail" type="button" data-cinema="lr" aria-haspopup="dialog"><video muted loop playsinline preload="none" poster="assets/video/lr-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/lr-trailer-loop.mp4" type="video/mp4"></video><span>Watch the trailer <i>0:35</i></span></button></div>
+        <div class="slab words"><p>Made for Alice in Brewland, a caf&eacute; in Porto. You run through the Queen&rsquo;s garden on your phone, with her card guards behind you.</p><p>Open the right door and what you win is waiting at the counter.</p>
+          <dl class="facts"><div><dt>Plays on</dt><dd>A phone</dd></div><div><dt>Made for</dt><dd>Alice in Brewland, Porto</dd></div></dl></div>
+      </article>
     </div>
-    <div class="wrap inside__trailer">
-      <figure class="trailer">
-        <button class="trailer__open" type="button" data-cinema="pl" aria-haspopup="dialog">
-          <video class="trailer__loop" muted loop playsinline preload="none" poster="assets/video/pl-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/pl-trailer-loop.mp4" type="video/mp4"></video>
-          <span class="trailer__go"><b>Play the trailer</b><i>0:59<span class="trailer__snd">, with sound</span></i></span>
-        </button>
-      </figure>
-      <blockquote class="fit quote" data-open><span class="fit__ln">Rise up</span><span class="fit__ln">and awake</span><span class="fit__ln">out of sleep</span></blockquote>
+  </section>
+  <section class="game" id="the-pearl" data-k="2" aria-labelledby="t3">
+    <div class="game__walk" aria-hidden="true"></div>
+    <div class="game__hold">
+      <div class="still" style="--shape:url(#cut3)"><video class="film" data-k="2" muted loop playsinline preload="none" data-poster="pl-reel" aria-label="Footage recorded in The Pearl"><source src="assets/video/pl-reel-s.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)"><source src="assets/video/pl-reel.mp4" type="video/mp4"></video></div>
+      <article class="leaf leaf--3">
+        <p class="slab slab--state"><i class="pips" data-n="3" aria-hidden="true"><b></b><b></b><b></b></i><span>Playable now</span></p>
+        <h2 class="name" id="t3" aria-label="The Pearl"><span aria-hidden="true"><span class="name__row"><span class="slab bar bar--1"><b>The</b></span></span><span class="name__row"><span class="slab bar bar--2"><b>Pearl</b></span></span></span></h2>
+        <p class="slab line">You forget who you are. Then a letter comes.</p>
+        <div class="go"><a class="slab play" href="/the_pearl" target="_blank" rel="noopener"><span>Play The Pearl</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button class="slab trail" type="button" data-cinema="pl" aria-haspopup="dialog"><video muted loop playsinline preload="none" poster="assets/video/pl-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/pl-trailer-loop.mp4" type="video/mp4"></video><span>Watch the trailer <i>0:59</i></span></button></div>
+        <div class="slab words"><p>A king&rsquo;s son goes down into Egypt for one pearl. He eats their food, and forgets who he is. You guide him through living paintings in ink and wash, down to the sea.</p><p>Nobody fights, nobody dies. The serpent round the pearl is put to sleep with three names.</p>
+          <dl class="facts"><div><dt>Plays on</dt><dd>A computer or a phone</dd></div><div><dt>From</dt><dd>The Hymn of the Pearl</dd></div></dl></div>
+      </article>
+    </div>
+  </section>
+  <section class="game" id="the-wild-pendulum" data-k="3" aria-labelledby="t4">
+    <div class="game__walk" aria-hidden="true"></div>
+    <div class="game__hold">
+      <div class="still" style="--shape:url(#cut4)"><video class="film" data-k="3" muted loop playsinline preload="none" data-poster="wp-reel" aria-label="Footage recorded in The Wild Pendulum"><source src="assets/video/wp-reel-s.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)"><source src="assets/video/wp-reel.mp4" type="video/mp4"></video></div>
+      <article class="leaf leaf--4">
+        <p class="slab slab--state"><i class="pips" data-n="4" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Playable now</span></p>
+        <h2 class="name" id="t4" aria-label="The Wild Pendulum"><span aria-hidden="true"><span class="name__row"><span class="slab bar bar--1"><b>The Wild</b></span></span><span class="name__row"><span class="slab bar bar--2"><b>Pendulum</b></span></span></span></h2>
+        <p class="slab line">For one instant, it stops.</p>
+        <div class="go"><a class="slab play" href="/thewildpendulum" target="_blank" rel="noopener"><span>Play The Wild Pendulum</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button class="slab trail" type="button" data-cinema="wp" aria-haspopup="dialog"><video muted loop playsinline preload="none" poster="assets/video/wp-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/wp-trailer-loop.mp4" type="video/mp4"></video><span>Watch the trailer <i>0:53</i></span></button></div>
+        <div class="slab words"><p>Watch a pendulum at the end of its swing. For one instant it stops. Bentov asked where it is in that instant.</p><p>The game hangs that pendulum in a teal chamber. Nine pieces on its ledges each open a world, and you do two things there: tune a note, and rest.</p>
+          <dl class="facts"><div><dt>Plays on</dt><dd>A computer or a phone, with sound</dd></div><div><dt>From</dt><dd>The ideas of Itzhak Bentov</dd></div></dl></div>
+      </article>
+    </div>
+  </section>
+  <section class="game" id="the-fourth-way" data-k="4" aria-labelledby="t5">
+    <div class="game__walk" aria-hidden="true"></div>
+    <div class="game__hold">
+      <div class="still" style="--shape:url(#cut5)"><video class="film" data-k="4" muted loop playsinline preload="none" data-poster="fw-reel" aria-label="Footage recorded in The Fourth Way"><source src="assets/video/fw-reel-s.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)"><source src="assets/video/fw-reel.mp4" type="video/mp4"></video></div>
+      <article class="leaf leaf--5">
+        <p class="slab slab--state"><i class="pips" data-n="5" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>Playable now</span></p>
+        <h2 class="name" id="t5" aria-label="The Fourth Way"><span aria-hidden="true"><span class="name__row"><span class="slab bar bar--1"><b>The Fourth</b></span></span><span class="name__row"><span class="slab bar bar--2"><b>Way</b></span></span></span></h2>
+        <p class="slab line">Everyone you know is asleep. You were too.</p>
+        <div class="go"><a class="slab play" href="/the4thway" target="_blank" rel="noopener"><span>Play The Fourth Way</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button class="slab trail" type="button" data-cinema="fw" aria-haspopup="dialog"><video muted loop playsinline preload="none" poster="assets/video/fw-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/fw-trailer-loop.mp4" type="video/mp4"></video><span>Watch the trailer <i>0:58</i></span></button></div>
+        <div class="slab words"><p>You carry a bronze lantern, and its flame is your attention. Walking spends it. Standing still to remember yourself fills it again.</p><p>Cross the plain under the moon, then the forest, the tower and the lotus. If the flame runs low you sleepwalk for a few seconds. Nothing is lost, only time.</p>
+          <dl class="facts"><div><dt>Plays on</dt><dd>A computer or a phone, with sound</dd></div><div><dt>From</dt><dd>G. I. Gurdjieff</dd></div></dl></div>
+      </article>
+    </div>
+  </section>
+  <section class="game" id="shadow-to-gold" data-k="5" aria-labelledby="t6">
+    <div class="game__walk" aria-hidden="true"></div>
+    <div class="game__hold">
+      <div class="still" style="--shape:url(#cut6)"><video class="film" data-k="5" muted loop playsinline preload="none" data-poster="stg-reel" aria-label="Footage recorded in Shadow to Gold"><source src="assets/video/stg-reel-s.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)"><source src="assets/video/stg-reel.mp4" type="video/mp4"></video></div>
+      <article class="leaf leaf--6">
+        <p class="slab slab--state"><i class="pips" data-n="6" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i><span>Playable now</span></p>
+        <h2 class="name" id="t6" aria-label="Shadow to Gold"><span aria-hidden="true"><span class="name__row"><span class="slab bar bar--1"><b>Shadow</b></span></span><span class="name__row"><span class="slab bar bar--2"><b>to Gold</b></span></span></span></h2>
+        <p class="slab line">There is a door in your house that was never there.</p>
+        <div class="go"><a class="slab play" href="/shadow2gold" target="_blank" rel="noopener"><span>Play Shadow to Gold</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <button class="slab trail" type="button" data-cinema="stg" aria-haspopup="dialog"><video muted loop playsinline preload="none" poster="assets/video/stg-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/stg-trailer-loop.mp4" type="video/mp4"></video><span>Watch the trailer <i>0:54</i></span></button></div>
+        <div class="slab words"><p>You wake at night in the house you have always lived in. On the wall hang the faces you wear, and the ones you hide. Something follows you, and it has your shape.</p><p>You cannot fight it or outrun it. The one thing that works is to turn round and look.</p>
+          <dl class="facts"><div><dt>Plays on</dt><dd>A computer or a phone, with sound</dd></div><div><dt>From</dt><dd>C. G. Jung&rsquo;s reading of alchemy</dd></div></dl></div>
+      </article>
     </div>
   </section>
 
-  <!-- ============ II ============ -->
-  <section class="gate" id="the-wild-pendulum" data-bars="2" data-reel="wp" data-pose="2" data-where="II. The Wild Pendulum" aria-labelledby="g2-title">
-    <div class="gate__stage">
-      <div class="gate__behind">
-        <video class="reel__video" muted loop playsinline preload="none" poster="assets/video/wp-reel-poster.webp" aria-label="Footage recorded in The Wild Pendulum"><source src="assets/video/wp-reel-s.mp4" type="video/mp4" media="(max-width: 820px)"><source src="assets/video/wp-reel.mp4" type="video/mp4"></video>
-      </div>
-      <div class="door door--a">
-        <h2 class="sr" id="g2-title">Two: The Wild Pendulum</h2>
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">The</span></p>
-      </div>
-      <div class="door door--m">
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Wild</span></p>
-      </div>
-      <div class="door door--z">
-        <div class="gate__meta">
-          <p class="gate__from">Inspired by the ideas of Itzhak Bentov</p>
-          <p class="gate__line">For one instant, it stops.</p>
-          <p class="gate__state">Playable now, in the browser</p>
-        </div>
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Pendulum</span></p>
-      </div>
-      <div class="gate__sill">
-        <p class="gate__from">Inspired by the ideas of Itzhak Bentov</p>
-        <p class="gate__line">For one instant, it stops.</p>
-        <p class="gate__state">Playable now, in the browser</p>
-      </div>
-      <div class="reel__bar">
-        <button class="reel__pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
-        <span class="reel__what">Recorded in the game</span>
-        <ol class="reel__marks"></ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="inside inside--right" id="the-ember" data-pose="2" data-where="II. The ember">
-    <div class="wrap inside__grid">
-      <div class="inside__text">
-        <p class="inside__vessel"><span>II</span> The ember</p>
-        <p class="inside__lead">Watch a pendulum at the end of its swing. For one instant it stops. Bentov asked where it is in that instant.</p>
-        <p>The game hangs that pendulum in a teal chamber. Nine pieces on its ledges each open a world: a plain where sound draws in sand, a pond where every shard holds the whole, a watch that stops.</p>
-        <p>You do two things, tune a note and rest. Each world closes on a field note that says what is physics and what is Bentov&rsquo;s leap.</p>
-        <dl class="facts">
-          <div><dt>State</dt><dd>Playable now</dd></div>
-          <div><dt>Plays in</dt><dd>The browser, best with a trackpad or mouse, and sound</dd></div>
-          <div><dt>Size</dt><dd>Nine worlds and a home chamber</dd></div>
-          <div><dt>About</dt><dd>You, as something that vibrates</dd></div>
-        </dl>
-        <a class="btn" href="/thewildpendulum" target="_blank" rel="noopener"><span>Play The Wild Pendulum</span><i aria-hidden="true">II</i></a>
-      </div>
-    </div>
-    <div class="wrap inside__trailer">
-      <figure class="trailer">
-        <button class="trailer__open" type="button" data-cinema="wp" aria-haspopup="dialog">
-          <video class="trailer__loop" muted loop playsinline preload="none" poster="assets/video/wp-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/wp-trailer-loop.mp4" type="video/mp4"></video>
-          <span class="trailer__go"><b>Play the trailer</b><i>0:53<span class="trailer__snd">, with sound</span></i></span>
-        </button>
-      </figure>
-      <blockquote class="fit quote" data-open><span class="fit__ln">You are</span><span class="fit__ln">the wild</span><span class="fit__ln">pendulum.</span></blockquote>
-    </div>
-  </section>
-
-  <!-- ============ III ============ -->
-  <section class="gate" id="the-fourth-way" data-bars="3" data-reel="fw" data-pose="3" data-where="III. The Fourth Way" aria-labelledby="g3-title">
-    <div class="gate__stage">
-      <div class="gate__behind">
-        <video class="reel__video" muted loop playsinline preload="none" poster="assets/video/fw-reel-poster.webp" aria-label="Footage recorded in The Fourth Way"><source src="assets/video/fw-reel-s.mp4" type="video/mp4" media="(max-width: 820px)"><source src="assets/video/fw-reel.mp4" type="video/mp4"></video>
-      </div>
-      <div class="door door--a">
-        <h2 class="sr" id="g3-title">Three: The Fourth Way</h2>
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">The</span></p>
-      </div>
-      <div class="door door--m">
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Fourth</span></p>
-      </div>
-      <div class="door door--n">
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Way</span></p>
-      </div>
-      <div class="door door--z">
-        <div class="gate__meta">
-          <p class="gate__from">After G. I. Gurdjieff</p>
-          <p class="gate__line">Everyone you know is asleep. You were too.</p>
-          <p class="gate__state">Playable now, in the browser</p>
-        </div>
-      </div>
-      <div class="gate__sill">
-        <p class="gate__from">After G. I. Gurdjieff</p>
-        <p class="gate__line">Everyone you know is asleep. You were too.</p>
-        <p class="gate__state">Playable now, in the browser</p>
-      </div>
-      <div class="reel__bar">
-        <button class="reel__pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
-        <span class="reel__what">Recorded in the game</span>
-        <ol class="reel__marks"></ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="inside" id="the-lantern" data-pose="3" data-where="III. The lantern">
-    <div class="wrap inside__grid">
-      <div class="inside__text">
-        <p class="inside__vessel"><span>III</span> The lantern</p>
-        <p class="inside__lead">You carry a bronze lantern. Its flame is your attention.</p>
-        <p>Everyone on the plain walks asleep, each drawn by a thread toward the moon. Walking spends your flame. Standing still to remember yourself fills it again.</p>
-        <p>Read the standing stones, wake the sleeper who carries a spark of gold, and follow through the forest, the tower and the lotus. If the flame runs low you sleepwalk for a few seconds. Nothing is lost, only time.</p>
-        <dl class="facts">
-          <div><dt>State</dt><dd>Prototype, playable now</dd></div>
-          <div><dt>Plays in</dt><dd>The browser, best with a mouse and sound</dd></div>
-          <div><dt>About</dt><dd>Observing yourself while you live</dd></div>
-        </dl>
-        <a class="btn" href="/the4thway" target="_blank" rel="noopener"><span>Play The Fourth Way</span><i aria-hidden="true">III</i></a>
-      </div>
-    </div>
-    <div class="wrap inside__trailer">
-      <figure class="trailer">
-        <button class="trailer__open" type="button" data-cinema="fw" aria-haspopup="dialog">
-          <video class="trailer__loop" muted loop playsinline preload="none" poster="assets/video/fw-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/fw-trailer-loop.mp4" type="video/mp4"></video>
-          <span class="trailer__go"><b>Play the trailer</b><i>0:58<span class="trailer__snd">, with sound</span></i></span>
-        </button>
-      </figure>
-      <blockquote class="fit quote" data-open><span class="fit__ln">A thread above</span><span class="fit__ln">every head.</span><span class="fit__ln">A flame that</span><span class="fit__ln">shouldn&rsquo;t be</span><span class="fit__ln">in your hand.</span></blockquote>
-    </div>
-  </section>
-
-  <!-- ============ IV ============ -->
-  <section class="gate" id="shadow-to-gold" data-bars="4" data-reel="stg" data-pose="4" data-where="IV. Shadow to Gold" aria-labelledby="g4-title">
-    <div class="gate__stage">
-      <div class="gate__behind">
-        <video class="reel__video" muted loop playsinline preload="none" poster="assets/video/stg-reel-poster.webp" aria-label="Footage recorded in Shadow to Gold"><source src="assets/video/stg-reel-s.mp4" type="video/mp4" media="(max-width: 820px)"><source src="assets/video/stg-reel.mp4" type="video/mp4"></video>
-      </div>
-      <div class="door door--a">
-        <h2 class="sr" id="g4-title">Four: Shadow to Gold</h2>
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Sha</span></p>
-      </div>
-      <div class="door door--m">
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">dow</span></p>
-      </div>
-      <div class="door door--n">
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">to</span></p>
-      </div>
-      <div class="door door--o">
-        <p class="fit gate__title" aria-hidden="true"><span class="fit__ln">Gold</span></p>
-      </div>
-      <div class="door door--z">
-        <div class="gate__meta">
-          <p class="gate__from">After C. G. Jung&rsquo;s reading of alchemy</p>
-          <p class="gate__line">There is a door in your house that was never there.</p>
-          <p class="gate__state">First scene playable now</p>
-        </div>
-      </div>
-      <div class="gate__sill">
-        <p class="gate__from">After C. G. Jung&rsquo;s reading of alchemy</p>
-        <p class="gate__line">There is a door in your house that was never there.</p>
-        <p class="gate__state">First scene playable now</p>
-      </div>
-      <div class="reel__bar">
-        <button class="reel__pause" type="button" aria-pressed="false"><span class="sr">Pause the footage</span></button>
-        <span class="reel__what">Recorded in the game</span>
-        <ol class="reel__marks"></ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="inside inside--right" id="the-vessel" data-pose="4" data-where="IV. The vessel">
-    <div class="wrap inside__grid">
-      <div class="inside__text">
-        <p class="inside__vessel"><span>IV</span> The vessel</p>
-        <p class="inside__lead">Your light is a sealed glass vessel. What moves inside it turns from black to white to red to gold.</p>
-        <p>You wake at night in the house you have always lived in. On the wall hang the faces you wear, and the ones you hide.</p>
-        <p>Something follows you through the house, and it has your shape. You cannot fight it or outrun it. The one thing that works is to turn round and look.</p>
-        <dl class="facts">
-          <div><dt>State</dt><dd>First scene playable now</dd></div>
-          <div><dt>Plays in</dt><dd>The browser, best with a mouse and sound</dd></div>
-          <div><dt>About</dt><dd>The shadow, and what it is hiding</dd></div>
-        </dl>
-        <a class="btn" href="/shadow2gold" target="_blank" rel="noopener"><span>Play Shadow to Gold</span><i aria-hidden="true">IV</i></a>
-      </div>
-    </div>
-    <div class="wrap inside__trailer">
-      <figure class="trailer">
-        <button class="trailer__open" type="button" data-cinema="stg" aria-haspopup="dialog">
-          <video class="trailer__loop" muted loop playsinline preload="none" poster="assets/video/stg-trailer-poster.webp" tabindex="-1" aria-hidden="true"><source src="assets/video/stg-trailer-loop.mp4" type="video/mp4"></video>
-          <span class="trailer__go"><b>Play the trailer</b><i>0:54<span class="trailer__snd">, with sound</span></i></span>
-        </button>
-      </figure>
-      <blockquote class="fit quote" data-open><span class="fit__ln">You can&rsquo;t</span><span class="fit__ln">outrun your</span><span class="fit__ln">shadow.</span><span class="fit__ln">You can only</span><span class="fit__ln">turn around.</span></blockquote>
-    </div>
-  </section>
-
-  <!-- ============ the studio, outside again ============ -->
-  <section class="studio" id="studio" data-pose="5" data-ground="bone" data-where="The studio" aria-labelledby="studio-title">
-    <div class="wrap">
-      <h2 class="studio__kicker" id="studio-title">Why games</h2>
-      <p class="fit studio__say" data-open><span class="fit__ln">We think life</span><span class="fit__ln">already is one.</span></p>
+  <section class="studio" id="studio" aria-labelledby="studio-title">
+    <div class="studio__in">
+      <h2 class="studio__say" id="studio-title" aria-label="We make games. We think life already is one."><span aria-hidden="true"><span class="bare bar"><b>We make games.</b></span><span class="bare bar"><b>We think life</b></span><span class="bare bar"><b>already is one.</b></span></span></h2>
       <p class="studio__more">You build the engine in your first two years, then spend the rest playing one character who can feel. Our games are that, played on purpose.</p>
-      <ol class="rules">
-        <li><span class="rules__no">I</span><h3>A light, not a weapon</h3><p>In every game the thing in your hand is a light. What you do with it is look.</p></li>
-        <li><span class="rules__no">II</span><h3>Nothing to fail</h3><p>Hurry, and you lose time and distance. Nothing else. No game over.</p></li>
-        <li><span class="rules__no">III</span><h3>True to the source</h3><p>Each game follows a source we studied first: an old poem, Bentov, Gurdjieff, Jung. Where an idea is a leap, the game says so.</p></li>
-      </ol>
-      <p class="studio__how">Made for the browser first, so anyone can step inside with a click. The worlds are modelled in Blender and drawn with three.js. This page is built the same way: the monument is the studio&rsquo;s mark, and the words carved in its walls are the games&rsquo; own.</p>
+      <ul class="rules">
+        <li class="slab rule rule--1"><h3>No weapons</h3><p>You look, listen, remember, run. The only thing you ever shoot is a picture.</p></li>
+        <li class="slab rule rule--2"><h3>No downloads</h3><p>Every game opens in the browser, on the phone or computer you already have.</p></li>
+        <li class="slab rule rule--3"><h3>True to the source</h3><p>An old poem, Bentov, Gurdjieff, Jung, the old books of angels and demons, Alice. We study first, then build.</p></li>
+        <li class="slab rule rule--4"><h3>A game for your place</h3><p>We made a maze for a caf&eacute;. We can make a world for yours. <a class="textlink" href="/contact">Write to us</a></p></li>
+      </ul>
     </div>
   </section>
-
 </main>
+<script>posters()</script>
 
-  <!-- ============ the end: the mark from above ============ -->
-  <footer class="end" id="contact" data-pose="6" data-where="The mark">
-    <div class="wrap end__grid">
-      <p class="end__line">The same light, back where it started.</p>
-      <p class="fit end__name" aria-hidden="true" data-open><span class="fit__ln">Soul Spiral Studio</span></p>
-      <nav class="end__links" aria-label="Games and contact">
-        <a class="link" href="/the_pearl" target="_blank" rel="noopener"><span>Play The Pearl</span></a>
-        <a class="link" href="/thewildpendulum" target="_blank" rel="noopener"><span>Play The Wild Pendulum</span></a>
-        <a class="link" href="/the4thway" target="_blank" rel="noopener"><span>Play The Fourth Way</span></a>
-        <a class="link" href="/shadow2gold" target="_blank" rel="noopener"><span>Play Shadow to Gold</span></a>
-        <a class="link" href="https://www.instagram.com/reel/DfDi_2aIItg/" target="_blank" rel="noopener noreferrer"><span>Fourth Way series</span></a>
-        <a class="link" href="https://www.instagram.com/reel/DfZT3HqIL7U/" target="_blank" rel="noopener noreferrer"><span>Shadow to Gold series</span></a>
-        <a class="link" href="/soulspiralstudio/other-projects"><span>Other projects</span></a>
-        <a class="link" href="/contact"><span>Write to us</span></a>
-      </nav>
-      <p class="end__small">
-        <span>&copy; 2026 Soul Spiral Studio</span>
-        <span>Set in Anybody and Archivo. Drawn with three.js, modelled in Blender.</span>
-        <a class="textlink" href="/garden#games">Part of miguelfguedes.pt</a>
-      </p>
-    </div>
-  </footer>
-
+<footer class="end" id="contact">
+  <a class="here" id="here" href="#top" data-go="0"><span>You are here</span></a>
+  <div class="end__in">
+    <p class="end__say" aria-hidden="true"><span class="bare bar"><b>You are here.</b></span></p>
+    <p class="end__line">Six games, three arms, one mark. The road you just walked is our sign.</p>
+    <a class="slab play play--write" href="/contact"><span>Write to us</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <nav class="end__links" aria-label="Games and more">
+      <a href="/angels_n_demons" target="_blank" rel="noopener">Angels &amp; Demons</a><a href="/the_pearl" target="_blank" rel="noopener">The Pearl</a><a href="/thewildpendulum" target="_blank" rel="noopener">The Wild Pendulum</a><a href="/the4thway" target="_blank" rel="noopener">The Fourth Way</a><a href="/shadow2gold" target="_blank" rel="noopener">Shadow to Gold</a>
+      <a href="/soulspiralstudio/other-projects">Other projects</a>
+      <a href="https://www.instagram.com/reel/DfDi_2aIItg/" target="_blank" rel="noopener noreferrer">Fourth Way series</a>
+      <a href="https://www.instagram.com/reel/DfZT3HqIL7U/" target="_blank" rel="noopener noreferrer">Shadow to Gold series</a>
+    </nav>
+    <p class="end__small"><span>&copy; 2026 Soul Spiral Studio</span> <span>Modelled in Blender, drawn with three.js</span> <a class="textlink" href="/garden#games">Part of miguelfguedes.pt</a></p>
+  </div>
+</footer>
 
 <dialog class="cinema" id="cinema" aria-label="Trailer">
   <video class="cinema__video" id="cinema-video" controls playsinline preload="none" aria-label="The trailer"></video>
-  <button class="cinema__close" type="button" id="cinema-close"><span>Close</span></button>
+  <button class="cinema__close" type="button" id="cinema-close">Close</button>
 </dialog>
 </body>
 </html>

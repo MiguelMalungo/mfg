@@ -1,279 +1,228 @@
 /*
- * The page's one clock. It reads where the page is, how fast it is being rushed and where the hand is;
- * it opens the doors, fits the type to its bars, runs the footage, and hands the rest to the 3D stage.
- *
- * Address switches (for checking): ?nogl = laid flat, no live scene; ?still = no opening move, no easing (for pictures).
+ * The page. Scrolling walks a road: out of the newest game's footage, up over the whole road (the menu), down to each
+ * door and through it into that game's footage, and at the end up again until the road is the studio's mark.
+ * The footage are ordinary videos lying behind the live place; the place has holes in it. See ../../DESIGN.md.
  */
-import { roomFor, fitTogether, fitEach } from './fit.js';
+import { GAMES } from './games.js';
+import { fitBars } from './fit.js';
+import { outline, middle } from './shapes.js';
 
-const html = document.documentElement;
-const q = new URLSearchParams(location.search);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const coarse = matchMedia('(pointer: coarse)').matches;
-const saveData = !!(navigator.connection && navigator.connection.saveData);
-const STILL = q.has('still');
-const canGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-const PLAIN = !canGL || reduced || saveData || q.has('nogl');
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const html = document.documentElement, $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const Q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b), smooth = (x, a = 0, b = 1) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const films = $$('.film'), leaves = $$('.leaf'), sections = $$('.game'), canvas = $('#world'), menu = $('#games'), studio = $('#studio'), rim = $('#rim');
+const hasGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
+const plain = calm || Q.has('plain') || !hasGL();
+if (plain) html.classList.add('plain');
+// the live place's own files are asked for at once, side by side, so that the road is there when somebody scrolls straight away
+else for (const u of ['vendor/three/build/three.core.min.js', 'vendor/three/build/three.module.min.js', 'vendor/three/min/loaders/GLTFLoader.js', 'src/world.js', 'src/flight.js', 'src/doors.js', 'src/board.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: u }));
 
-/* ---------- type fitted to its bar (see fit.js) ---------- */
-function fitAll() {
-  // on a phone each gate's facts lie on a sill across the foot of its doors: the doors' words stop above it
-  for (const g of gates) { const sill = $('.gate__sill', g.el); if (sill) g.stage.style.setProperty('--sill-h', (sill.offsetParent ? sill.offsetHeight : 0) + 'px'); }
-  const done = new Set();
-  for (const g of gates) {
-    if (g.lead) continue;
-    // a gate's words are one line of type cut by its openings: one size and one baseline for all of them
-    const blocks = $$('.gate__title', g.el);
-    fitTogether(blocks.flatMap((b) => { const r = roomFor(b, PLAIN); return r.lines.map((ln) => ({ ln, ...r })); }));
-    for (const b of blocks) { done.add(b); b.classList.add('is-fit'); }
+let W = 1, H = 1, vh = 1, aspect = 1, L = null, world = null, flight = null, cover = [], cur = scrollY, busy = false, hot = -1, inFilm = -1;
+const small = () => innerWidth <= 820;
+
+/* ------------------------------------------------------------------ the lie of the page, measured */
+function measure() {
+  vh = innerHeight; W = html.clientWidth; H = canvas.clientHeight || innerHeight - $('.frame').offsetHeight; aspect = W / H;
+  fitBars();
+  for (const l of leaves) { l.style.setProperty('--leaf-h', l.offsetHeight + 'px'); const w = $('.words', l); l.parentElement.style.setProperty('--lead', (w.offsetTop - 5) + 'px'); }
+  const top = (el) => el.getBoundingClientRect().top + scrollY, hold = sections.map((s) => top($('.game__hold', s))), sec = sections.map(top), end0 = hold[0] + $('.game__hold', sections[0]).offsetHeight;
+  const m0 = top(menu), m1 = m0 + menu.offsetHeight, st = top(studio);
+  L = { hold, sec, out: end0 - 0.62 * vh, map0: m0 - (small() ? 0.35 : 0.25) * vh, map1: m1 - 1.2 * vh, menu: m0, studio: st, end: document.documentElement.scrollHeight - vh,
+    from: sec.map((y, k) => (k < 1 ? 0 : k === 1 ? m1 - 0.05 * vh : y - 0.8 * vh)), door: hold.map((y) => y - 0.3 * vh), play: leaves.map((l) => top(l) + $('.words', l).offsetTop) };
+  L.from.push(st - 0.8 * vh);
+  // the mark stands above the last words; where the window is too short for both, it is whole a little earlier and the words then slide over it
+  const said = top($('.end__say')) - (vh - H); L.free = (said - L.end) / H; L.done = L.end; if (small() && L.free < 0.36) { L.free = 0.46; L.done = Math.min(L.end, said - L.free * H); }
+}
+/** Where to stand to have game k's footage and its leaf before you. */
+const placeOf = (k) => (k === 0 ? 0 : Math.round(small() ? Math.max(L.hold[k] + 0.1 * H, L.play[k] - innerHeight + 12) : L.hold[k] + 0.62 * H));
+
+/* ------------------------------------------------------------------ the footage */
+const by = { hand: false };          // paused by hand
+const prime = (k) => { const f = films[k]; if (f && f.preload === 'none') { f.preload = 'auto'; f.load(); } };
+const run = (k) => { const f = films[k]; if (!f || by.hand || calm) return; prime(k); if (f.paused) f.play().catch(() => {}); };
+let shown = -2;
+function show(k, rect) {
+  if (k !== shown) { films.forEach((f, i) => { f.classList.toggle('is-on', i === k); if (i !== k && !f.classList.contains('is-front')) { f.pause(); } }); shown = k; }
+  if (k < 0) return;
+  run(k); films[k].style.transform = rect ? `translate(${rect.x.toFixed(1)}px,${rect.y.toFixed(1)}px) scale(${rect.s.toFixed(4)})` : '';
+}
+const bar = $('#reelbar'), list = $('#scenes'), pause = $('#pause'); let barOf = -1;
+function reelbar(k) {
+  if (k === barOf) { if (k >= 0) marks(k); return; }
+  barOf = k; bar.hidden = k < 0; if (k < 0) return;
+  list.replaceChildren(...GAMES[k].scenes.map(([name, at]) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.addEventListener('click', () => { films[k].currentTime = at + 0.02; run(k); }); li.append(b); return li; }));
+}
+function marks(k) {
+  const s = GAMES[k].scenes, f = films[k], t = f.currentTime, end = f.duration || 1;
+  [...list.children].forEach((li, i) => { const a = s[i][1], b = s[i + 1] ? s[i + 1][1] : end, on = t >= a && t < b, el = li.firstChild; el.style.setProperty('--p', on ? ((t - a) / (b - a)).toFixed(3) : 0); if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); });
+}
+pause.addEventListener('click', () => { by.hand = !by.hand; pause.setAttribute('aria-pressed', by.hand); pause.firstElementChild.textContent = by.hand ? 'Play the footage' : 'Pause the footage'; if (by.hand) films.forEach((f) => f.pause()); });
+
+/* ------------------------------------------------------------------ the trailers */
+const cinema = $('#cinema'), cv = $('#cinema-video'); let from = null;
+for (const b of $$('[data-cinema]')) b.addEventListener('click', () => { from = b; cv.poster = `assets/video/${b.dataset.cinema}-trailer-poster.webp`; cv.src = `assets/video/${b.dataset.cinema}-trailer.mp4`; cinema.showModal(); cv.play().catch(() => {}); });
+$('#cinema-close').addEventListener('click', () => cinema.close());
+cinema.addEventListener('click', (e) => { if (e.target === cinema) cinema.close(); });
+cinema.addEventListener('close', () => { cv.pause(); cv.removeAttribute('src'); cv.load(); from?.focus(); });
+const loops = new IntersectionObserver((es) => { for (const e of es) { const v = e.target.firstElementChild; if (e.isIntersecting && !calm) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); } }, { rootMargin: '10% 0px' });
+for (const b of $$('.trail')) loops.observe(b);
+
+/* ------------------------------------------------------------------ jumping into a game: its shape opens from the middle */
+const norm = GAMES.map((_, k) => { const m = middle(k), s = 2 / Math.max(m.w, m.h); return outline(k).map(([x, y]) => [(x - m.x) * s, (y - m.y) * s]); });
+const path = (k, s, dx, dy, more = 0) => { const h = H / 2, g = s * h + more; return `path("M${norm[k].map(([x, y]) => `${(W / 2 + x * g + dx * h).toFixed(1)} ${(h - y * g - dy * h).toFixed(1)}`).join('L')}Z")`; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ready = (f, ms) => Promise.race([wait(ms), new Promise((r) => { if (f.readyState >= 3) r(); else f.addEventListener('canplay', r, { once: true }); })]);
+const each = (ms, fn) => new Promise((done) => { const t0 = performance.now(); const go = (n) => { const u = clamp((n - t0) / ms); fn(u); if (u < 1) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); });
+const name = (k) => $('.name', leaves[k]).getAttribute('aria-label');
+
+async function enter(k, { quick = false } = {}) {
+  if (busy) return; busy = true;
+  if (!quick && !(inFilm === k)) {
+    const f = films[k]; prime(k); await ready(f, 900); f.style.transform = ''; f.classList.add('is-front'); run(k);
+    rim.style.background = GAMES[k].colour; rim.style.visibility = 'visible';
+    const c = cover[k] || { s: 3, x: 0, y: 0 };
+    await each(980, (u) => { const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, s = c.s * 1.05 * Math.pow(0.02, 1 - e); f.style.clipPath = path(k, s, c.x * e, c.y * e); rim.style.clipPath = path(k, s, c.x * e, c.y * e, 9 + 34 * e); });
   }
-  // on a narrow screen a headline squeezed to the font's limit runs its letters together: stop a little short of it
-  const min = innerWidth < 820 ? 62 : 50;
-  for (const block of $$('.fit')) if (!done.has(block)) fitEach(block, PLAIN, min);
+  go(placeOf(k)); films[k].classList.remove('is-front'); films[k].style.clipPath = ''; rim.style.visibility = 'hidden';
+  busy = false; history.replaceState(null, '', location.pathname + location.search + (k ? '#' + GAMES[k].id : ''));      // the whole path, because the published page has a <base>
+  const h = $('.name', leaves[k]); h.tabIndex = -1; h.focus({ preventScroll: true });
 }
-
-/* ---------- the parts of the page ---------- */
-const parts = $$('[data-pose]');
-const END = Math.max(...parts.map((p) => +p.dataset.pose));      // the last view: the mark from above
-// the opening has footage and no doors; every game after it has doors
-const gates = $$('.opening, .gate').map((el) => ({ el, stage: $('.gate__stage', el) || el, video: $('.reel__video', el), lead: el.matches('.opening'), open: -1, playing: false, paused: false }));
-const lead = gates.find((g) => g.lead);
-const where = $('#where');
-const hint = $('#hint');
-const ring = $('#ring');
-let tops = [];
-const measure = () => { tops = parts.map((s) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.height]; }); };
-const partAt = (y) => { let i = 0; for (let k = 0; k < tops.length; k++) if (y >= tops[k][0]) i = k; return i; };
-const NAV = (el) => (el.id === 'studio' ? 'studio' : el.id === 'contact' ? 'contact' : el.matches('.opening') ? '' : 'games');
-let shown = -1;
-function showPart(i) {
-  if (i === shown) return;
-  shown = i;
-  where.textContent = parts[i].dataset.where;
-  const nav = NAV(parts[i]);
-  for (const a of $$('[data-nav]')) a.setAttribute('aria-current', String(a.dataset.nav === nav));
+/** Straight to a place on the page behind a sheet of paper, instead of flying through every game on the way. */
+async function sheet(name) {
+  const to = placeNamed[name]; if (busy || !to) return; busy = true; rim.style.background = getComputedStyle(html).backgroundColor; rim.style.visibility = 'visible';
+  const R = Math.hypot(W, H) / 2 + 4; await each(420, (u) => { rim.style.clipPath = `circle(${(R * u * u).toFixed(1)}px at 50% 50%)`; });
+  go(Math.round(to())); await wait(60); await each(420, (u) => { rim.style.clipPath = `circle(${(R * (1 - u) * (1 - u)).toFixed(1)}px at 50% 50%)`; });
+  rim.style.visibility = 'hidden'; busy = false; history.replaceState(null, '', location.pathname + location.search + '#' + name);
 }
-/* ---------- things open as they come into view ---------- */
-const lit = new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-lit'); lit.unobserve(e.target); }
-}, { threshold: 0.2, rootMargin: '0px 0px -6% 0px' });
-for (const el of $$('[data-open]')) lit.observe(el);
+const go = (y) => { scrollTo({ top: y, behavior: 'instant' }); cur = scrollY; if (!plain) frame(performance.now(), true); };
 
-/* ---------- links inside the page glide ---------- */
-for (const a of $$('a[href^="#"]')) {
-  a.addEventListener('click', (e) => {
-    const el = $(a.getAttribute('href'));
-    if (!el) return;
-    e.preventDefault();
-    scrollTo({ top: el.id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY + 2, behavior: reduced ? 'auto' : 'smooth' });
-    history.replaceState(null, '', location.pathname + location.search + a.getAttribute('href'));
-    el.setAttribute('tabindex', '-1');
-    el.focus({ preventScroll: true });
+/* ------------------------------------------------------------------ the die */
+const die = $('#die'), roll = $('#roll'), say = $('#roll-say'), FACE = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] }; let turns = 0, last = 1;
+roll.addEventListener('click', async () => {
+  if (busy) return; let n; do n = 1 + Math.floor(Math.random() * 6); while (n === last); last = n; turns += 2;
+  const [x, y] = FACE[n]; prime(n - 1); die.style.transition = calm ? 'none' : 'transform 1.15s cubic-bezier(.2,.75,.25,1)'; die.style.transform = `rotateX(${x + turns * 360}deg) rotateY(${y + turns * 360}deg)`;
+  await wait(calm ? 0 : 1150); say.textContent = `${n}: ${name(n - 1)}`; await wait(520); if (plain) sections[n - 1].scrollIntoView(); else await enter(n - 1);
+  say.textContent = 'Roll the die, play that one';
+});
+
+/* ------------------------------------------------------------------ links that move about the page */
+const OLD = { 'the-one-pearl': 2, 'the-ember': 3, 'the-lantern': 4, 'the-vessel': 5 }, placeNamed = { games: () => L.menu + (small() ? 0 : 2), studio: () => L.studio + 0.75 * vh, contact: () => L.end, top: () => 0 };
+if (!plain) {
+  addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[data-go], a[data-to], a.skip'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault();
+    if (a.dataset.go) enter(+a.dataset.go); else sheet(a.dataset.to || 'games');
   });
+  const heat = (k) => { hot = k; $$('.row').forEach((r, i) => r.classList.toggle('is-hot', i === k)); $$('.pin').forEach((r, i) => r.classList.toggle('is-hot', i === k)); if (k >= 0) prime(k); };
+  for (const el of $$('.row, .pin')) { const k = +el.dataset.go; el.addEventListener('pointerenter', () => heat(k)); el.addEventListener('pointerleave', () => heat(-1)); el.addEventListener('focus', () => heat(k)); el.addEventListener('blur', () => heat(-1)); }
+  canvas.addEventListener('pointermove', (e) => { const k = onMap ? doorAt(e.clientX, e.clientY - canvas.offsetTop) : -1; if (k !== hot) heat(k); canvas.style.cursor = k >= 0 ? 'pointer' : ''; });
+  canvas.addEventListener('pointerleave', () => heat(-1));
+  canvas.addEventListener('click', (e) => { const k = onMap ? doorAt(e.clientX, e.clientY - canvas.offsetTop) : -1; if (k >= 0) enter(k); });
 }
 
-/* ---------- the footage ---------- */
-let leadMarks = [];
-function buildReels(data) {
-  leadMarks = data[lead.el.dataset.reel]?.marks || [];
-  for (const g of gates) {
-    const key = g.el.dataset.reel;
-    if (!key || !data[key]) continue;
-    const marks = data[key].marks;
-    const list = $('.reel__marks', g.el);
-    const pause = $('.reel__pause', g.el);
-    const buttons = marks.map((m) => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = m.name;
-      b.addEventListener('click', () => { g.video.currentTime = m.t + 0.02; g.paused = false; pause.setAttribute('aria-pressed', 'false'); g.video.play().catch(() => {}); });
-      li.append(b);
-      list.append(li);
-      return b;
-    });
-    pause.addEventListener('click', () => {
-      g.paused = !g.paused;
-      pause.setAttribute('aria-pressed', String(g.paused));
-      pause.firstElementChild.textContent = g.paused ? 'Play the footage' : 'Pause the footage';
-      if (g.paused) g.video.pause(); else g.video.play().catch(() => {});
-    });
-    g.video.addEventListener('timeupdate', () => {
-      const t = g.video.currentTime;
-      let k = 0;
-      for (let i = 0; i < marks.length; i++) if (t >= marks[i].t - 0.01) k = i;
-      const end = k + 1 < marks.length ? marks[k + 1].t : (g.video.duration || data[key].duration);
-      buttons.forEach((b, i) => { b.setAttribute('aria-current', String(i === k)); b.style.setProperty('--p', i === k ? clamp((t - marks[k].t) / (end - marks[k].t), 0, 1) : 0); });
-    });
+/* ------------------------------------------------------------------ the live place */
+let onMap = false, spots = [];
+const doorAt = (x, y) => { let best = -1, d = 1; spots.forEach((s, k) => { const q = Math.hypot((x - s.x) / s.rx, (y - s.y) / s.ry); if (q < d) { d = q; best = k; } }); return best; };
+let P = null;
+const spot = (v) => { P.copy(v).project(world.camera); return [(P.x + 1) / 2 * W, (1 - P.y) / 2 * H]; };
+const corner = (d, x, y) => { P.set(x, y, 0).applyMatrix4(d.hole.matrixWorld).project(world.camera); return [(P.x + 1) / 2 * W, (1 - P.y) / 2 * H]; };
+function boxOf(k) {
+  const d = world.doors[k], m = d.mid; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [x, y] = corner(d, m.x + i * m.w / 2, m.y + j * m.h / 2); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { x0, x1, y0, y1 };
+}
+/** The film lies behind the opening and keeps its size with it, until both fill the window. */
+function rectOf(k) {
+  const b = boxOf(k), s = Math.min(1, Math.max((b.x1 - b.x0) / W, (b.y1 - b.y0) / H) * 1.03), put = (mid, full) => clamp(mid - (full * s) / 2, Math.min(0, full - full * s), Math.max(0, full - full * s));
+  return s >= 1 ? null : { s, x: put((b.x0 + b.x1) / 2, W), y: put((b.y0 + b.y1) / 2, H) };
+}
+
+let stir = [0, 0, 0, 0, 0, 0], sway = 0, wantSway = 0, t0 = performance.now(), before = t0, slow = 0, was = 0, settled = false, dpr = 1, full = 1, sheetFilm = null;
+addEventListener('pointermove', (e) => { wantSway = (e.clientX / innerWidth) * 2 - 1; }, { passive: true });
+
+/** What there is to see at y: a view of the place, the film behind it, and whether we are inside a game. */
+function sight(y, t) {
+  const F = flight;
+  for (let k = 0; k < 6; k++) if (y >= (k ? L.door[k] : -1e9) && y < (k ? L.from[k + 1] : L.out)) return { inside: k };
+  if (y < L.map0) { const u = (y - L.out) / (L.map0 - L.out), v = F.between(F.walk(0, 1 - smooth(u, 0, 0.6) * 0.86, t, 44, 2.4), F.map(sway, stir, t), clamp((u - 0.44) / 0.56)); v.open = 0.3 + 0.7 * smooth(u, 0.12, 0.6); return { v, film: v.holes[0] > 0 ? 0 : -1, map: u > 0.97 }; }
+  if (y < L.map1) return { v: F.map(sway + (y - (L.map0 + L.map1) / 2) / (L.map1 - L.map0) * 0.5, stir, t), film: -1, map: true };
+  if (y < L.from[1]) { const u = (y - L.map1) / (L.from[1] - L.map1); return { v: F.between(F.walk(1, 0, t), F.map(sway + 0.25, stir, t), 1 - u), film: -1, map: u < 0.1 }; }
+  for (let k = 1; k < 6; k++) if (y < L.door[k]) {
+    const a = L.from[k], hold = k > 1 ? 0.4 * vh : 0, v = F.walk(k, clamp((y - a - hold) / (L.door[k] - a - hold)), t); let film = v.holes[k] > 0 ? k : -1;
+    if (k > 1) { const e = clamp((y - a) / (0.55 * vh)); if (e < 1) { v.exit = opening(k, e); film = k - 1; } }
+    return { v, film, rect: film === k };
+  }
+  const a = L.from[6], v = F.rise(clamp((y - a) / (L.done - a)), t, L.free), e = clamp((y - a) / (0.55 * vh)); if (e < 1) v.exit = opening(2, e);
+  return { v, film: e < 1 ? 5 : -1, end: y > L.done - 0.35 * vh };
+}
+const opening = (k, e) => { const c = cover[k], g = Math.pow(0.03, 1 - smooth(e) * 0.6 - e * 0.4); return { k, open: c.s * 1.05 * g, x: c.x * e, y: c.y * e }; };
+
+const signs = $$('.sign'); let sign = -2;
+function frame(now, once) {
+  if (!once) requestAnimationFrame(frame);
+  const dt = Math.min((now - before) / 1000, 0.1); if (!once) before = now;
+  const y = clamp(scrollY, 0, L.end); cur += (y - cur) * (1 - Math.exp(-dt * 11)); if (Math.abs(y - cur) < 0.4 || once) cur = y;
+  const t = (now - t0) / 1000; sway += (wantSway - sway) * (1 - Math.exp(-dt * 3)); stir = stir.map((s, i) => s + ((i === hot ? 1 : 0) - s) * (1 - Math.exp(-dt * 7)));
+  // the leaves come in when their place is reached
+  leaves.forEach((l, k) => { if (!l.classList.contains('is-in')) { const r = l.getBoundingClientRect(); if (r.top < innerHeight * 0.86 && r.bottom > 0) l.classList.add('is-in'); } });
+  const s = world ? sight(cur, t) : { inside: cur < L.out ? 0 : near(cur) };
+  inFilm = s.inside ?? -1; onMap = !!s.map;
+  html.classList.toggle('sees-world', !!s.v); html.classList.toggle('sees-map', onMap); html.classList.toggle('sees-end', !!s.end);
+  const here = s.inside ?? (cur > L.from[1] && cur < L.from[6] ? L.from.findIndex((a, k) => cur < (L.from[k + 1] ?? 1e9)) : -1);
+  if (here !== sign) { sign = here; signs.forEach((a, i) => { if (i === here) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
+  reelbar(busy ? -1 : inFilm);
+  if (!s.v) { show(s.inside); if (sheetFilm && !sheetFilm.paused) sheetFilm.pause(); if (world && s.inside < 5 && films[s.inside].currentTime > 1.5) prime(s.inside + 1); return; }
+  if (cinema.open || document.hidden) return;
+  if (sheetFilm && sheetFilm.paused && !calm) sheetFilm.play().catch(() => {});
+  const c0 = performance.now(); world.draw(s.v);
+  show(s.film, s.rect || (s.film === 0 && s.v.holes[0] > 0) ? rectOf(s.film) : null);
+  if (onMap) {
+    spots = world.doors.map((d) => { const b = boxOf(d.k), p = d.g.position; const [px, py] = spot(P.clone().set(p.x + Math.sin(d.g.rotation.y) * 3, 0, p.z + Math.cos(d.g.rotation.y) * 3)); return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, rx: Math.max(46, (b.x1 - b.x0) * 1.1), ry: Math.max(46, (b.y1 - b.y0) * 0.95), px, py }; });
+    $$('.pin').forEach((el, k) => { el.style.transform = `translate(${spots[k].px.toFixed(1)}px,${spots[k].py.toFixed(1)}px) translate(-50%,10px)`; });
+  }
+  if (s.end) { const [x, y2] = spot(s.v.here); $('#here').style.transform = `translate(${x.toFixed(1)}px,${y2.toFixed(1)}px) translate(-12px,-38px)`; }
+  // on a slow machine the place is drawn a little smaller; where that does not help (a phone saving its battery shows 30 pictures a second whatever is drawn) it goes back to full size and stays there
+  if (!once && !settled) {
+    slow = slow * 0.93 + dt * 1000 * 0.07;
+    if (slow > 27 && now - sized > 1500) { if (was && slow > was * 0.88) { dpr = full; settled = true; resize(); } else if (dpr > 0.8) { was = slow; dpr *= 0.82; resize(); } else settled = true; }
   }
 }
-fetch('assets/video/reels.json').then((r) => (r.ok ? r.json() : {})).then(buildReels).catch(() => {});
+const near = (y) => { let k = 0; for (let i = 0; i < 6; i++) if (y > L.sec[i] - vh * 0.5) k = i; return k; };
+let sized = 0;
+function resize() { if (!world) return; sized = performance.now(); slow = 16; world.size(W, H, dpr); flight.size(aspect); cover = GAMES.map((_, k) => { const f = flight.fits[k], m = middle(k), big = Math.max(m.w, m.h), s = big / (2 * f.h); return { s, x: -((f.x - m.x) * 2 / big) * s, y: -((f.y - m.y) * 2 / big) * s }; }); }
 
-// the trailers: a silent loop in the page, the whole film in its own dark room
-const loopSeen = new IntersectionObserver((entries) => {
-  for (const e of entries) { if (e.isIntersecting && !reduced) e.target.play().catch(() => {}); else e.target.pause(); }
-}, { threshold: 0.25 });
-for (const v of $$('.trailer__loop')) loopSeen.observe(v);
-const cinema = $('#cinema');
-const cinemaVideo = $('#cinema-video');
-const TRAILERS = { pl: 'assets/video/pl-trailer.mp4', wp: 'assets/video/wp-trailer.mp4', fw: 'assets/video/fw-trailer.mp4', stg: 'assets/video/stg-trailer.mp4' };
-let cinemaFrom = null;
-for (const b of $$('[data-cinema]')) {
-  b.addEventListener('click', () => {
-    cinemaFrom = b;
-    cinemaVideo.poster = `assets/video/${b.dataset.cinema}-trailer-poster.webp`;
-    cinemaVideo.src = TRAILERS[b.dataset.cinema];
-    cinema.showModal();
-    cinemaVideo.play().catch(() => {});
-  });
-}
-const closeCinema = () => { if (cinema.open) cinema.close(); };
-$('#cinema-close').addEventListener('click', closeCinema);
-cinema.addEventListener('close', () => { cinemaVideo.pause(); cinemaVideo.removeAttribute('src'); cinemaVideo.load(); cinemaFrom?.focus(); });
-cinema.addEventListener('click', (e) => { if (e.target === cinema) closeCinema(); });
-
-/* ---------- the hand ---------- */
-const hand = { tx: 0, ty: 0, x: 0, y: 0, lastMove: -10 };
-if (!coarse) addEventListener('pointermove', (e) => { hand.tx = (e.clientX / innerWidth) * 2 - 1; hand.ty = (e.clientY / innerHeight) * 2 - 1; hand.lastMove = performance.now() / 1000; }, { passive: true });
-
-/* ---------- start ---------- */
-// each scene of the footage has its own part that must not be cut off: the window follows it (styles.css, .opening[data-mark])
-function leadView() {
-  const t = lead.video.currentTime;
-  let k = 0;
-  for (let i = 0; i < leadMarks.length; i++) if (t >= leadMarks[i].t - 0.01) k = i;
-  if (String(k) !== lead.el.dataset.mark) lead.el.dataset.mark = k;
+async function raise() {
+  const files = [1, 2, 3, 4, 5, 6].map((k) => fetch(`assets/models/d${k}${small() ? 's' : ''}.glb`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  const [THREE, { GLTFLoader }, { createWorld }, { makeFlight }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'), import('./world.js'), import('./flight.js')]);
+  const j = (u) => fetch(u).then((r) => r.json()), [mark, letters, walker] = await Promise.all([j('assets/data/mark.json'), j('assets/data/letters.json'), new GLTFLoader().loadAsync('assets/models/walker.glb')]);
+  const v = sheetFilm = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', src: small() ? 'assets/video/sheet-s.mp4' : 'assets/video/sheet.mp4' }); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(v);
+  P = new THREE.Vector3(); const w = await createWorld({ canvas, atlas: v, data: { mark, letters }, models: { walker }, files, phone: small() });
+  const area = W * H, top = small() ? 1.7e6 : 4.2e6; dpr = Q.get('dpr') ? +Q.get('dpr') : Math.min(devicePixelRatio || 1, small() ? 2 : 1.75, Math.sqrt(top / area));
+  full = dpr; world = w; flight = makeFlight(w); resize(); await w.parts.put(0); w.draw(flight.walk(0, 0.4, 0)); html.classList.add('is-live'); window.__w = w;
+  for (let k = 1; k < 6; k++) { await wait(30); await w.parts.put(k); }
+  window.__ready = true;
 }
 
-async function start() {
-  if (PLAIN) html.classList.add('plain');
-  if (document.fonts) await Promise.all([document.fonts.load('850 40px Anybody'), document.fonts.load('500 16px Archivo')]).catch(() => {});
-  fitAll();
-  measure();
-  showPart(partAt(scrollY + innerHeight * 0.5));
-  if (PLAIN) {
-    html.classList.add('is-ready');
-    for (const g of gates) if (g.video) { g.video.controls = true; g.video.autoplay = false; g.video.pause(); }
-    lead.video.addEventListener('timeupdate', leadView);
-    const onScroll = () => showPart(partAt(scrollY + innerHeight * 0.5));
-    addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', () => { fitAll(); measure(); });
-    onScroll();
-    window.__ready = true;
-    return;
+/* ------------------------------------------------------------------ begin */
+async function begin() {
+  if (document.fonts) await Promise.race([wait(2500), Promise.all([document.fonts.load('850 40px Anybody'), document.fonts.load('500 16px Archivo')]).catch(() => {})]);
+  html.classList.add('is-fit'); measure(); measure();
+  const hash = decodeURIComponent(location.hash.slice(1)), k = OLD[hash] ?? GAMES.findIndex((g) => g.id === hash);
+  let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const w0 = W, rel = L ? inFilm : -1; measure(); resize(); if (!plain && rel > 0 && w0 !== W) go(placeOf(rel)); }); });
+  if (plain) {
+    const io = new IntersectionObserver((es) => { for (const e of es) { const f = e.target; if (e.isIntersecting && !calm && !by.hand) { prime(films.indexOf(f)); f.play().catch(() => {}); } else f.pause(); } }, { threshold: 0.25 });
+    for (const f of films) { if (calm) { f.controls = true; f.autoplay = false; f.pause(); } io.observe(f); }
+    leaves.forEach((l) => l.classList.add('is-in')); if (k >= 0) sections[k].scrollIntoView(); window.__ready = true; return;
   }
-  const low = coarse || innerWidth < 820 || (navigator.hardwareConcurrency || 8) <= 4;
-  let stage = null;
-  try {
-    const { createStage } = await import('./scene.js');
-    stage = await createStage($('#stage'), { low });
-  } catch (err) {
-    console.error(err);
-    if (!q.has('nogl')) location.replace(location.pathname + '?nogl');
-    return;
+  if ('scrollRestoration' in history && hash) history.scrollRestoration = 'manual';
+  // a link from outside: the browser goes to the name by itself as well, up to the end of loading, and lands short of the place; so ours is said again until a hand moves the page
+  const place = k > 0 ? () => placeOf(k) : placeNamed[hash];
+  if (place) {
+    let mine = true; for (const w of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(w, () => { mine = false; }, { once: true, passive: true });
+    const there = () => { if (mine && !busy) go(Math.round(place())); }; there();
+    if (document.readyState !== 'complete') addEventListener('load', () => { there(); requestAnimationFrame(() => requestAnimationFrame(there)); }, { once: true }); else requestAnimationFrame(() => requestAnimationFrame(there));
   }
-  stage.resize(innerWidth, innerHeight);
-  const studio = $('#studio'), endLine = $('.end__line'), frameEl = $('.frame');
-
-  const state = { a: 0, b: 0, mix: 1, f: 0, vf: 0, intro: 0, px: 0, py: 0, t: 0, dt: 0.016, still: STILL, presence: 1 };
-  let wasDrawn = false, last = performance.now(), lampCss = '', frames = 0, lastY = scrollY, speed = 0, presence = 1, hintNow = null, modelsAsked = false;
-
-  function tick(now) {
-    const dt = clamp((now - last) / 1000, 0.001, 0.05);
-    state.rawDt = wasDrawn ? (now - last) / 1000 : 0.016;     // (a frame after a pause says nothing about speed)
-    last = now;
-    state.t += dt;
-    state.dt = dt;
-    const y = scrollY, vh = innerHeight;
-
-    // how present you are: hurrying spends it, holding still fills it again
-    const v = Math.abs(y - lastY) / dt;
-    speed += (v - speed) * (1 - Math.exp(-dt * 10));
-    const hurry = clamp(speed / (vh * 2.4), 0, 1);
-    presence += (1 - hurry - presence) * (1 - Math.exp(-dt * (1 - hurry < presence ? 7 : 1.5)));
-    if (STILL) presence = 1;
-    state.presence = presence;
-    ring.style.strokeDashoffset = ((1 - presence) * 100).toFixed(1);
-    const say = presence < 0.6 ? 'Hurrying dims your light' : !coarse && parts[shown].matches('.inside--menu') ? 'Move to carry the light' : '';
-    if (say !== hintNow) { hintNow = say; if (say) hint.textContent = say; hint.classList.toggle('is-on', !!say); }
-    lastY = y;
-
-    // the lantern and the flask are fetched once the page moves (or after a few idle seconds), not with the first picture
-    if (!modelsAsked && (y > 24 || state.t > 5)) { modelsAsked = true; stage.vessels.fetchModels(); }
-
-    // which part of the page, and which two views of the place
-    const i = partAt(y + vh * 0.5);
-    const f = clamp((y + vh * 0.5 - tops[i][0]) / tops[i][1], 0, 1);
-    showPart(i);
-    const pose = +parts[i].dataset.pose;
-    const prev = i > 0 ? +parts[i - 1].dataset.pose : pose;
-    state.a = prev;
-    state.b = pose;
-    state.mix = prev === pose ? 1 : smooth(0.0, pose === END ? 0.55 : 0.3, f);
-    state.f = f;
-    state.vf = parts[i].classList.contains('inside') ? f : parts[i].classList.contains('gate') ? 0 : 1;
-    // at the end: the clear space between the frame and the last words, where the mark is to stand
-    if (pose === END) { state.endTop = frameEl.offsetHeight / vh; state.endBottom = clamp(endLine.getBoundingClientRect().top / vh, 0, 1) - 0.012; }
-
-    // the doors
-    let covered = false;
-    for (const g of gates) {
-      const top = g.el.offsetTop, h = g.el.offsetHeight;
-      const near = y + vh * 1.5 > top && y < top + h + vh * 0.5;
-      if (!near) { if (g.playing) { g.video.pause(); g.playing = false; } continue; }
-      const want = y + vh > top && y < top + h && !g.paused && !cinema.open && !document.hidden;
-      if (want && !g.playing) { g.video.play().catch(() => {}); g.playing = true; }
-      if (!want && g.playing) { g.video.pause(); g.playing = false; }
-      if (g.lead) { leadView(); if (y < 2) covered = true; continue; }
-      const t = clamp((y - top) / (h - vh), 0, 1);
-      const open = STILL ? (t > 0.5 ? 1 : 0) : smooth(0.16, 0.72, t);
-      if (Math.abs(presence - (g.pres ?? 1)) > 0.004) { g.pres = presence; g.stage.style.setProperty('--pres', presence.toFixed(3)); }
-      if (Math.abs(open - g.open) > 0.0005) { g.open = open; g.stage.style.setProperty('--open', open.toFixed(4)); g.el.classList.toggle('is-open', open > 0.9); }
-      if (y >= top && y <= top + h - vh) covered = true;      // doors and footage fill the window: the scene behind is not seen
-    }
-    if (studio.offsetTop <= y && studio.offsetTop + studio.offsetHeight >= y + vh) covered = true;
-
-    // as the opening is drawn away, the place comes down from straight above (the studio's mark) to where the list stands
-    const down = STILL ? 1 : smooth(0.1, 1.15, y / Math.max(1, lead.el.offsetHeight));
-    state.intro += (down - state.intro) * (STILL ? 1 : 1 - Math.exp(-dt * 4));
-    // with no hand on the page, the light wanders by itself
-    const idle = coarse || now / 1000 - hand.lastMove > 5;
-    const gx = STILL ? hand.tx : idle ? Math.sin(state.t * 0.21) * 0.55 : hand.tx;
-    const gy = STILL ? hand.ty : idle ? Math.cos(state.t * 0.17) * 0.35 : hand.ty;
-    const k = 1 - Math.exp(-dt * (idle ? 0.9 : 5));
-    hand.x += (gx - hand.x) * k;
-    hand.y += (gy - hand.y) * k;
-    state.px = hand.x;
-    state.py = hand.y;
-
-    const draw = (!covered || frames < 4) && !cinema.open && !document.hidden;
-    if (draw) {
-      const out = stage.frame(state);
-      const c = out.lamp;
-      const r = Math.round(clamp(Math.pow(c.r, 1 / 2.2), 0.3, 1) * 255), g2 = Math.round(clamp(Math.pow(c.g, 1 / 2.2), 0.26, 1) * 255), b = Math.round(clamp(Math.pow(c.b, 1 / 2.2), 0.16, 1) * 255);
-      const css = `${r}, ${g2}, ${b}`;
-      if (css !== lampCss) { lampCss = css; html.style.setProperty('--lamp-rgb', css); html.style.setProperty('--lamp', `rgb(${css})`); }
-    }
-    wasDrawn = draw;
-    if (++frames === 3) {
-      html.classList.add('is-ready');
-      window.__ready = true;
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-
-  let rz = 0;
-  addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { stage.resize(innerWidth, innerHeight); fitAll(); measure(); }); });
-  new ResizeObserver(measure).observe($('#main'));
-  $('#stage').addEventListener('webglcontextlost', (e) => e.preventDefault());
-  $('#stage').addEventListener('webglcontextrestored', () => location.reload());
-
-  // for checking: __s.to('#games', 0.5) puts the window half way through that part
-  window.__s = { stage, state, hand, gates, to(sel, f = 0) { const el = $(sel); scrollTo(0, el.offsetTop + f * Math.max(1, el.offsetHeight - innerHeight)); return Math.round(scrollY); } };
+  leaves[0].classList.toggle('is-in', scrollY < vh); requestAnimationFrame(frame);
+  await Promise.race([ready(films[Math.max(k, 0)], 1600), wait(1600)]);
+  try { await raise(); } catch (e) { console.error(e); html.classList.add('plain'); html.classList.remove('sees-world'); measure(); location.replace(location.pathname + '?plain' + location.hash); }
 }
-start();
+window.__s = { enter, sheet, get L() { return L; }, get cur() { return cur; }, go, placeOf };
+begin();

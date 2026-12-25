@@ -1,53 +1,21 @@
 /*
- * Type fitted to its bar. Anybody has a width axis (50 to 150): each line is squeezed or stretched along it until it
- * exactly fills its line, so words become bars of different widths. Used by both pages.
+ * Type fitted to its slab. Anybody has a width axis (50 to 150): each word is squeezed or stretched along it until it
+ * exactly fills its slab, so words become bars. A short word that is not wide enough at its widest grows taller instead.
  */
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const inner = (el) => { const c = getComputedStyle(el); return el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); };
 
-/** The tallest a block's letters may be, as a share of the window's height, by the block's class. */
-export const CAP = { opening__title: 0.19, gate__title: 0.6, quote: 0.15, studio__say: 0.27, end__name: 0.3, page__title: 0.2, piece__title: 0.19 };
-
-/** What a block of fitted type has to work with: how long a line may be and the tallest its letters may be. */
-export function roomFor(block, plain = false) {
-  const upright = getComputedStyle(block).writingMode.startsWith('vertical');
-  const box = block.parentElement;
-  const cs = getComputedStyle(box);
-  const innerW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const innerH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const lines = $$('.fit__ln', block);
-  const along = upright ? innerH : box.classList.contains('door') ? innerW : block.getBoundingClientRect().width;
-  let cap = 0.3;
-  for (const k in CAP) if (block.classList.contains(k)) cap = CAP[k];
-  let maxFs = innerHeight * (plain ? Math.min(cap, 0.26) : cap);
-  if (upright) maxFs = Math.min(maxFs, innerW / 0.84);
-  return { upright, lines, along, maxFs };
-}
-
-const lengthOf = (it) => (it.upright ? it.ln.offsetHeight : it.ln.offsetWidth);
-
-/**
- * One size for the given lines (the largest at which each, squeezed as far as it goes, still fits);
- * then each is let out until it fills its own line. `min` is how far a line may be squeezed (50 is the font's limit).
- */
-export function fitTogether(items, min = 50) {
-  if (!items.length) return;
-  const base = Math.max(8, Math.min(...items.map((it) => it.maxFs)));
-  let fs = base;
-  for (const it of items) { it.ln.style.fontSize = base + 'px'; it.ln.style.fontStretch = min + '%'; }
-  for (const it of items) { const w = lengthOf(it); if (w > it.along) fs = Math.min(fs, (base * it.along) / w); }
+export function fitBars(root = document) {
+  const items = [...root.querySelectorAll('.bar > b')].filter((b) => b.offsetParent !== null || b.getClientRects().length).map((b) => ({ b, room: inner(b.parentElement), base: parseFloat(getComputedStyle(b.parentElement).getPropertyValue('--size')) || 0 }));
+  for (const it of items) { it.b.style.fontSize = ''; it.b.style.fontStretch = '50%'; }
+  for (const it of items) { it.size = parseFloat(getComputedStyle(it.b).fontSize); it.min = it.b.offsetWidth; }
+  for (const it of items) { it.b.style.fontStretch = '150%'; }
+  for (const it of items) { it.max = it.b.offsetWidth; }
   for (const it of items) {
-    it.ln.style.fontSize = fs.toFixed(2) + 'px';
-    it.ln.style.fontStretch = '150%';
-    if (lengthOf(it) <= it.along) continue;
-    let lo = min, hi = 150;
-    for (let k = 0; k < 9; k++) { const mid = (lo + hi) / 2; it.ln.style.fontStretch = mid + '%'; if (lengthOf(it) > it.along) hi = mid; else lo = mid; }
-    it.ln.style.fontStretch = lo.toFixed(1) + '%';
+    if (!it.room || !it.min) continue;
+    if (it.min > it.room) { it.b.style.fontStretch = '50%'; it.b.style.fontSize = (it.size * it.room / it.min * 0.998).toFixed(2) + 'px'; continue; }
+    if (it.max < it.room) { const grow = Math.min(it.room / it.max, +it.b.parentElement.dataset.grow || 1.5); it.b.style.fontSize = (it.size * grow * 0.998).toFixed(2) + 'px'; continue; }
+    let lo = 50, hi = 150;
+    for (let n = 0; n < 9; n++) { const mid = (lo + hi) / 2; it.b.style.fontStretch = mid + '%'; if (it.b.offsetWidth > it.room) hi = mid; else lo = mid; }
+    it.b.style.fontStretch = lo.toFixed(1) + '%';
   }
-}
-
-/** A block whose lines are each fitted by themselves (a headline, a quote). */
-export function fitEach(block, plain = false, min = 50) {
-  const r = roomFor(block, plain);
-  r.lines.forEach((ln, i) => { ln.style.setProperty('--i', i); fitTogether([{ ln, ...r }], min); });
-  block.classList.add('is-fit');
 }
