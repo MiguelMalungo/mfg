@@ -31,19 +31,23 @@
     "name": "The plain"
    },
    {
-    "t": 8.5,
+    "t": 12.7,
     "name": "The forest"
    },
    {
-    "t": 17.0,
+    "t": 21.2,
     "name": "The tower"
    },
    {
-    "t": 25.5,
+    "t": 29.7,
+    "name": "The lake"
+   },
+   {
+    "t": 38.2,
     "name": "The ending"
    }
   ],
-  "duration": 33.4
+  "duration": 49.2
  },
  "stg": {
   "marks": [
