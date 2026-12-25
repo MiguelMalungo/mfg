@@ -4,108 +4,327 @@
     <base href="/the4thway/" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <title>The Fourth Way · prototype</title>
+    <meta name="theme-color" content="#000000" />
+    <title>The Fourth Way</title>
+    <meta name="description" content="Everyone here walks asleep, each drawn by a thread toward the moon. A game by Soul Spiral Studio." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+    <!-- (asked for as if for printing, and taken for the screen when it is there: a stylesheet that does not answer holds back the whole page, and the screen stayed black) -->
+    <link id="type" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.onload = null; this.media = 'all'" onerror="this.media = 'all'" />
     <style>
-      :root { --cream: #f2e6cc; }
-      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--cream); font-family: Inter, system-ui, sans-serif; }
+      :root {
+        --cream: #f2e6cc;
+        --gold: #ffd89a;
+        --hair: rgba(242, 230, 204, 0.32); /* thin lines */
+        --serif: "Cormorant Garamond", Georgia, serif;
+        --sans: Inter, system-ui, sans-serif;
+        --big: 1; /* larger words (the menu) */
+        --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
+      }
+      body.large { --big: 1.28; }
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--cream); font-family: var(--sans); -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
       canvas { display: block; touch-action: none; }
-      /* phones and tablets: touch controls instead of keys */
-      .touch-only { display: none !important; }
-      body.touch .touch-only { display: flex !important; }
-      body.touch .desk-only { display: none !important; }
-      body.touch span.touch-only { display: inline !important; }
+      /* in play the cursor is a small quiet ring (it is only seen where the browser keeps the mouse) */
+      body.inplay canvas { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%23000' stroke-opacity='.45' stroke-width='3'/%3E%3Ccircle cx='12' cy='12' r='5' fill='none' stroke='%23f2e6cc' stroke-opacity='.85' stroke-width='1.2'/%3E%3C/svg%3E") 12 12, default; }
       body.touch { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-      body.touch .overlay { overflow-y: auto; justify-content: flex-start; padding: 48px 0 40px; box-sizing: border-box; }
-      body.touch .howto { font-size: 16px; }
-      body.touch .howto .soft { font-size: 13px; }
-      body.touch .title { font-size: 38px; }
-      #touch { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
-      /* the thumbstick rests, dimmed, at the bottom left so it can be found; it jumps to wherever the thumb lands */
-      #stick { position: fixed; left: calc(84px + env(safe-area-inset-left)); top: calc(100% - 200px - env(safe-area-inset-bottom)); width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 1px solid rgba(242, 230, 204, 0.4); background: rgba(0, 0, 0, 0.18); opacity: 0.55; transition: opacity 0.2s; pointer-events: none; }
-      #stick.on { opacity: 1; }
-      #nub { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(242, 230, 204, 0.45); }
-      .tbtn { position: fixed; pointer-events: auto; width: 74px; height: 74px; border-radius: 50%; border: 1px solid rgba(242, 230, 204, 0.55); background: rgba(0, 0, 0, 0.3); color: var(--cream); font: 500 10px Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; -webkit-tap-highlight-color: transparent; touch-action: none; }
-      .tbtn.pulse { animation: tpulse 1.2s ease-in-out infinite; }
-      @keyframes tpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 216, 154, 0.0); border-color: rgba(242, 230, 204, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(255, 216, 154, 0.25); border-color: #ffd89a; } }
-      .tbtn.held { background: rgba(255, 216, 154, 0.35); border-color: #ffd89a; }
-      #tLight { right: calc(18px + env(safe-area-inset-right)); bottom: calc(118px + env(safe-area-inset-bottom)); }
-      #tBreath { right: calc(18px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); }
-      #tPause { right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); width: 44px; height: 44px; font-size: 13px; letter-spacing: 0; }
-      .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #000; transition: opacity 1.6s ease; z-index: 5; }
-      .overlay.hidden { opacity: 0; pointer-events: none; }
-      .title { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: clamp(42px, 6vw, 84px); letter-spacing: 0.18em; margin-left: 0.18em; text-align: center; line-height: 1.05; }
-      .small { font-size: 13px; letter-spacing: 0.5em; margin-left: 0.5em; text-transform: uppercase; opacity: 0.75; }
-      .prompt { font-size: 14px; letter-spacing: 0.45em; margin-left: 0.45em; text-transform: uppercase; opacity: 0.85; animation: breathe 3.2s ease-in-out infinite; }
-      @keyframes breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.95; } }
-      #start { cursor: pointer; }
-      /* the mark keeps its size: in a window or a phone too short for the whole column it was squeezed
-         flat, or away to nothing, and could not be seen turning */
-      #start > svg { flex-shrink: 0; }
-      /* and a start screen too tall for the window scrolls from its top, instead of losing both ends
-         (touch screens already do) */
-      body:not(.touch) #start { overflow-y: auto; justify-content: flex-start; padding-top: 12px; }
-      body:not(.touch) #start > :first-child { margin-top: auto; }
-      body:not(.touch) #start > :last-child { margin-bottom: auto; padding-bottom: 12px; }
-      /* (the space below belongs to the last row, not to the screen's padding, so that the line below
-         can hold to the very foot) */
-      body.touch #start { padding-bottom: 0; }
-      body.touch #start > :last-child { margin-bottom: 40px; }
-      /* "Loading" and "Tap to wake" are always on the first screen: where the column is longer than the
-         screen (any phone), the line holds to the screen's foot and the rest scrolls past under it; where
-         everything fits, it sits in its place as before */
-      #start .prompt { position: sticky; bottom: 0; z-index: 1; align-self: stretch; text-align: center; margin: -10px 0; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)) 0.45em; background: #000; animation: none; opacity: 1; }
-      #start .prompt > span { animation: breathe 3.2s ease-in-out infinite; }
-      #start .prompt::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; background: linear-gradient(rgba(0, 0, 0, 0), #000); pointer-events: none; }
-      body.touch #start .prompt::before { height: 22px; }
-      /* while the game loads: the mark turns (see the script under it), the prompt says so, nothing can be started */
-      #mark { will-change: transform; }
-      .prompt .wait { display: none; }
-      body.loading .prompt .wait { display: inline; }
-      body.loading .prompt .go { display: none !important; }
+      .touch-only { display: none !important; }
+      body.touch .desk-only { display: none !important; }
+      body.touch .touch-only { display: block !important; }
+      body.touch dl.touch-only { display: grid !important; }
+      button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      button:focus { outline: none; }
+      button:focus-visible, input:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
+
+      .overlay { position: fixed; inset: 0; z-index: 5; opacity: 1; transition: opacity 1.4s ease; touch-action: pan-y; }
+      .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 1.4s ease, visibility 0s 1.4s; }
+      .title { margin: 0; font-family: var(--serif); font-weight: 500; letter-spacing: 0.18em; margin-right: -0.18em; text-align: center; line-height: 1.05; text-shadow: 0 0 26px rgba(0, 0, 0, 0.55); }
+
+      /* ── the start: the plain, and the title in its dark water ── */
+      #start { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer; overflow: hidden auto; }
+      /* (black while it loads; then the black lifts and only the foot of the picture stays dark, under the words) */
+      #start::before, #start::after { content: ''; position: fixed; inset: 0; pointer-events: none; }
+      #start::before { background: linear-gradient(to top, rgba(4, 5, 7, 0.82) 0%, rgba(4, 5, 7, 0.58) 24%, rgba(4, 5, 7, 0.3) 44%, rgba(4, 5, 7, 0) 62%), linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0) 16%); }
+      #start::after { background: #000; opacity: 0; transition: opacity 2.6s ease 0.2s; }
+      body.loading #start::after { opacity: 1; transition: none; }
+      #start > * { position: relative; z-index: 1; flex-shrink: 0; }
       body.loading #start { cursor: progress; }
-      body.loading #levels { opacity: 0.3; pointer-events: none; }
-      #levels { transition: opacity 0.8s; }
+      #sky { position: absolute !important; left: 0; right: 0; top: 0; height: 58%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+      #mark { width: min(168px, 40vw, 30vh); height: min(168px, 40vw, 30vh); will-change: transform; }
+      #turning { opacity: 0; transform: scale(1.5); transition: opacity 1.8s ease, transform 2.4s ease; }
+      body.loading #turning { opacity: 1; transform: none; transition: none; }
       /* (if scripts cannot turn it, the stylesheet does: a third of a turn each time, which the mark's three arms hide) */
       @keyframes turn { to { transform: rotate(120deg); } }
       body.loading #mark.css { animation: turn 1.3s linear infinite; }
-      /* a short window: keep the whole start screen, with the chapter buttons, in view */
-      @media (max-height: 800px) { #start { gap: 16px; } #start .title { font-size: clamp(34px, 5vw, 60px); } #start .howto { font-size: 18px; line-height: 1.35; } #start .howto p { margin-bottom: 10px; } #start .howto .soft { font-size: 14px; } }
-      @media (max-height: 640px) { #start { gap: 10px; justify-content: flex-start; padding-top: 14px; overflow-y: auto; } #start #mark { width: 54px; height: 54px; } }
-      .levels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; max-width: 92vw; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; opacity: 0.8; }
-      .levels span { opacity: 0.6; margin-right: 6px; }
-      .levels button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; cursor: pointer; border: 1px solid rgba(242, 230, 204, 0.3); border-radius: 4px; padding: 8px 12px; }
-      .levels button:hover { border-color: #ffd89a; color: #ffd89a; }
-      #end { background: rgba(0, 0, 0, 0.82); }
+      #mark .dim { opacity: 0.16; }
+      #mark .lit { transition: stroke-dashoffset 0.7s cubic-bezier(0.3, 0.6, 0.4, 1); }
+      .studio { font-size: 10.5px; letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase; opacity: 0.66; }
+      #start .studio { position: absolute; top: calc(26px + var(--t)); }
+      #start .title { font-size: clamp(30px, 6.1vw, 88px); }
+      .one { margin: 14px 24px 0; font-family: var(--serif); font-size: calc(clamp(17px, 1.7vw, 23px) * var(--big)); line-height: 1.35; text-align: center; opacity: 0.86; text-wrap: balance; }
+      #way-in { position: relative; display: grid; justify-items: center; margin: 24px 0 18px; }
+      #way-in > * { grid-area: 1 / 1; align-self: center; }
+      #wake { position: relative; width: 104px; height: 104px; border-radius: 50%; font-family: var(--serif); font-size: 23px; letter-spacing: 0.06em; color: var(--gold); transition: opacity 1.2s ease 0.8s, transform 0.4s ease; }
+      #wake svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      #wake svg circle { fill: none; stroke: var(--gold); }
+      #wake .rim { stroke-width: 1; opacity: 0.85; }
+      #wake .halo { stroke-width: 7; opacity: 0.2; animation: breathe 4.6s ease-in-out infinite; transform-origin: center; }
+      #wake:hover { transform: scale(1.05); }
+      #wake:active { transform: scale(0.97); }
+      @keyframes breathe { 0%, 100% { opacity: 0.08; transform: scale(1); } 50% { opacity: 0.3; transform: scale(1.055); } }
+      #where { display: none; margin: -8px 0 14px; font-family: var(--serif); font-size: 18px; letter-spacing: 0.05em; opacity: 0.8; transition: opacity 1.2s ease 0.8s; }
+      body.saved #where { display: block; }
+      body.saved #wake { font-size: 20px; letter-spacing: 0.03em; }
+      #wait { font-size: 11px; letter-spacing: 0.4em; margin-right: -0.4em; text-transform: uppercase; opacity: 0; transition: opacity 0.4s; pointer-events: none; text-align: center; }
+      body.loading #wait { opacity: 0.7; }
+      /* (what went wrong while it loads, and the way out: under the mark, in reading size) */
+      #wait.told { position: relative; z-index: 2; width: min(30em, 84vw); margin: 0; font-size: 15px; line-height: 1.5; letter-spacing: 0.01em; text-transform: none; }
+      body.loading #wait.told { opacity: 1; pointer-events: auto; }
+      #wait button, .lost button { display: block; margin: 14px auto 0; }
+      .lost { z-index: 40; display: grid; place-content: center; padding: 24px; text-align: center; font-size: 16px; line-height: 1.5; background: rgba(4, 5, 7, 0.86); }
+      body.loading #wake, body.loading #levels, body.loading #where, body.loading .sound { opacity: 0; pointer-events: none; }
+      .links { display: flex; flex-wrap: wrap; justify-content: center; max-width: 94vw; font-family: var(--serif); font-size: 17px; letter-spacing: 0.04em; }
+      .links button { padding: 11px 14px; opacity: 0.62; transition: opacity 0.3s, color 0.3s; }
+      .links button:hover, .links button.confirm { opacity: 1; color: var(--gold); }
+      #levels { transition: opacity 1.2s ease 1.2s; margin-bottom: calc(18px + var(--b)); }
+      .sound { transition: opacity 1.2s ease 1.2s; margin: -4px 0 6px; font-size: 11px; letter-spacing: 0.08em; opacity: 0.5; }
+      /* an upright screen: the title in two lines, as large as it goes */
+      @media (max-aspect-ratio: 4/5) {
+        #start .title { font-size: min(12.2vw, 76px); letter-spacing: 0.08em; margin-right: -0.08em; }
+        #start .title .the { display: block; font-size: 0.42em; letter-spacing: 0.42em; margin: 0 -0.42em 0.3em 0; }
+        #start::before { background: linear-gradient(to top, rgba(4, 5, 7, 0.84) 0%, rgba(4, 5, 7, 0.62) 34%, rgba(4, 5, 7, 0.3) 52%, rgba(4, 5, 7, 0) 68%), linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0) 14%); }
+        #sky { height: 52%; }
+        .links { font-size: 16.5px; }
+        #levels { max-width: 310px; }
+        .links button { padding: 9px 11px; }
+      }
+      /* a low one (a phone on its side): the title to the left, the way in to the right */
+      @media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+        #start { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto auto auto auto; justify-items: start; align-items: end; padding: 0 calc(40px + var(--r)) 0 calc(34px + var(--l)); }
+        #start .title { grid-column: 1; grid-row: 2; font-size: min(6.4vw, 54px); text-align: left; }
+        #start .one { grid-column: 1; grid-row: 3; margin: 6px 0 0; text-align: left; font-size: calc(17px * var(--big)); text-wrap: auto; }
+        #way-in { grid-column: 2; grid-row: 2 / 5; margin: 0; align-self: center; }
+        #wake { width: 92px; height: 92px; }
+        body.saved #wake { font-size: 18px; letter-spacing: 0.02em; }
+        #where { grid-column: 2; grid-row: 5; margin: 0; justify-self: center; align-self: start; font-size: 17px; }
+        #levels { grid-column: 1; grid-row: 5; margin: 4px 0 calc(8px + var(--b)) -12px; }
+        body.touch .sound { display: none !important; }
+        #start .studio { left: calc(34px + var(--l)); top: calc(18px + var(--t)); }
+        #start::before { background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.68) 36%, rgba(0, 0, 0, 0) 74%); }
+      }
+
+      /* ── the words and signs in play: one place ── */
+      #say { --size: 22px; position: fixed; z-index: 2; pointer-events: none; left: max(30px, 2.6vw); bottom: 28px; width: min(600px, 58vw); display: flex; flex-direction: column; gap: 14px; opacity: 0; transition: opacity 0.9s; }
+      #say[data-in="true"] { opacity: 1; }
+      #goal { position: relative; font-family: var(--serif); font-weight: 500; font-size: calc(var(--size) * var(--big)); line-height: 1.28; letter-spacing: 0.015em; text-wrap: balance; text-shadow: 0 0 3px rgba(0, 0, 0, 0.75), 0 1px 12px rgba(0, 0, 0, 0.7); opacity: 0; transition: opacity 0.28s ease; }
+      #say.up #goal { opacity: 1; transition: opacity 0.7s ease; }
+      /* its ground: dark only while words stand on it, and with no edge to be seen */
+      #ground { position: fixed; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; left: 0; bottom: 0; width: min(920px, 84vw); height: 300px; background: radial-gradient(ellipse 88% 100% at 12% 100%, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.5) 34%, rgba(0, 0, 0, 0.2) 66%, rgba(0, 0, 0, 0) 100%); }
+      body.inplay #say.up ~ #ground { opacity: 1; }
+      body.inplay.bright #say.up ~ #ground { opacity: 0.4; }
+      #say.up #goal.turning { opacity: 0; transition: opacity 0.28s ease; }
+      kbd { display: inline-block; min-width: 1.2em; box-sizing: border-box; padding: 0.2em 0.5em 0.24em; margin: 0 0.06em; font: 500 0.62em/1.2 var(--sans); letter-spacing: 0.03em; text-align: center; vertical-align: 0.16em; border: 1px solid rgba(255, 216, 154, 0.62); border-bottom-width: 2px; border-radius: 5px; color: var(--gold); background: rgba(0, 0, 0, 0.35); text-shadow: none; }
+      #signs { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+      #hud { width: 40px; height: 40px; overflow: visible; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.8)); }
+      .ring circle { fill: none; }
+      .ring .track { stroke: rgba(242, 230, 204, 0.2); stroke-width: 1.6; }
+      .ring .arc-presence { stroke: #ffc979; stroke-width: 2.4; stroke-linecap: round; }
+      .ring .arc-light { stroke: #fff3da; stroke-width: 2.2; stroke-linecap: round; opacity: 0; transition: opacity 0.3s; }
+      .ring .arc-core { fill: #ffc979; }
+      body.fading .ring .arc-presence { animation: ebb 1.6s ease-in-out infinite; }
+      @keyframes ebb { 50% { stroke: #fff0cf; stroke-width: 4; } }
+      body.asleep .ring .arc-core { fill: #8a97ab; }
+      #gems, #tally { display: none; align-items: center; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.85)); }
+      #gems.here, #tally:not(:empty) { display: flex; }
+      #gems.here ~ #tally { display: none; }
+      #gems { gap: 8px; }
+      #gems svg { width: 13px; height: 18px; overflow: visible; }
+      #gems path { fill: rgba(0, 0, 0, 0.22); stroke: rgba(242, 230, 204, 0.6); stroke-width: 1.3; stroke-linejoin: round; transition: fill 0.8s, stroke 0.8s; }
+      #gems .full path { fill: rgba(222, 236, 255, 0.92); stroke: #fff; }
+      #gems .got { animation: gem 1.4s ease-out; }
+      @keyframes gem { 0% { transform: scale(2.6); filter: drop-shadow(0 0 12px #fff); } 100% { transform: scale(1); filter: none; } }
+      #tally { gap: 9px; }
+      #tally i { width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; border: 1px solid rgba(242, 230, 204, 0.75); transition: background 0.6s, box-shadow 0.6s; }
+      #tally i.full { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 7px rgba(255, 200, 110, 0.8); }
+
+      /* phones, and any narrow upright window: at the top, clear of the hands. The signs first and the words under them, so
+         that the signs stay where they are whether the line has two rows, one or none */
+      body.touch #say { --size: 19px; flex-direction: column-reverse; left: calc(18px + var(--l)); top: calc(16px + var(--t)); bottom: auto; width: min(430px, calc(100vw - 92px - var(--l) - var(--r))); gap: 9px; }
+      body.touch #ground { left: 0; top: 0; bottom: auto; width: 100%; height: calc(148px + var(--t)); background: linear-gradient(to bottom, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.46) 48%, rgba(0, 0, 0, 0)); }
+      body.touch #hud { display: none; }
+      body.touch #signs { min-height: 0; }
+      body.touch #gems svg { width: 11px; height: 15px; }
+      body.touch #gems, body.touch #tally, body.touch #acts { height: 24px; }
+      @media (max-aspect-ratio: 4/5) {
+        body:not(.touch) #say { --size: 19px; flex-direction: column-reverse; left: 18px; top: 16px; bottom: auto; width: calc(100vw - 76px); gap: 9px; }
+        body:not(.touch) #ground { left: 0; top: 0; bottom: auto; width: 100%; height: 160px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.46) 48%, rgba(0, 0, 0, 0)); }
+        body:not(.touch) #hud { width: 32px; height: 32px; }
+      }
+      @media (max-width: 380px) { body #say { --size: 18px !important; } }
+      @media (max-height: 520px) and (min-aspect-ratio: 5/4) { body.touch #say { --size: 18px; width: min(400px, 46vw); } body.touch #ground { width: 74vw; height: 150px; background: radial-gradient(ellipse 86% 100% at 14% 0%, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.44) 40%, rgba(0, 0, 0, 0) 100%); } }
+
+      /* ── thumbs ── */
+      #touch { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 0.9s; }
+      body.inplay #touch { opacity: 1; }
+      /* the thumbstick rests, dimmed, where the left thumb lies; it jumps to wherever the thumb lands */
+      #stick { position: fixed; left: calc(82px + var(--l)); top: calc(100% - 128px - var(--b)); width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 50%; border: 1px solid rgba(242, 230, 204, 0.42); box-sizing: border-box; background: radial-gradient(circle, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.06) 70%); opacity: 0.42; transition: opacity 0.25s, border-color 0.25s, box-shadow 0.25s; }
+      #stick.on { opacity: 0.95; }
+      #stick.run { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(255, 216, 154, 0.14); }
+      #nub { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%; background: rgba(242, 230, 204, 0.42); }
+      .tbtn { position: fixed; pointer-events: auto; width: 78px; height: 78px; border-radius: 50%; background: rgba(0, 0, 0, 0.24); touch-action: none; transition: background 0.2s; }
+      .tbtn > * { pointer-events: none; }
+      .tbtn .ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      .tbtn .sign { position: absolute; left: 50%; top: 21px; width: 22px; height: 22px; margin-left: -11px; fill: none; stroke: var(--cream); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+      .tbtn b { position: absolute; left: 0; right: 0; top: 46px; font: 500 9.5px var(--sans); letter-spacing: 0.05em; text-align: center; opacity: 0.92; }
+      .tbtn.held { background: rgba(255, 206, 130, 0.3); }
+      .tbtn.held .track { stroke: rgba(255, 216, 154, 0.7); }
+      .tbtn.pulse .track, body[data-lesson="light"] #tLight .track, body[data-lesson="remember"] #tBreath .track { animation: call 1.5s ease-in-out infinite; }
+      @keyframes call { 50% { stroke: var(--gold); stroke-width: 3.4; } }
+      .tbtn .arc-presence, .tbtn .arc-light { stroke-width: 1.7; }
+      .tbtn .track { stroke-width: 1; }
+      #tLight { right: calc(16px + var(--r)); bottom: calc(118px + var(--b)); }
+      #tBreath { right: calc(16px + var(--r)); bottom: calc(26px + var(--b)); }
+      @media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+        #tLight { right: calc(110px + var(--r)); bottom: calc(22px + var(--b)); }
+        #tBreath { right: calc(18px + var(--r)); bottom: calc(22px + var(--b)); }
+        #stick { left: calc(96px + var(--l)); top: calc(100% - 100px - var(--b)); }
+      }
+      /* on an upright phone the lantern itself is the light's button: a ring round its glass, its name under its foot
+         (main.js says where it hangs), and Remember beside it on the dark water */
+      body.atlantern #tLight { left: calc(var(--lx) - 48px); top: calc(var(--ly) - 48px); right: auto; bottom: auto; width: 96px; height: 96px; background: none; }
+      body.atlantern #tLight::before { content: ''; position: absolute; inset: -12px; border-radius: 50%; pointer-events: auto; }
+      body.atlantern #tLight .sign { display: none; }
+      body.atlantern #tLight b { top: calc(50% + 10.6vh); text-shadow: 0 0 3px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+      body.atlantern .tbtn b { font-size: 11px; }
+      body.atlantern #tBreath { left: calc(var(--lx) - 148px); top: min(calc(var(--ly) + 12px), calc(100% - 96px - var(--b))); right: auto; bottom: auto; width: 84px; height: 84px; }
+      body.atlantern #tBreath .sign { top: 23px; }
+      body.atlantern #tBreath b { top: 49px; }
+      /* the first lesson's ghost: a thumb that slides, and one that pushes */
+      #ghost { position: fixed; right: 24%; top: 47%; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--gold); background: rgba(255, 216, 154, 0.2); opacity: 0; }
+      body[data-lesson="look"] #ghost { animation: slide 2.6s ease-in-out infinite; }
+      @keyframes slide { 0% { opacity: 0; transform: translateX(46px); } 18% { opacity: 0.9; transform: translateX(46px); } 70% { opacity: 0.9; transform: translateX(-56px); } 90%, 100% { opacity: 0; transform: translateX(-56px); } }
+      body[data-lesson="walk"] #stick:not(.on) { opacity: 0.95; border-color: var(--gold); }
+      body[data-lesson="walk"] #stick:not(.on) #nub { animation: push 2.2s ease-in-out infinite; }
+      @keyframes push { 0%, 15% { transform: none; } 55%, 80% { transform: translateY(-34px); } 100% { transform: none; } }
+
+      /* pause: always on a phone; on a computer it comes with the cursor, where the browser keeps the mouse */
+      #tPause { position: fixed; z-index: 3; right: calc(10px + var(--r)); top: calc(10px + var(--t)); width: 48px; height: 48px; opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0s 0.6s; }
+      #tPause svg { width: 20px; height: 20px; stroke: var(--cream); stroke-width: 1.6; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9)); vertical-align: middle; }
+      body.inplay #tPause { opacity: 0.72; visibility: visible; transition: opacity 0.6s; }
+      body.locked #tPause { opacity: 0; visibility: hidden; }
+      #tPause:hover { opacity: 1 !important; }
+
+      /* ── the menu, over the stilled picture ── */
+      #help { z-index: 6; overflow: hidden auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: rgba(3, 4, 6, 0.72); -webkit-backdrop-filter: blur(16px) saturate(0.7); backdrop-filter: blur(16px) saturate(0.7); transition: opacity 0.35s ease; }
+      #help.hidden { transition: opacity 0.35s ease, visibility 0s 0.35s; }
+      .sheet { box-sizing: border-box; min-height: 100%; display: grid; grid-template-columns: minmax(280px, 360px) minmax(280px, 430px); gap: 0 clamp(48px, 8vw, 120px); justify-content: center; align-content: center; padding: calc(40px + var(--t)) calc(28px + var(--r)) calc(40px + var(--b)) calc(28px + var(--l)); }
+      .sheet h2 { margin: 0 0 6px; font-family: var(--serif); font-weight: 500; font-size: 40px; letter-spacing: 0.05em; line-height: 1.1; }
+      .sheet h3 { margin: 22px 0 12px; font: 500 10.5px var(--sans); letter-spacing: 0.32em; text-transform: uppercase; opacity: 0.6; }
+      #helpNow { margin: 0 0 24px; font-family: var(--serif); font-size: calc(19px * var(--big)); line-height: 1.32; color: var(--gold); min-height: 1.3em; text-wrap: pretty; }
+      #resume, .card-go { display: block; box-sizing: border-box; font-family: var(--serif); font-size: 22px; letter-spacing: 0.05em; color: var(--gold); border: 1px solid rgba(255, 216, 154, 0.6); border-radius: 999px; padding: 11px 40px 13px; transition: background 0.3s, border-color 0.3s; }
+      #resume { width: 100%; }
+      #resume:focus-visible, .card-go:focus-visible { outline: none; background: rgba(255, 216, 154, 0.12); border-color: var(--gold); }
+      #end:not(.light) #again { background: rgba(4, 12, 12, 0.5); } /* (on a phone on its side it lies over the shining hollow) */
+      #end:not(.light) #again:hover, #end:not(.light) #again:focus-visible { background: rgba(40, 34, 22, 0.6); }
+      #resume:hover, .card-go:hover { background: rgba(255, 216, 154, 0.12); border-color: var(--gold); }
+      .set { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 48px; font-family: var(--serif); font-size: 19px; border-bottom: 1px solid rgba(242, 230, 204, 0.12); }
+      #resume + .set { margin-top: 18px; }
+      .set input { -webkit-appearance: none; appearance: none; --k: 0.5; width: 160px; height: 44px; margin: 0; background: linear-gradient(var(--gold), var(--gold)) left center / calc(var(--k) * 100%) 1px no-repeat, linear-gradient(var(--hair), var(--hair)) center / 100% 1px no-repeat; cursor: pointer; touch-action: pan-y; }
+      .set input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #15110a; border: 1.5px solid var(--gold); }
+      .set input::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: #15110a; border: 1.5px solid var(--gold); }
+      #setLarge { width: 50px; height: 44px; position: relative; }
+      #setLarge::before { content: ''; position: absolute; left: 3px; right: 3px; top: 11px; height: 22px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 11px; transition: background 0.3s, border-color 0.3s; }
+      #setLarge::after { content: ''; position: absolute; left: 8px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--cream); opacity: 0.7; transition: transform 0.3s, background 0.3s; }
+      #setLarge[aria-checked="true"]::before { background: rgba(255, 216, 154, 0.28); border-color: var(--gold); }
+      #setLarge[aria-checked="true"]::after { transform: translateX(22px); background: var(--gold); opacity: 1; }
+      .how { font-family: var(--serif); font-size: calc(18px * var(--big)); line-height: 1.42; }
+      .how p { margin: 0 0 14px; }
+      .how h3 { margin-top: 8px; }
+      .hands { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; align-items: baseline; margin: 0 0 22px; }
+      .hands dt { white-space: nowrap; } .hands dd { margin: 0; opacity: 0.86; }
+      body.touch .hands dt { color: var(--gold); }
+      .hands kbd { font-size: 11.5px; vertical-align: 0.1em; }
+      #help .links { justify-content: flex-start; margin: 0 -8px 10px; max-width: none; }
+      #help .links button { padding: 9px 8px; font-size: 16.5px; }
+
+      @media (max-width: 720px) {
+        .sheet { grid-template-columns: minmax(0, 420px); align-content: start; padding-top: calc(26px + var(--t)); padding-bottom: calc(30px + var(--b)); }
+        .sheet h2 { font-size: 34px; } #helpNow { margin-bottom: 18px; }
+        .sheet .rest { margin-top: 30px; }
+        #resume + .set { margin-top: 10px; }
+        .hands { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 9px 14px; } .hands dt { white-space: normal; }
+      }
+      @media (max-height: 520px) { .sheet { align-content: start; padding-top: calc(16px + var(--t)); padding-bottom: calc(10px + var(--b)); column-gap: 44px; } .sheet h2 { font-size: 30px; } #helpNow { margin-bottom: 12px; font-size: calc(17px * var(--big)); line-height: 1.25; } #resume { padding: 7px 40px 9px; } .set { min-height: 44px; } #resume + .set { margin-top: 8px; } .how { font-size: calc(16.5px * var(--big)); line-height: 1.28; } .how .hands { gap: 4px 14px; margin-bottom: 8px; } .how p { margin-bottom: 0; } .sheet h3 { margin: 10px 0 4px; } .how h3 { display: none; } #help .links { margin-bottom: 0; } #help .links button { padding: 7px 8px; } }
+      /* a phone's width: all of it on one page, without a scroll */
+      @media (max-width: 460px) {
+        .sheet { align-content: safe center; padding: calc(16px + var(--t)) calc(24px + var(--r)) calc(10px + var(--b)) calc(24px + var(--l)); }
+        .sheet h2 { font-size: 30px; margin-bottom: 2px; } #helpNow { margin-bottom: 12px; font-size: calc(18px * var(--big)); line-height: 1.26; }
+        #resume { padding: 7px 40px 10px; } #resume + .set { margin-top: 5px; } .set { min-height: 40px; font-size: 18px; } .set input, #setLarge { height: 40px; } #setLarge::before { top: 9px; } #setLarge::after { top: 14px; }
+        .sheet .rest { margin-top: 14px; } .how h3 { display: none; } .how { font-size: calc(17px * var(--big)); line-height: 1.32; } .how p { margin-bottom: 0; }
+        .how .hands { grid-template-columns: auto 1fr; gap: 4px 14px; margin-bottom: 10px; }
+        .sheet h3 { margin: 12px 0 2px; }
+        #help .links { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin-bottom: 0; } #help .links button { text-align: left; white-space: nowrap; }
+      }
+
+      /* ── the cards between chapters, and the last one ── */
+      #end { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 0; overflow: hidden auto; box-sizing: border-box; padding: 28px 24px; text-align: center; background: radial-gradient(ellipse 90% 80% at 50% 50%, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.72) 55%, rgba(0, 0, 0, 0.5) 100%); }
+      #end > * { flex-shrink: 0; }
+      #mark2 { width: 54px; height: 54px; margin-bottom: 26px; }
+      #end .title { font-size: clamp(34px, 6vw, 76px); letter-spacing: 0.14em; margin-right: -0.14em; }
+      #endSmall { margin-top: 18px; font-family: var(--serif); font-size: calc(24px * var(--big)); line-height: 1.4; opacity: 0.92; text-wrap: balance; }
+      #end:not(.light) #endSmall::before { content: ''; display: block; width: 54px; height: 1px; margin: 0 auto 20px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+      #endPrompt { margin: 14px 0 30px; font-family: var(--serif); font-size: calc(18px * var(--big)); letter-spacing: 0.03em; color: var(--gold); opacity: 0.85; }
       /* the end of the game: after the walk into the light, a white-gold card */
-      #end.light { background: rgba(255, 244, 220, 0.96); color: #3a2a1a; }
-      #end.light .small { text-transform: none; letter-spacing: 0.06em; margin-left: 0; font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; text-align: center; line-height: 1.5; opacity: 0.9; }
-      #end.light .prompt { animation: none; text-transform: none; letter-spacing: 0.08em; margin-left: 0; font-size: 12px; line-height: 2; opacity: 0.6; text-align: center; }
-      #end.light .again { border-color: rgba(58, 42, 26, 0.35); }
-      #hud { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 2; pointer-events: none; transition: opacity 1s; }
-      #hints { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); display: flex; gap: 26px; z-index: 2; pointer-events: none; transition: opacity 2s; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; opacity: 0.8; }
-      #hints div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-      kbd { font-family: Inter, sans-serif; font-size: 11px; border: 1px solid rgba(242, 230, 204, 0.5); border-radius: 4px; padding: 4px 7px; letter-spacing: 0.1em; }
-      #pause { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 4; pointer-events: none; }
-      .howto { max-width: 620px; padding: 0 24px; text-align: center; font-family: "Cormorant Garamond", Georgia, serif; font-size: 21px; line-height: 1.45; }
-      .howto p { margin: 0 0 16px; }
-      .howto b { font-weight: 600; color: #ffd89a; }
-      .howto .soft { font-size: 16px; opacity: 0.72; }
-      .howto .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 24px; margin-top: 18px; font-family: Inter, sans-serif; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.85; }
-      .howto .keys div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-      #help { background: rgba(0, 0, 0, 0.78); z-index: 6; cursor: pointer; }
-      #gems { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); display: flex; gap: 12px; z-index: 2; pointer-events: none; transition: opacity 1s; opacity: 0; }
-      #gems svg { width: 18px; height: 24px; overflow: visible; }
-      #gems .got { animation: gem 1.2s ease-out; }
-      @keyframes gem { 0% { transform: scale(2.4); filter: drop-shadow(0 0 12px #fff); } 100% { transform: scale(1); filter: none; } }
-      #goal { position: fixed; left: 50%; top: 28px; transform: translateX(-50%); z-index: 2; pointer-events: none; font-family: "Cormorant Garamond", Georgia, serif; font-size: 20px; letter-spacing: 0.06em; text-align: center; max-width: 90vw; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); transition: opacity 1.5s; opacity: 0; }
-      #help .menu { display: flex; gap: 16px; }
-      #help .again { font: inherit; font-size: 12px; letter-spacing: 0.35em; text-transform: uppercase; color: inherit; background: none; cursor: pointer; border: 1px solid rgba(242, 230, 204, 0.4); border-radius: 4px; padding: 10px 16px; opacity: 0.8; }
-      #help .again:hover { opacity: 1; border-color: rgba(242, 230, 204, 0.9); }
-      #help #restart.confirm { color: #ffd89a; border-color: #ffd89a; opacity: 1; }
-      #end .again { font-size: 12px; letter-spacing: 0.35em; text-transform: uppercase; opacity: 0.7; cursor: pointer; border: 1px solid rgba(242, 230, 204, 0.4); border-radius: 4px; padding: 10px 16px; }
+      /* the card between two levels lies over the living picture: words above, the picture below */
+      #end.brief { justify-content: flex-start; padding-top: 13vh; background: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.5) 30%, rgba(0, 0, 0, 0) 66%); }
+      #end.brief #mark2 { display: none; }
+      @media (max-height: 520px) { #end.brief { padding-top: 24px; } }
+      /* the last card: it is the light one has walked into, and what is written in it */
+      #nine, #endRays, #stay, #endChapters { display: none; }
+      #end.light { background: radial-gradient(ellipse 75% 70% at 50% 38%, #fffdf8 0%, #fff6e4 45%, #f8e6c6 100%); color: #3a2814; transition: opacity 2.4s ease; }
+      #end.light::before { content: ''; margin-top: auto; } #end.light::after { content: ''; order: 9; margin-bottom: auto; }
+      #end.light #endRays { display: block; position: fixed; left: 50%; top: 38%; width: 190vmax; height: 190vmax; margin: -95vmax 0 0 -95vmax; pointer-events: none; opacity: 0; -webkit-mask-image: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.5) 22%, transparent 52%); mask-image: radial-gradient(circle, #000 4%, rgba(0, 0, 0, 0.5) 22%, transparent 52%); }
+      #end.light.in #endRays { opacity: 0.8; transition: opacity 5s ease; animation: endturn 240s linear infinite; }
+      @keyframes endturn { to { transform: rotate(360deg); } }
+      #end.light #nine { display: block; position: relative; order: 0; width: clamp(84px, 15vh, 148px); height: clamp(84px, 15vh, 148px); margin-bottom: clamp(16px, 3.4vh, 34px); overflow: visible; }
+      #nine path { fill: none; stroke: #8a6227; stroke-width: 0.85; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+      #end.in #nine path { stroke-dashoffset: 0; transition: stroke-dashoffset 2.2s cubic-bezier(0.5, 0, 0.3, 1) 0.5s; }
+      #end.in #nine path:nth-child(2) { transition-duration: 3s; transition-delay: 1.5s; }
+      #end.in #nine path:nth-child(3) { transition-duration: 3s; transition-delay: 2.7s; }
+      #end.light > .say, #end.light > .title { position: relative; opacity: 0; }
+      #end.light.in > .say, #end.light.in > .title { opacity: 1; transition: opacity 2.2s ease var(--in, 1.8s); }
+      #end.light .title { order: 1; font-size: clamp(27px, 6.6vw, 66px); letter-spacing: 0.09em; margin-right: -0.09em; text-shadow: none; text-transform: uppercase; }
+      #end.light #endSmall { order: 2; --in: 3.4s; font-size: calc(clamp(19px, 2.6vw, 25px) * var(--big)); line-height: 1.45; margin-top: clamp(14px, 2.6vh, 26px); font-style: italic; }
+      #end.light #endSmall span { display: block; margin-top: 6px; font: 500 14px var(--sans); letter-spacing: 0.06em !important; opacity: 0.9 !important; }
+      #end.light .row { order: 3; --in: 5s; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: clamp(20px, 4.2vh, 44px); }
+      #end:not(.light) .row { display: contents; }
+      #end.light .card-go { display: block; min-width: 184px; padding: 10px 26px 12px; font-size: 20px; color: #4a3215; border-color: rgba(110, 76, 30, 0.7); }
+      #end.light #stay { background: #5a3c17; border-color: #5a3c17; color: #fff6e4; }
+      #end.light .card-go:hover, #end.light .card-go:focus-visible { background: rgba(110, 76, 30, 0.12); border-color: #6e4c1e; }
+      #end.light #stay:hover, #end.light #stay:focus-visible { background: #6f4c20; }
+      #end.light #stay:focus-visible, #end.light #again:focus-visible { box-shadow: 0 0 0 3px rgba(138, 98, 39, 0.35); }
+      #end.light #endChapters { order: 4; --in: 5.6s; display: flex; flex-wrap: wrap; justify-content: center; margin-top: clamp(10px, 1.8vh, 18px); }
+      #endChapters button { font: 500 15px var(--sans); color: #553812; padding: 12px 13px; min-height: 44px; }
+      #endChapters button:hover, #endChapters button:focus-visible { color: #2c1c0a; text-decoration: underline; text-underline-offset: 4px; outline: none; }
+      #end.light #mark2 { display: block; order: 5; width: 30px; height: 30px; margin: clamp(16px, 3.4vh, 36px) 0 10px; }
+      #end.light #mark2 path { stroke: #5a3c17; } #end.light #mark2 circle { fill: #5a3c17; }
+      #end.light #endPrompt { order: 6; --in: 6.4s; margin: 0; font-family: var(--sans); font-size: 14px; line-height: 1.7; letter-spacing: 0.01em; color: #4a3215; max-width: 62ch; text-wrap: balance; }
+      @media (max-height: 520px) { #end.light #nine { width: 62px; height: 62px; margin-bottom: 8px; } #end.light #mark2 { margin-top: 10px; } }
+      @media (max-width: 460px) { #end.light { padding: 18px 20px; } #end.light #endChapters { display: grid; grid-template-columns: auto auto; } #end.light .row { flex-direction: column; } }
+      @media (max-width: 460px) and (max-height: 720px) { #end.light #nine { width: 78px; height: 78px; margin-bottom: 12px; } #end.light .row { margin-top: 18px; gap: 9px; } #end.light #endChapters { margin-top: 6px; } #endChapters button { padding: 8px 13px; min-height: 40px; } #end.light #mark2 { margin: 8px 0; width: 26px; height: 26px; } #end.light #endPrompt { line-height: 1.55; } }
+      /* the offering's three marks: body, heart, mind */
+      #acts { display: none; gap: 18px; font: 500 calc(17px * var(--big))/1 var(--serif); letter-spacing: 0.03em; color: rgba(242, 230, 204, 0.72); filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9)); }
+      body.offering #acts { display: flex; } body.offering #gems, body.offering #tally { display: none !important; }
+      #acts span { display: flex; align-items: center; gap: 7px; transition: color 0.5s; }
+      #acts i { width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--c); transition: background 0.4s, box-shadow 0.4s, border-color 0.6s; }
+      #acts .body { --c: #55e39b; } #acts .heart { --c: #ff6d58; } #acts .mind { --c: #7ea6ff; }
+      #acts .done { color: #fff; } #acts .done i { background: var(--c); box-shadow: 0 0 9px var(--c); }
+      #acts.whole { --all: #ffd89a; } #acts.whole i { background: var(--all); border-color: var(--all); box-shadow: 0 0 11px #ffc56e; } #acts.whole span { color: #ffe6bd; }
+      @media (max-height: 520px) { #mark2 { width: 36px; height: 36px; margin-bottom: 12px; } #endSmall { margin-top: 10px; font-size: calc(20px * var(--big)); } #end:not(.light) #endSmall::before { margin-bottom: 10px; } #endPrompt { margin: 8px 0 16px; } #end.light #endPrompt { line-height: 1.7; } }
+      #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.7s; z-index: 4; }
+      /* (a place that is still being made ready: said only when the dark has lasted a while) */
+      #fade.wait::after { content: 'Loading'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; letter-spacing: 0.4em; text-indent: 0.4em; text-transform: uppercase; opacity: 0; animation: waited 0.6s 1.2s forwards; }
+      @keyframes waited { to { opacity: 0.7; } }
+      @media (prefers-reduced-motion: reduce) { #wake .halo, #ghost, #nub { animation: none !important; } }
     </style>
     <script type="importmap">
       { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
@@ -117,138 +336,189 @@
     <link rel="modulepreload" href="./vendor/three/build/three.module.js" />
     <link rel="modulepreload" href="./vendor/three/build/three.core.js" />
     <link rel="modulepreload" href="./src/atmosphere.js" />
+    <link rel="modulepreload" href="./src/lattice.js" />
     <link rel="modulepreload" href="./src/world.js" />
     <link rel="modulepreload" href="./src/water.js" />
-    <link rel="modulepreload" href="./src/stone.js" />
     <link rel="modulepreload" href="./src/textures.js" />
+    <link rel="modulepreload" href="./src/numbers.js" />
+    <link rel="modulepreload" href="./src/stone.js" />
+    <link rel="modulepreload" href="./src/maps.js" />
+    <link rel="modulepreload" href="./src/stone-map.js" />
+    <link rel="modulepreload" href="./src/menhir.js" />
+    <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
+    <link rel="modulepreload" href="./src/ruins.js" />
     <link rel="modulepreload" href="./src/monuments.js" />
+    <link rel="modulepreload" href="./src/great-petals.js" />
+    <link rel="modulepreload" href="./src/great-heart.js" />
+    <link rel="modulepreload" href="./src/needles.js" />
+    <link rel="modulepreload" href="./src/spire.js" />
+    <link rel="modulepreload" href="./src/cleft.js" />
     <link rel="modulepreload" href="./src/forest.js" />
+    <link rel="modulepreload" href="./src/floor.js" />
+    <link rel="modulepreload" href="./src/bark.js" />
+    <link rel="modulepreload" href="./src/bark-map.js" />
+    <link rel="modulepreload" href="./src/gates.js" />
+    <link rel="modulepreload" href="./src/wood.js" />
+    <link rel="modulepreload" href="./src/hollow.js" />
+    <link rel="modulepreload" href="./src/air.js" />
+    <link rel="modulepreload" href="./src/give-way.js" />
     <link rel="modulepreload" href="./src/tower-interior.js" />
-    <link rel="modulepreload" href="./src/lotus-interior.js" />
-    <link rel="modulepreload" href="./src/pillar.js" />
-    <link rel="modulepreload" href="./src/sleepers.js" />
-    <link rel="modulepreload" href="./src/people.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/FBXLoader.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/libs/fflate.module.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/curves/NURBSCurve.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/curves/NURBSUtils.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/SkeletonUtils.js" />
-    <link rel="modulepreload" href="./src/lantern.js" />
-    <link rel="modulepreload" href="./src/fx.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/EffectComposer.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/CopyShader.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/ShaderPass.js" />
+    <link rel="modulepreload" href="./src/masks.js" />
+    <link rel="modulepreload" href="./src/hall-stone.js" />
+    <link rel="modulepreload" href="./src/hall-build.js" />
+    <link rel="modulepreload" href="./src/hall-fire.js" />
+    <link rel="modulepreload" href="./src/flame.js" />
     <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/Pass.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/MaskPass.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/RenderPass.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/OutputPass.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/OutputShader.js" />
+    <link rel="modulepreload" href="./src/thread-scene.js" />
+    <link rel="modulepreload" href="./src/lens.js" />
+    <link rel="modulepreload" href="./src/lotus-interior.js" />
+    <link rel="modulepreload" href="./src/lake-petals.js" />
+    <link rel="modulepreload" href="./src/pillar.js" />
+    <link rel="modulepreload" href="./src/fibres.js" />
+    <link rel="modulepreload" href="./src/lake-city.js" />
+    <link rel="modulepreload" href="./src/lake-lamps.js" />
+    <link rel="modulepreload" href="./src/lake-rings.js" />
+    <link rel="modulepreload" href="./src/lake-rays.js" />
+    <link rel="modulepreload" href="./src/sound.js" />
+    <link rel="modulepreload" href="./src/songs.js" />
+    <link rel="modulepreload" href="./src/files.js" />
+    <link rel="modulepreload" href="./src/pictures.js" />
+    <link rel="modulepreload" href="./src/sleepers.js" />
+    <link rel="modulepreload" href="./src/companion.js" />
+    <link rel="modulepreload" href="./src/people.js" />
+    <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/SkeletonUtils.js" />
+    <link rel="modulepreload" href="./src/bodies.js" />
+    <link rel="modulepreload" href="./src/lantern.js" />
+    <link rel="modulepreload" href="./src/lanternwork.js" />
+    <link rel="modulepreload" href="./src/fx.js" />
+    <link rel="modulepreload" href="./src/picture.js" />
     <link rel="modulepreload" href="./vendor/three/examples/jsm/postprocessing/SMAAPass.js" />
     <link rel="modulepreload" href="./vendor/three/examples/jsm/shaders/SMAAShader.js" />
     <link rel="modulepreload" href="./src/finale.js" />
+    <link rel="modulepreload" href="./src/silk.js" />
+    <link rel="modulepreload" href="./src/lastcard.js" />
+    <link rel="modulepreload" href="./src/save.js" />
     <link rel="modulepreload" href="./src/arm.js" />
     <link rel="modulepreload" href="./vendor/three/examples/jsm/loaders/GLTFLoader.js" />
-    <link rel="modulepreload" href="./vendor/three/examples/jsm/utils/BufferGeometryUtils.js" />
+    <link rel="modulepreload" href="./src/hand.js" />
+    <link rel="modulepreload" href="./src/ahead.js" />
+    <link rel="modulepreload" href="./src/lost.js" />
+    <link rel="modulepreload" href="./src/input.js" />
+    <link rel="modulepreload" href="./src/words.js" />
+    <link rel="modulepreload" href="./src/mask-words.js" />
+    <link rel="modulepreload" href="./src/teach.js" />
+    <link rel="modulepreload" href="./src/menu.js" />
+    <link rel="modulepreload" href="./src/start.js" />
+    <link rel="modulepreload" href="./src/held.js" />
+    <link rel="modulepreload" href="./src/flight.js" />
+    <link rel="modulepreload" href="./src/asks.js" />
+    <link rel="modulepreload" href="./src/acts.js" />
     <!-- scripts:end -->
   </head>
   <body class="loading">
     <div id="start" class="overlay">
-      <svg id="mark" width="92" height="92" viewBox="-55 -55 110 110"></svg>
-      <div class="small">Soul Spiral Studio</div>
-      <div class="title">THE FOURTH WAY</div>
-      <div class="howto">
-        <p>Everyone here walks asleep, each drawn by a thread toward the moon.<br /><b>First read the standing stones:</b> raise your lantern at each one to take its knowledge (a diamond).<br />Then <b>find the sleeper who carries a spark of gold, raise your light to wake them, and follow.</b></p>
-        <p class="soft">Walking costs you presence (the ring at the bottom). Stand still and hold <span class="desk-only">Space</span><span class="touch-only">Remember</span> to remember yourself and refill it; while you do, the gold spark shows you where to go.<br />If the ring empties, you sleepwalk for a few seconds. Nothing is lost, only time.</p>
-        <div class="keys desk-only">
-          <div><kbd>W A S D</kbd>walk</div>
-          <div><kbd>2-FINGER SWIPE · ← →</kbd>look</div>
-          <div><kbd>SHIFT</kbd>hurry</div>
-          <div><kbd>HOLD SPACE</kbd>remember yourself</div>
-          <div><kbd>HOLD CLICK</kbd>raise the light</div>
-          <div><kbd>H</kbd>this help</div>
-        </div>
-        <div class="keys touch-only">
-          <div><kbd>LEFT THUMB</kbd>walk</div>
-          <div><kbd>RIGHT THUMB, DRAG</kbd>look</div>
-          <div><kbd>HOLD REMEMBER</kbd>remember yourself</div>
-          <div><kbd>HOLD LIGHT</kbd>raise the light</div>
-          <div><kbd>II</kbd>pause · help</div>
-        </div>
-        <p class="soft touch-only" style="justify-content:center">Best with sound, and the phone held sideways.</p>
+      <div id="sky"><div id="turning"><svg id="mark" viewBox="-55 -55 110 110" aria-hidden="true"></svg></div></div>
+      <div class="studio">Soul Spiral Studio</div>
+      <h1 class="title"><span class="the">THE</span> FOURTH WAY</h1>
+      <p class="one">Everyone here walks asleep, each drawn by a thread toward the moon.</p>
+      <div id="way-in">
+        <button id="wake" type="button">
+          <svg viewBox="0 0 104 104" aria-hidden="true"><circle class="halo" cx="52" cy="52" r="50" /><circle class="rim" cx="52" cy="52" r="50" /></svg>
+          <span id="wakeWord">Wake</span>
+        </button>
+        <div id="wait" role="status">Loading</div>
       </div>
-      <div class="prompt"><span class="wait" id="wait">Loading</span><span class="go desk-only">Click to wake</span><span class="go touch-only">Tap to wake</span></div>
-      <!-- while this is a prototype, any chapter can be started directly (the earlier ones count as done) -->
-      <div class="levels" id="levels">
-        <span>Prototype · start at</span>
-        <button data-level="plain">The plain</button>
-        <button data-level="forest">The forest</button>
-        <button data-level="tower">The tower</button>
-        <button data-level="lotus">The lotus</button>
-        <button data-level="ending">The ending</button>
-      </div>
+      <div id="where"></div>
+      <div class="sound touch-only">Best with sound, and the phone held sideways</div>
+      <!-- any chapter can be started directly (the earlier ones count as done) -->
+      <nav class="links" id="levels" aria-label="Chapters">
+        <button type="button" data-level="plain">The plain</button>
+        <button type="button" data-level="forest">The forest</button>
+        <button type="button" data-level="tower">The tower</button>
+        <button type="button" data-level="lotus">The lotus</button>
+        <button type="button" data-level="ending">The ending</button>
+      </nav>
     </div>
 
-    <div id="help" class="overlay hidden">
-      <div class="small">How to play</div>
-      <div class="howto">
-        <p>Everyone here walks asleep, each drawn by a thread toward the moon.<br /><b>Read the standing stones, wake the sleeper with the spark of gold, and follow them</b> through the forest, the tower and the lotus. Then bring back what you were given.</p>
-        <p class="soft" id="helpNow"></p>
-        <p class="soft">Walking costs you presence (the ring at the bottom). Stand still and hold <span class="desk-only">Space</span><span class="touch-only">Remember</span> to remember yourself and refill it; while you do, the gold spark shows you where to go.<br />If the ring empties, you sleepwalk for a few seconds. Nothing is lost, only time.</p>
-        <div class="keys desk-only">
-          <div><kbd>W A S D</kbd>walk</div>
-          <div><kbd>2-FINGER SWIPE · ← →</kbd>look</div>
-          <div><kbd>SHIFT</kbd>hurry</div>
-          <div><kbd>HOLD SPACE</kbd>remember yourself</div>
-          <div><kbd>HOLD CLICK</kbd>raise the light</div>
-          <div><kbd>H · ESC</kbd>this help</div>
-        </div>
-        <div class="keys touch-only">
-          <div><kbd>LEFT THUMB</kbd>walk</div>
-          <div><kbd>RIGHT THUMB, DRAG</kbd>look</div>
-          <div><kbd>HOLD REMEMBER</kbd>remember yourself</div>
-          <div><kbd>HOLD LIGHT</kbd>raise the light</div>
-        </div>
+    <!-- what to do now, the ring of presence, the diamonds (src/words.js) -->
+    <div id="say" data-in="false">
+      <div id="goal" aria-live="polite"></div>
+      <div id="signs">
+        <svg id="hud" class="ring" viewBox="0 0 54 54" aria-hidden="true">
+          <circle class="track" cx="27" cy="27" r="22" />
+          <circle class="arc-presence" cx="27" cy="27" r="22" transform="rotate(-90 27 27)" stroke-dasharray="138.23" />
+          <circle class="arc-core" cx="27" cy="27" r="3" />
+          <g transform="translate(27 27) rotate(-90) scale(1.25)"><circle class="arc-light" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23" /></g>
+        </svg>
+        <div id="gems"></div>
+        <div id="tally"></div>
       </div>
-      <div class="menu">
-        <button id="resume" class="again">Continue</button>
-        <button id="restart" class="again">Restart</button>
-      </div>
-      <div class="prompt">Click to return</div>
     </div>
-
-    <div id="goal"></div>
-    <div id="gems"></div>
-    <div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 0.7s;z-index:4"></div>
-
-    <div id="hints" class="desk-only">
-      <div><kbd>W A S D</kbd>walk</div>
-      <div><kbd>2 FINGERS</kbd>look</div>
-      <div><kbd>HOLD SPACE</kbd>remember yourself</div>
-      <div><kbd>HOLD CLICK</kbd>raise the light</div>
-      <div><kbd>H</kbd>help</div>
-    </div>
+    <div id="ground"></div>
+    <div id="fade"></div>
 
     <div id="touch" class="touch-only">
+      <div id="ghost"></div>
       <div id="stick"><div id="nub"></div></div>
-      <button id="tLight" class="tbtn">Light</button>
-      <button id="tBreath" class="tbtn">Remember</button>
-      <button id="tPause" class="tbtn" aria-label="Pause">II</button>
+      <button id="tLight" class="tbtn" type="button">
+        <svg class="ring" viewBox="0 0 54 54"><circle class="track" cx="27" cy="27" r="26" /><g transform="translate(27 27) rotate(-90) scale(1.1818)"><circle class="arc-light" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23" /></g></svg>
+        <svg class="sign" viewBox="0 0 24 24"><path d="M12 2.5c.6 3.6 5.6 6.4 5.6 11.4a5.6 5.6 0 0 1-11.2 0c0-2.4 1.3-3.7 2.3-5.2.5 1.3 1.2 2 2 2.3-.4-3.2.1-6 1.300-8.500z" /><path d="M12 19.400a2.300 2.300 0 0 0 2.300-2.400c0-1.500-1.500-2.300-2.200-3.700-.6 1.400-2.400 2.200-2.400 3.900a2.300 2.300 0 0 0 2.300 2.200z" /></svg>
+        <b>Light</b>
+      </button>
+      <button id="tBreath" class="tbtn" type="button">
+        <svg class="ring" viewBox="0 0 54 54"><circle class="track" cx="27" cy="27" r="26" /><g transform="translate(27 27) rotate(-90) scale(1.1818)"><circle class="arc-presence" r="22" stroke-dasharray="138.23" /></g></svg>
+        <svg class="sign" viewBox="0 0 24 24"><path d="M2 12.500c2.600-4.200 6-6.300 10-6.300s7.400 2.100 10 6.300c-2.600 4.200-6 6.300-10 6.300s-7.400-2.100-10-6.300z" /><circle cx="12" cy="12.500" r="2.600" /></svg>
+        <b>Remember</b>
+      </button>
+    </div>
+    <button id="tPause" type="button" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12" /></svg></button>
+
+    <div id="help" class="overlay hidden" role="dialog" aria-label="Paused">
+      <div class="sheet">
+        <div>
+          <h2>Paused</h2>
+          <p id="helpNow"></p>
+          <button id="resume" type="button">Continue</button>
+          <label class="set">Look speed <input id="setLook" type="range" min="0.4" max="2" step="0.1" value="1" /></label>
+          <label class="set">Sound <input id="setSound" type="range" min="0" max="1" step="0.05" value="1" /></label>
+          <div class="set"><span id="largeWords">Larger words</span> <button id="setLarge" type="button" role="switch" aria-checked="false" aria-labelledby="largeWords"></button></div>
+        </div>
+        <div class="rest">
+          <div class="how">
+            <h3>Your hands</h3>
+            <dl class="hands desk-only">
+              <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>walk; <kbd>Shift</kbd> hurry</dd>
+              <dt>mouse or two fingers</dt><dd>look, or <kbd>←</kbd> <kbd>→</kbd></dd>
+              <dt>hold the button</dt><dd>raise the light, or <kbd>F</kbd></dd>
+              <dt>hold <kbd>Space</kbd></dt><dd>remember yourself</dd>
+              <dt><kbd>H</kbd> or <kbd>Esc</kbd></dt><dd>this menu</dd>
+            </dl>
+            <dl class="hands touch-only">
+              <dt>left thumb</dt><dd>walk; push further to hurry</dd>
+              <dt>right thumb</dt><dd>look, also from a button</dd>
+              <dt>hold Light</dt><dd>raise the light</dd>
+              <dt>hold Remember</dt><dd>remember yourself</dd>
+            </dl>
+            <p>As you walk you forget yourself, and the ring empties. Stand still and remember: it fills, and you see where to go. If it empties, you walk asleep a while. Nothing is lost, only time.</p>
+          </div>
+          <h3>Chapters</h3>
+          <div class="links" id="chapters"><button id="restart" type="button">Start over</button></div>
+        </div>
+      </div>
     </div>
 
-    <svg id="hud" width="54" height="54" viewBox="0 0 54 54">
-      <circle cx="27" cy="27" r="22" fill="none" stroke="rgba(242,230,204,0.16)" stroke-width="2" />
-      <circle id="presence" cx="27" cy="27" r="22" fill="none" stroke="#ffc979" stroke-width="2" stroke-linecap="round" transform="rotate(-90 27 27)" stroke-dasharray="138.2" stroke-dashoffset="0" />
-      <circle id="core" cx="27" cy="27" r="3" fill="#ffc979" />
-    </svg>
-
-    <div id="end" class="overlay hidden">
-      <svg id="mark2" width="64" height="64" viewBox="-55 -55 110 110"></svg>
+    <div id="end" class="overlay hidden" role="dialog" aria-labelledby="endTitle">
+      <div id="endRays" aria-hidden="true"></div>
+      <svg id="nine" viewBox="-48 -48 96 96" aria-hidden="true"></svg>
+      <svg id="mark2" class="say" viewBox="-55 -55 110 110" aria-hidden="true"></svg>
       <div class="title" id="endTitle">THE FOURTH WAY</div>
-      <div class="small" id="endSmall">Prototype · Soul Spiral Studio</div>
-      <div class="prompt" id="endPrompt">Coming soon</div>
-      <div id="again" class="again">Keep exploring</div>
+      <div id="endSmall" class="say"></div>
+      <div id="endPrompt" class="say"></div>
+      <div class="row say">
+        <button id="stay" class="card-go" type="button">Stay with them</button>
+        <button id="again" class="card-go" type="button">Continue</button>
+      </div>
+      <div id="endChapters" class="say"></div>
     </div>
 
     <script>
@@ -256,7 +526,9 @@
        * Runs at once, before the game's own code has even come down: draws the studio's mark (the same
        * geometry as brand/soul-spiral-logo-*.svg) and sets it turning while the game loads. The turning
        * is done by the browser's compositor, so it stays smooth while the page is busy building the world.
-       * src/main.js calls __loaded() when the first picture is up: the mark slows and comes to rest.
+       * Its three arms are drawn from the middle outward as the loading comes along: half of that is what
+       * has come down the wire, half the marks src/main.js leaves as it builds ('fw:...').
+       * src/main.js calls __loaded() when the first picture is up: the mark dissolves into the moon.
        */
       (() => {
         const arm = (off) => {
@@ -267,11 +539,33 @@
           }
           return d;
         };
-        const mark = [0, 1, 2].map((k) => '<path d="' + arm(-Math.PI / 2 + (k * 2 * Math.PI) / 3) + '" fill="none" stroke="#F2E6CC" stroke-width="5" stroke-linecap="round"/>').join('') + '<circle r="4.5" fill="#F2E6CC"/>';
-        for (const id of ['mark', 'mark2']) document.getElementById(id).innerHTML = mark;
-        if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) document.body.classList.add('touch');
-
+        const arms = (more) => [0, 1, 2].map((k) => '<path d="' + arm(-Math.PI / 2 + (k * 2 * Math.PI) / 3) + '" fill="none" stroke="#F2E6CC" stroke-width="5" stroke-linecap="round" ' + more + '/>').join('');
         const el = document.getElementById('mark');
+        document.getElementById('mark2').innerHTML = arms('') + '<circle r="4.5" fill="#F2E6CC"/>';
+        el.innerHTML = '<g class="dim">' + arms('') + '</g><g>' + arms('class="lit" pathLength="1" stroke-dasharray="1 2" stroke-dashoffset="0.97"') + '</g><circle r="4.5" fill="#F2E6CC"/>';
+        const lit = el.querySelectorAll('.lit');
+        const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+        if (touch) document.body.classList.add('touch');
+
+        /* how far the loading has come */
+        const STAGE = { 'fw:code loaded': 0.12, 'fw:world built': 0.45, 'fw:built tower hall': 0.6, 'fw:people ready': 0.8, 'fw:shaders prepared': 0.96 };
+        const BYTES = touch ? 6.5e6 : 11.5e6; // about what comes down (if it changes, the arms only grow a little unevenly)
+        let bytes = 0, stage = 0, shown = 0.03, news = 0;
+        const grow = (to) => {
+          shown = Math.max(shown, Math.min(1, to));
+          for (const p of lit) p.style.strokeDashoffset = 1 - shown;
+        };
+        try {
+          new PerformanceObserver((list) => {
+            news = performance.now();
+            for (const e of list.getEntries()) {
+              if (e.entryType === 'resource') bytes += e.encodedBodySize || 0;
+              else stage = Math.max(stage, STAGE[e.name] || 0);
+            }
+            grow(0.5 * Math.min(1, bytes / BYTES) + 0.5 * stage);
+          }).observe({ entryTypes: ['resource', 'mark'] });
+        } catch {}
+
         const TURN = 3900; // milliseconds for a whole turn
         let spin = null;
         try {
@@ -279,26 +573,37 @@
         } catch {
           el.classList.add('css');
         }
-        const rest = () => {
-          if (!spin) return;
-          // from where it is, on to the next place where its three arms lie as they do at rest, slowing as it comes
-          // (it leaves at the speed it was turning: the curve's first slope, 2, times the mean speed, a half)
-          const at = (((spin.currentTime || 0) % TURN) / TURN) * 360;
-          const end = Math.ceil((at + 30) / 120) * 120;
-          spin.cancel();
-          spin = null;
-          el.animate([{ transform: 'rotate(' + at + 'deg)' }, { transform: 'rotate(' + end + 'deg)' }], { duration: ((end - at) / 360) * TURN * 2, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' });
-        };
         window.__loaded = () => {
-          document.body.classList.remove('loading');
-          rest();
+          grow(1);
+          // (the arms close, then the dark lifts; the mark goes on turning as it dissolves)
+          setTimeout(() => {
+            document.body.classList.remove('loading');
+            setTimeout(() => spin?.cancel(), 2600);
+          }, 450);
         };
-        // if the game cannot start at all, say so instead of turning for ever
-        const failed = () => {
-          if (!document.body.classList.contains('loading')) return;
-          rest();
-          document.getElementById('wait').textContent = 'The game could not start here';
+        // if the game cannot start at all, or something it needs does not come, say so instead of turning for ever
+        const loading = () => document.body.classList.contains('loading');
+        const tell = (words) => {
+          const box = document.getElementById('wait');
+          box.className = 'told';
+          box.innerHTML = words + '<button type="button" class="card-go">Try again</button>';
+          box.querySelector('button').addEventListener('click', () => location.reload());
         };
+        const failed = (e) => {
+          if (!loading()) return;
+          spin?.pause();
+          clearInterval(patience);
+          tell(/webgl/i.test(e?.message || e?.reason?.message || '') ? 'This browser did not give the game the graphics it needs.' : 'The game could not start.');
+        };
+        // (nothing new for so long, with the page in sight; it goes on trying, and opens if what is missing comes after all.
+        // When all has come down the graphics card may still be a good while at work.)
+        const patience = setInterval(() => {
+          if (!loading()) return clearInterval(patience);
+          if (document.hidden) return (news = performance.now());
+          if (performance.now() - news < (stage < 0.8 ? 20000 : 45000)) return;
+          clearInterval(patience);
+          tell('Something the game needs is not coming. The connection may be slow.');
+        }, 1000);
         addEventListener('error', failed);
         addEventListener('unhandledrejection', failed);
         window.__failed = failed;

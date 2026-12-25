@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { createWater } from './water.js';
-import { applyStone } from './stone.js';
-import { fbm, noise2, smoothstep, rng, tileNormalMap, moonTexture, glowTexture, textTexture, rockTexture, attentionDiagram, stoneSymbol, painted } from './textures.js';
-import { buildSpire, buildLotus, buildLotusAvenue, mergeMeshes } from './monuments.js';
+import { applyStone, stoneMap } from './stone.js';
+import { buildMenhir } from './menhir.js';
+import { buildRuins } from './ruins.js';
+import { fbm, smoothstep, tileNormalMap, moonTexture, glowTexture } from './textures.js';
+import { latticeTexture } from './lattice.js';
+import { buildSpire, buildLotus, buildLotusAvenue } from './monuments.js';
 import { buildTree } from './forest.js';
 import { buildInterior, buildCutscene } from './tower-interior.js';
 import { buildLotusInterior } from './lotus-interior.js';
+import { giveWay } from './give-way.js';
+import { PictureLoader } from './pictures.js';
 
 /*
  * The plain of sleepers: sky, moon, terrain, reflecting water, and the three monuments
@@ -19,8 +24,11 @@ export const LOTUS = new THREE.Vector3(0, 0, -175);
 export const TREE = new THREE.Vector3(82, 0, -150);
 // The key art's palette: an overcast, moonlit, silver-grey night. Mist is lighter than the stone,
 // so distant things read as dark silhouettes fading into it.
-const FOG = new THREE.Color(0.036, 0.05, 0.058);
+const FOG = new THREE.Color(0.078, 0.1, 0.114);
+// (the sky as it was darker, before 2026-12-24: still what the lantern's metal mirrors, see envScene)
+const ENV_FOG = new THREE.Vector3(0.036, 0.05, 0.058);
 // inside the forest the air is a bright teal mist, as in the owner's film (refs/forest-film-*.jpg)
+const OLD_FOG = new THREE.Color(0.036, 0.05, 0.058);
 const FOREST_FOG = new THREE.Color(0.04, 0.17, 0.15);
 const FOREST_DENSITY = 0.021; // trunks 25 m away are a little hazed; at 70 m they are shapes in the mist
 // near the tower: a deep blue-teal night, as in the owner's reference
@@ -31,12 +39,13 @@ const LOTUS_HEMI = new THREE.Color(0xc08a5a);
 const MIST_FILL = new THREE.Color(0xaeb8ca);
 const LOTUS_FOG = new THREE.Color(0.13, 0.075, 0.04);
 // inside the lotus: a dark night over the lake, warm only low on the horizon (refs/lotus-beam.webp)
-const LOTUS_IN_FOG = new THREE.Color(0.035, 0.022, 0.016);
+const LOTUS_IN_FOG = new THREE.Color(0.034, 0.031, 0.027);
 // the finale's dawn: warm air, the gate and the crowd clear at 90 m (not used since 2026-11-28: the ending stays night)
 const DAWN_FOG = new THREE.Color(0.13, 0.065, 0.06);
 // the ending's night, after the owner's film (refs/ending-film-*.jpg): dark warm air, the spires brown-black in it
 const VIGIL_FOG = new THREE.Color(0.026, 0.019, 0.013);
-const VIGIL_HEMI = new THREE.Color(0.52, 0.4, 0.32);
+const VIGIL_HEMI = new THREE.Color(0.36, 0.4, 0.34);
+const STAR_LIGHT = new THREE.Color(1.0, 0.76, 0.54), MOON_LIGHT = new THREE.Color();
 
 /** Ground height at a point. The middle is a shallow flooded basin; mountains ring the horizon. */
 export const heightAt = (x, z) => {
@@ -68,43 +77,79 @@ const SKY_FRAG = /* glsl */ `
   uniform float dawn;
   uniform float vigil;
   uniform vec3 treeDir;
+  uniform float air;
+  uniform sampler2D lattice;
   varying vec3 vDir;
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+    vec2 i = floor(p), f = p - i;
+    return texture2D(lattice, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r;
   }
   float fbm(vec2 p) {
     float v = 0.0, a = 0.5;
     for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; }
     return v;
   }
+  float fbm2(vec2 p) { return 0.6 * noise(p) + 0.38 * noise(p * 2.03 + 7.1); } // (the broad half of it)
+  // A far range of hills: how much of it stands at this height above the horizon. The mist hides its foot.
+  float range(vec2 az, float el, float freq, float low, float high, float soft) {
+    float n = noise(az * freq + 31.7) * 0.6 + noise(az * freq * 2.7 + 11.3) * 0.28 + noise(az * freq * 7.1) * 0.12;
+    float top = mix(low, high, smoothstep(0.2, 0.85, n));
+    return smoothstep(top + soft, top - soft, el) * smoothstep(-0.2, 0.9, el / top);
+  }
   void main() {
     vec3 d = normalize(vDir);
     float up = max(d.y, 0.0);
     float md = max(dot(d, moonDir), 0.0);
+    // (where the mist, the lake's night or the ending's covers the whole sky, there is no cloud to work out)
+    bool open = teal < 0.7 && lake < 0.995 && vigil < 0.995;
+    // in the forest only the mist shows: the clouds, stars and corona below need not be worked out
+    if (teal > 0.995 && dusk + warm + lake + dawn + vigil < 0.001) {
+      gl_FragColor = vec4(horizon * (0.3 + 0.82 * pow(1.0 - up, 2.0) + 0.3 * pow(max(dot(d, treeDir), 0.0), 5.0)), 1.0);
+      return;
+    }
     // an overcast night: slate overhead, pale mist at the horizon
-    vec3 zenith = vec3(0.008, 0.011, 0.016);
+    // (air: the plain's grey night of the key art, 1; 0 the darker sky that the metal mirrors)
+    vec3 zenith = mix(vec3(0.008, 0.011, 0.016), vec3(0.02, 0.025, 0.032), air);
     vec3 col = mix(horizon, zenith, pow(up, 0.5));
+    float c = 0.5;
+    float fade = smoothstep(-0.02, 0.3, d.y);
+    if (open) {
 
     // a high, thin deck of cloud covering the whole sky, in two layers that drift apart
     vec2 uv = d.xz / (d.y + 0.22);
     float c1 = fbm(uv * 0.9 + vec2(time * 0.004, time * 0.002));
     float c2 = fbm(uv * 2.3 - vec2(time * 0.006, 0.0) + c1 * 1.5);
-    float c = smoothstep(0.25, 0.85, c1 * 0.65 + c2 * 0.45);
-    float fade = smoothstep(-0.02, 0.3, d.y);
+    c = smoothstep(0.25, 0.85, c1 * 0.65 + c2 * 0.45);
     // the cloud is dark where it is thick, silver where the moon shines through it
-    vec3 lit = vec3(0.26, 0.3, 0.34) * (pow(md, 5.0) * 0.6 + 0.04);
-    vec3 shade = vec3(0.014, 0.017, 0.023);
+    vec3 lit = vec3(0.26, 0.3, 0.34) * (pow(md, 5.0) * 0.6 + mix(0.04, 0.24, air));
+    vec3 shade = mix(vec3(0.014, 0.017, 0.023), vec3(0.024, 0.029, 0.036), air);
     vec3 cloud = mix(lit, shade, smoothstep(0.35, 0.95, c) * (1.0 - pow(md, 6.0) * 0.6));
+    float bare = air * (1.0 - min(1.0, 2.0 * max(dusk, warm))); // (near the tower and the lotus the night's own colour covers it)
+    if (bare > 0.0 && fade > 0.0 && c < 0.999) {
+      // the side of each bank that looks at the moon is silver: less cloud lies that way than here
+      vec2 toMoon = normalize(moonDir.xz / (moonDir.y + 0.22) - uv + 1e-4);
+      float ahead = fbm2(uv * 0.9 + vec2(time * 0.004, time * 0.002) + toMoon * 0.16);
+      float rim = smoothstep(0.0, 0.16, c1 + (c2 - 0.5) * 0.12 - ahead - 0.02);
+      cloud += vec3(0.135, 0.158, 0.185) * rim * (0.45 + 0.55 * md * md) * (1.0 - 0.5 * smoothstep(0.7, 1.0, c)) * bare;
+    }
     col = mix(col, cloud, (0.55 + 0.45 * c) * fade);
+    if (air > 0.0) {
+      // the mist stands higher than the hills: they are darker shapes in it, never paler than the sky;
+      // and behind the land's own hills two more ranges, each fainter
+      float band = air * (1.0 - 0.8 * warm);
+      col = mix(col, horizon * 1.5, exp(-up * 6.5) * 0.92 * band);
+      vec2 az = normalize(d.xz + 1e-5);
+      float el = d.y / max(length(d.xz), 1e-3);
+      col = mix(col, horizon * 1.22, range(az, el, 2.6, 0.05, 0.2, 0.012) * 0.75 * band);
+      col = mix(col, horizon * 0.98, range(az.yx, el, 3.7, 0.03, 0.13, 0.006) * 0.75 * band);
+    }
+    }
 
     // a few stars in the thinnest gaps: round points of several sizes, the brightest ones twinkling
     float star = 0.0;
     float s = 0.0;
-    for (int k = 0; k < 2; k++) {
+    if (teal < 0.7) for (int k = 0; k < 2; k++) {
       vec3 sp = d * (k == 0 ? 150.0 : 310.0);
       vec3 cell = floor(sp);
       float h = hash3(cell + float(k) * 17.0);
@@ -130,9 +175,11 @@ const SKY_FRAG = /* glsl */ `
     // near the tower: dark teal-blue, the clouds only faintly silvered
     col = mix(col, vec3(0.012, 0.03, 0.038) + pow(lum, 1.4) * vec3(0.3, 0.5, 0.56), dusk * 0.88);
     // on the way to the lotus: a warm, amber night
-    col = mix(col, vec3(0.07, 0.042, 0.022) + lum * vec3(1.25, 0.78, 0.42), warm * 0.95);
-    // over the lotus's lake: a clear, near-black teal night full of stars, warm only at the horizon
-    vec3 lakeSky = vec3(0.003, 0.007, 0.009) + vec3(0.8, 0.85, 1.0) * star * 0.45 + vec3(0.09, 0.035, 0.012) * pow(1.0 - up, 12.0) + vec3(0.03, 0.014, 0.008) * pow(1.0 - up, 4.0);
+    // (glowing low down, over the candles; dark overhead)
+    float low = exp(-up * 3.2);
+    col = mix(col, vec3(0.036, 0.022, 0.013) + vec3(0.1, 0.055, 0.025) * low + pow(lum, 1.25) * vec3(0.95, 0.58, 0.3), warm * 0.95);
+    // over the lotus's lake: a clear, grey-black night with a few stars, a little paler low down (the lens turns its darks green)
+    vec3 lakeSky = mix(vec3(0.038, 0.035, 0.031), vec3(0.023, 0.0225, 0.0205), smoothstep(0.0, 0.6, d.y)) + vec3(0.8, 0.85, 1.0) * star * 0.32 * smoothstep(0.1, 0.4, d.y);
     col = mix(col, lakeSky, lake);
     // the finale's dawn (refs/finale-gate.webp): indigo overhead, violet, and an orange-red horizon,
     // strongest toward the gate (-z); the clouds lit orange from below; stars stay
@@ -154,7 +201,7 @@ const SKY_FRAG = /* glsl */ `
     if (vigil > 0.0) {
       vec3 hz = normalize(vec3(d.x, 0.0, d.z) + 1e-4);
       float toward = pow(max(dot(hz, vec3(0.0, 0.0, -1.0)), 0.0), 1.5);
-      vec3 vs = mix(vec3(0.016, 0.026, 0.02), vec3(0.009, 0.015, 0.011), smoothstep(0.0, 0.6, d.y));
+      vec3 vs = mix(vec3(0.026, 0.043, 0.033), vec3(0.009, 0.015, 0.011), smoothstep(0.0, 0.5, d.y));
       vs += vec3(0.8, 0.85, 1.0) * star * 0.32 * smoothstep(0.1, 0.4, d.y);
       vs += vec3(0.5, 0.2, 0.06) * pow(1.0 - up, 10.0) * (0.2 + 0.8 * toward) + vec3(0.09, 0.04, 0.018) * pow(1.0 - up, 4.0) * toward;
       col = mix(col, vs, vigil);
@@ -168,13 +215,12 @@ const stoneMaterial = (normalMap, color = 0x3b4049, repeat = 1, stone = {}) => {
   n.needsUpdate = true;
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.05, normalMap: n, normalScale: new THREE.Vector2(0.35, 0.35) });
   // weathered stone (stone.js); a material that sets its own onBeforeCompile calls applyStone itself
-  m.onBeforeCompile = (sh) => applyStone(sh, stone);
+  m.onBeforeCompile = (sh) => applyStone(sh, { wet: 1, lichen: 0.5, ...stone });
   return m;
 };
 
-const hdr = (r, g, b, k) => new THREE.Color(r * k, g * k, b * k);
 
-export const buildWorld = (scene, renderer) => {
+export const buildWorld = async (scene, renderer, letters = null) => {
   // phones and tablets get smaller shadow and reflection maps
   const LOW = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
   // Graphics chips that sort out hidden surfaces by themselves before shading (every phone's and
@@ -212,7 +258,7 @@ export const buildWorld = (scene, renderer) => {
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: { time: { value: 0 }, moonDir: { value: moonDir }, horizon: { value: new THREE.Vector3(FOG.r, FOG.g, FOG.b) }, teal: { value: 0 }, dusk: { value: 0 }, warm: { value: 0 }, stars: { value: 1 }, lake: { value: 0 }, dawn: { value: 0 }, vigil: { value: 0 }, treeDir: { value: new THREE.Vector3(0, 0, -1) } },
+    uniforms: { time: { value: 0 }, moonDir: { value: moonDir }, air: { value: 1 }, lattice: { value: latticeTexture() }, horizon: { value: new THREE.Vector3(FOG.r, FOG.g, FOG.b) }, teal: { value: 0 }, dusk: { value: 0 }, warm: { value: 0 }, stars: { value: 1 }, lake: { value: 0 }, dawn: { value: 0 }, vigil: { value: 0 }, treeDir: { value: new THREE.Vector3(0, 0, -1) } },
     vertexShader: SKY_VERT,
     fragmentShader: SKY_FRAG,
   });
@@ -228,7 +274,7 @@ export const buildWorld = (scene, renderer) => {
   // and the haze in front of it lifts its shadows.
   const moonMat = new THREE.ShaderMaterial({
     fog: false,
-    uniforms: { map: { value: null }, tint: { value: 0 }, fade: { value: 0 }, gain: { value: 1.3 }, haze: { value: new THREE.Vector3(FOG.r, FOG.g, FOG.b) } },
+    uniforms: { map: { value: null }, tint: { value: 0 }, fade: { value: 0 }, gain: { value: 1.12 }, haze: { value: new THREE.Vector3(FOG.r, FOG.g, FOG.b) } },
     vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
       void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `uniform sampler2D map; uniform float tint; uniform float fade; uniform float gain; uniform vec3 haze; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
@@ -250,18 +296,24 @@ export const buildWorld = (scene, renderer) => {
   const moon = new THREE.Mesh(new THREE.SphereGeometry(250, 96, 64), moonMat);
   moon.position.copy(MOON_POS);
   moon.rotation.y = -Math.PI / 2; // the map's centre (the familiar near side) faces the plain
-  // NASA's LRO colour mosaic (public domain, assets/moon/SOURCE.txt); the procedural moon is the fallback
-  // (phones and tablets take the half-size copy: a sixth of the download, a quarter of the memory)
-  new THREE.TextureLoader().load(
-    LOW ? './assets/moon/moon_2k.jpg' : './assets/moon/moon.jpg',
-    (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      moonMat.uniforms.map.value = t;
-    },
-    undefined,
-    () => (moonMat.uniforms.map.value = moonTexture()),
-  );
+  // NASA's LRO colour mosaic (public domain, assets/moon/SOURCE.txt); the procedural moon is the fallback.
+  // Everyone begins with the half-size copy, a sixth of the download; on a computer the full one takes its place
+  // while the dark lifts from the first picture (sharpenMoon). Phones and tablets keep the small one.
+  const moonPicture = (url, then, otherwise) =>
+    new PictureLoader().load(
+      url,
+      (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        then(t);
+      },
+      undefined,
+      otherwise,
+    );
+  const moonThere = new Promise((done) => {
+    const show = (t) => (moonMat.uniforms.map.value = t);
+    moonPicture('./assets/moon/moon_2k.jpg', (t) => done(show(t)), () => done(show(moonTexture())));
+  });
   // pale placeholder until the photo arrives (the procedural map is only built if it fails)
   moonMat.uniforms.map.value = Object.assign(new THREE.DataTexture(new Uint8Array([214, 216, 222, 255]), 1, 1), { needsUpdate: true });
   moon.name = 'moon';
@@ -279,6 +331,11 @@ export const buildWorld = (scene, renderer) => {
   const envCopies = [sky, moon].map((m) => {
     const copy = m.clone();
     copy.material = m.material.clone();
+    const U = copy.material.uniforms;
+    // (the sky it mirrors is the darker one the lantern and the arm were made under)
+    if (U.air) (U.air.value = 0), (U.lattice.value = latticeTexture()), U.horizon.value.copy(ENV_FOG);
+    if (U.haze) U.haze.value.copy(ENV_FOG);
+    if (U.gain) U.gain.value = 1.3;
     envScene.add(copy);
     return { copy, of: m };
   });
@@ -287,9 +344,14 @@ export const buildWorld = (scene, renderer) => {
     scene.environment = pmrem.fromScene(envScene, 0, 1, 4000).texture;
     old?.dispose();
   };
-  bakeEnv();
+  // On a first visit its shaders take the graphics card a third of a second, and the page would stand still for it. So
+  // they are asked for now, by a baking that draws nothing, and the map itself is made when the plain is built.
+  pmrem._renderer = Object.create(renderer, { render: { value: (s, eye) => renderer.compile(s, eye) } });
+  pmrem.fromScene(envScene, 0, 1, 4000).dispose();
+  pmrem._renderer = renderer;
   scene.environmentIntensity = 0.7;
 
+  await giveWay();
   /* ── light ── */
   const hemi = new THREE.HemisphereLight(0x7d8798, 0x2b313a, 1.5);
   scene.add(hemi);
@@ -330,6 +392,7 @@ export const buildWorld = (scene, renderer) => {
     colors[i * 3 + 2] = tone * 1.08;
   }
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  await giveWay();
   terrainGeo.computeVertexNormals();
   // The whole basin lies under the water, which lets nothing through: its triangles are left out.
   // (A margin is kept: anything that comes within a hand of the surface stays.)
@@ -400,19 +463,27 @@ export const buildWorld = (scene, renderer) => {
   terrain.renderOrder = 20;
   outdoor.add(terrain);
 
+  await giveWay();
   /* ── water (see water.js): a still, dark mirror; footsteps send rings across it ── */
   const waterNormals = tileNormalMap(512, 30, 1.5, 23);
   const waterObj = createWater({
     size: 760,
     normalMap: waterNormals,
-    mirrorSize: LOW ? 512 : 1024,
-    deepColor: 0x020304,
+    // (as many pixels as 1024 × 1024, in the shape of a screen)
+    mirrorSize: LOW ? 512 : 1344,
+    mirrorHeight: LOW ? 512 : 768,
+    margin: 3,
+    wind: 1,
+    damp: 0.985,
+    settle: 0.0035,
+    deepColor: 0x11151a,
     calm: 0.016,
     reflectBase: 0.24,
     reach: 70,
     sparkle: 0.5,
     ripples: true,
     rippleSize: 64,
+    bed: stoneMap(),
   });
   const water = waterObj.mesh;
   water.name = 'water';
@@ -426,119 +497,104 @@ export const buildWorld = (scene, renderer) => {
   const hush = { value: 1 };
   const ctx = { scene: outdoor, glowTex, stoneMaterial, normalMap, updaters, colliders, farDim, hush };
   // (how long each part took to build: performance.getEntriesByType('mark') in the console)
-  const mark = (name) => performance.mark('fw:built ' + name);
-  mark('sky, land and water');
+  // (and between them the page gets its turn: give-way.js)
+  const mark = (name) => (performance.mark('fw:built ' + name), giveWay());
+  waterObj.ask(renderer);
+  await mark('sky, land and water');
   const spire = buildSpire({ ...ctx, pos: SPIRE });
-  mark('spire');
+  await mark('spire');
   const lotus = buildLotus({ ...ctx, pos: LOTUS });
-  mark('lotus');
-  const forest = buildTree({ ...ctx, pos: TREE, depthFirst: !sortsItself });
-  mark('forest');
+  await mark('lotus');
+  const forest = await buildTree({ ...ctx, pos: TREE, depthFirst: !sortsItself, lite: LOW });
+  forest.water = waterObj;
+  {
+    // the mirror is a second drawing of the world: the forest gives it a lighter wood (forest.js)
+    const mirror = water.onBeforeRender;
+    water.onBeforeRender = (...a) => {
+      forest.mirrored(true);
+      mirror(...a);
+      forest.mirrored(false);
+    };
+  }
+  await mark('forest');
   const avenue = buildLotusAvenue({ ...ctx, lotusPos: LOTUS });
-  mark('avenue');
-  const interior = buildInterior({ scene, glowTex });
-  const cutscene = buildCutscene({ scene, glowTex, normalMap });
-  mark('tower hall');
-  const lotusIn = buildLotusInterior({ scene, glowTex, normalMap });
-  mark('lotus lake');
+  await mark('avenue');
+  const ruins = buildRuins({ scene: outdoor, colliders });
+  await mark('ruins');
+  // (the places that cannot be seen from here come later: see buildHidden)
+  let interior = null, cutscene = null, lotusIn = null;
 
-  /* ── inscriptions: carved stones whose words appear in the lantern's light ── */
+  /* ── the standing stones, with words cut in both faces (menhir.js) ── */
   const steles = [];
-  // one weathered-granite surface for all the standing stones (colour and bump)
-  const rockCanvas = rockTexture();
-  const rockMap = painted(rockCanvas);
-  rockMap.colorSpace = THREE.SRGBColorSpace;
-  rockMap.wrapS = rockMap.wrapT = THREE.RepeatWrapping;
-  rockMap.repeat.set(1.2, 2.4);
-  rockMap.anisotropy = 8;
-  const rockBump = painted(rockCanvas);
-  rockBump.wrapS = rockBump.wrapT = THREE.RepeatWrapping;
-  rockBump.repeat.copy(rockMap.repeat);
-  const symbols = {};
-  const symbolFor = (k) => (symbols[k] ??= stoneSymbol(k));
+  const _look = new THREE.Vector3();
+  // The words are cut when their typeface is here. It comes from another house: the whole opening used to wait for it, up
+  // to six seconds. Now the stones stand blank until then, under the title, where nobody can tell (main.js: `carved`).
+  const uncut = [];
+  let typeThere = !letters;
+  const wordsCut = Promise.resolve(letters).then(async () => {
+    typeThere = true;
+    for (; uncut.length; await giveWay()) uncut.shift().cut();
+  });
   const addStele = (x, z, faceYaw, lines, opts = {}) => {
-    const g = new THREE.Group();
     const y = Math.max(heightAt(x, z), forest.groundAt(x, z), -0.1);
-    g.position.set(x, y, z);
-    g.rotation.y = faceYaw;
-    const steleStone = new THREE.MeshStandardMaterial({ color: 0xb4b2ac, map: rockMap, bumpMap: rockBump, bumpScale: 3, roughness: 0.92, metalness: 0 });
-    steleStone.emissive = new THREE.Color(0x14171d); // faint moonlit fill so it never reads as a black hole
-    // A menhir: a tall rough standing stone sunk into the ground, tapering upward to an uneven,
-    // slanted crown. Its front face stays nearly flat where the words are carved.
-    const H = 4.2;
-    const geo = new THREE.BoxGeometry(1, 1, 1, 8, 24, 5);
-    const pp = geo.attributes.position;
-    const seed = x * 0.37 + z * 0.11;
-    for (let i = 0; i < pp.count; i++) {
-      let px = pp.getX(i);
-      let py = pp.getY(i);
-      let pz = pp.getZ(i);
-      const h = py + 0.5; // 0 at the foot, 1 at the crown
-      const w = 1.75 - 0.6 * Math.pow(h, 1.2);
-      const dpt = 0.82 - 0.22 * h;
-      // round the shoulders of the crown
-      const crown = h > 0.78 ? Math.sqrt(Math.max(0.05, 1 - Math.pow((h - 0.78) / 0.24, 2))) : 1;
-      px *= w * (0.55 + 0.45 * crown);
-      pz *= dpt * (0.6 + 0.4 * crown);
-      py = h * H + px * 0.22 * h * h; // the crown slants
-      // weathering: deep on the sides and back, shallow on the carved face
-      const front = pz > dpt * 0.45 && Math.abs(px) < w * 0.47 && h > 0.15 && h < 0.75;
-      const amp = front ? 0.012 : 0.06 + 0.04 * h;
-      const n = fbm(px * 1.7 + seed, py * 1.3 + pz * 2.1, 4) - 0.5;
-      const len = Math.hypot(px, pz) || 1;
-      px += (px / len) * n * amp * 2;
-      pz += (pz / len) * n * amp * 2;
-      pp.setXYZ(i, px, py - 0.35, pz);
-    }
-    geo.computeVertexNormals();
-    const slab = new THREE.Mesh(geo, steleStone);
-    slab.rotation.x = -0.04; // leaning back a little, as old stones do
-    slab.rotation.z = (seed % 1) * 0.06 - 0.03;
-    g.add(slab);
-    // a few fallen pieces at its foot (one mesh)
-    const pieces = [];
-    for (let k = 0; k < 3; k++) {
-      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + k * 0.07, 0), steleStone);
-      r.position.set(-0.9 + k * 0.85, 0.02, 0.35 + (k % 2) * 0.25);
-      r.rotation.set(k, k * 2.1, k * 0.7);
-      r.scale.set(1, 0.6, 1.2);
-      pieces.push(r);
-    }
-    g.add(mergeMeshes(pieces));
-    // three-line teachings get a taller panel
-    // a carved symbol above the words, when the stone has one
-    const sym = opts.symbol || (opts.diagram ? 'attention' : null);
-    const symImg = sym ? symbolFor(sym) : null;
-    const tall = lines.length > 2 || !!symImg;
-    const texOpts = symImg ? { size: 70, height: 900, image: symImg, imageH: 380 } : tall ? { size: 84, height: 680 } : { size: 84 };
-    const mat = new THREE.MeshBasicMaterial({ map: textTexture(lines, texOpts), color: hdr(1, 0.78, 0.4, 2.2), transparent: true, opacity: 0, depthWrite: false, fog: false });
-    const text = new THREE.Mesh(new THREE.PlaneGeometry(symImg ? 1.0 : 1.22, symImg ? 0.95 : tall ? 0.81 : 0.61), mat);
-    text.position.set(0, symImg ? 1.85 : 1.75, 0.4); // just proud of the front face, in the stone's own frame
-    slab.add(text);
-    outdoor.add(g);
+    const stone = buildMenhir(opts.symbol, lines, Math.round(x * 37 + z * 11) + 4000);
+    if (typeThere) stone.cut();
+    else uncut.push(stone);
+    stone.group.position.set(x, y, z);
+    stone.group.rotation.y = faceYaw;
+    outdoor.add(stone.group);
     colliders.push({ x, z, r: 1.1 });
-    steles.push({ pos: new THREE.Vector3(x, y + 1.6, z), mat, reveal: 0, seen: false, required: !!opts.required, read: false, lines });
+    updaters.push((t, dt, camera) => stone.update(Math.hypot(camera.position.x - x, camera.position.z - z)));
+    steles.push({
+      pos: new THREE.Vector3(x, y + 1.9, z), // the middle of what is carved
+      facing: new THREE.Vector3(Math.sin(faceYaw), 0, Math.cos(faceYaw)),
+      light: stone.light,
+      reveal: 0,
+      progress: 0,
+      readAt: -99,
+      seen: false,
+      required: !!opts.required,
+      read: false,
+      lines,
+      /** From an eye looking along dir: how far it is, how far off the line of sight (radians), how squarely its words are seen (0 edge on, 1 full). */
+      from(eye, dir) {
+        const s = this;
+        _look.copy(s.pos).sub(eye);
+        const d = Math.max(0.01, Math.hypot(_look.x, _look.z));
+        const off = Math.acos(Math.min(1, Math.max(-1, (_look.x * dir.x + _look.y * dir.y + _look.z * dir.z) / _look.length())));
+        return { d, off, face: Math.abs(_look.x * s.facing.x + _look.z * s.facing.z) / d };
+      },
+    });
   };
-  addStele(START.x + 3.4, START.z - 7.5, -0.35, ['Here nothing is lost.', 'Only time, and distance.'], { symbol: 'hourglass', required: true });
+  addStele(START.x + 3.4, START.z - 7.5, -0.35, ['Here nothing', 'is lost.', 'Only time,', 'and distance.'], { symbol: 'hourglass', required: true });
   // Teaching stones: the ideas of the Fourth Way, in a few carved words each (original lines,
   // after Gurdjieff and Ouspensky). Each faces the way you come from.
   // the plain's teaching stones are the level's first task: read each one with the raised lantern
   const teach = (x, z, lines, opts) => addStele(x, z, Math.atan2(START.x - x, START.z - z), lines, { ...opts, required: true });
-  teach(-6, 22, ['Self-observation:', 'see yourself as you are,', 'without judging or changing.'], { symbol: 'observe' });
-  addStele(-9, 6, 0.6, ['What sleeps cannot be carried.', 'Only lit.'], { symbol: 'sleep', required: true });
-  teach(10, 4, ['Self-remembering:', 'attention two ways at once,', 'out to what I see, and back to me.'], { diagram: true });
-  teach(-12, -22, ['Three brains: each works', 'at its own speed, and each', 'wants to rule alone.'], { symbol: 'brains' });
-  teach(14, -48, ['Seven centres: thinking, feeling,', 'moving, instinctive, sexual,', 'and two higher ones, always awake.'], { symbol: 'seven' });
+  await giveWay();
+  teach(-7.2, 22, ['Self-observation:', 'see yourself', 'as you are,', 'without judging', 'or changing.'], { symbol: 'observe' });
+  await giveWay();
+  addStele(-9, 6, 0.6, ['What sleeps', 'cannot be carried.', 'Only lit.'], { symbol: 'sleep', required: true });
+  await giveWay();
+  teach(10, 4, ['Self-remembering:', 'attention', 'two ways at once,', 'out to what I see,', 'and back to me.'], { symbol: 'attention' });
+  await giveWay();
+  teach(-12, -22, ['Three brains:', 'each works', 'at its own speed,', 'and each wants', 'to rule alone.'], { symbol: 'brains' });
+  await giveWay();
+  teach(14, -48, ['Seven centres:', 'thinking, feeling,', 'moving, instinctive,', 'sexual, and two', 'higher ones,', 'always awake.'], { symbol: 'seven' });
 
   // everything solid casts moon shadows; the sky, moon, glows and water do not
-  scene.traverse((o) => {
+  const castShadows = (o) => {
     if (o.isMesh && !o.userData.noShadow && o !== terrain && o !== water && o !== sky && o !== moon && o.material.blending === THREE.NormalBlending && !o.material.transparent && !o.material.isShaderMaterial && !o.material.isMeshBasicMaterial) {
       o.castShadow = true;
       o.receiveShadow = true;
     }
-  });
+  };
+  scene.traverse(castShadows);
+  await giveWay();
+  bakeEnv();
   const shadowTexel = 64 / 2048;
 
+  const DEEP = waterObj.uniforms.deepColor.value.clone(), DEEP_OLD = new THREE.Color(0x020304);
   let forestAmt = 0;
   // in the forest the light comes from the bright mist round the hollow, toward the way in
   const FOREST_FROM = forest.out.clone().multiplyScalar(-100).setY(28);
@@ -548,7 +604,8 @@ export const buildWorld = (scene, renderer) => {
   let lotusAmt = 0;
   let lotusInAmt = 0;
   let dawn = 0;
-  let vigil = 0;
+  let vigil = 0, vigilLight = 0.6;
+  MOON_LIGHT.copy(moonLight.color);
   const world = {
     /** The ambient light of the place you are in, for things that are not lit by the scene's lamps. */
     crowdLight: new THREE.Color(0.5, 0.56, 0.66),
@@ -564,13 +621,43 @@ export const buildWorld = (scene, renderer) => {
       moonLight.position.set(x + moonDir.x * 150, moonDir.y * 150, z + moonDir.z * 150);
       moonLight.target.updateMatrixWorld();
     },
+    /** What cannot be made out from where the game begins: the first picture does not wait for it (main.js). */
+    late: [...forest.late, ruins.mesh],
     lotus,
     spire,
     forest,
     interior,
     cutscene,
     lotusIn,
+    /** The tower's hall, the thread scene and the lake inside the lotus: main.js has them built when the plain is done. */
+    async buildHidden() {
+      world.interior = interior = await buildInterior({ scene, glowTex });
+      await giveWay();
+      world.cutscene = cutscene = buildCutscene({ scene, glowTex, normalMap });
+      await mark('tower hall');
+      world.lotusIn = lotusIn = buildLotusInterior({ scene, glowTex, normalMap });
+      for (const place of [interior, cutscene, lotusIn]) place.group.traverse(castShadows);
+      await mark('lotus lake');
+    },
     addStele,
+    /** The words are in the stones (they wait for their typeface). */
+    wordsCut,
+    /** (the first picture waits for it) */
+    moonThere,
+    /** The moon at its full sharpness: main.js asks for it when the first picture is up. */
+    sharpenMoon: async () => {
+      if (LOW) return;
+      await moonThere;
+      await new Promise((done) =>
+        moonPicture('./assets/moon/moon.jpg', (t) => {
+          const small = moonMat.uniforms.map.value;
+          renderer.initTexture(t);
+          moonMat.uniforms.map.value = t;
+          small.dispose();
+          done();
+        }, done),
+      );
+    },
     /** The three places wake when the companion does. */
     openDoors() {
       spire.open();
@@ -579,6 +666,8 @@ export const buildWorld = (scene, renderer) => {
     },
     steles,
     colliders,
+    /** What the lens should know of this place (picture.js `place`), every frame. */
+    lens: { forest: 0, lake: 0, vigil: 0, avenue: 0, hall: false, scene: false, mist: 0, air: new THREE.Color() },
     get lotusInAmt() {
       return lotusInAmt;
     },
@@ -600,10 +689,19 @@ export const buildWorld = (scene, renderer) => {
     set vigil(v) {
       vigil = v;
     },
+    /** How brightly the ending's star shines on the plain (of the moon's own light). */
+    set starlight(v) {
+      vigilLight = v;
+    },
+    /** Everything on the plain shows and hides itself as it does for an eye there (before the first picture: main.js). */
+    settle(eye) {
+      for (const u of updaters) u(0, 0, eye);
+    },
     /** Re-render the environment map from the sky as it is now (a brief hitch: call it rarely). */
     refreshEnv() {
       for (const { copy, of } of envCopies) {
         for (const [name, u] of Object.entries(of.material.uniforms)) {
+          if (name === 'air' || name === 'gain') continue;
           const to = copy.material.uniforms[name];
           if (u.value?.isVector3 || u.value?.isColor) to.value.copy(u.value);
           else to.value = u.value;
@@ -629,6 +727,7 @@ export const buildWorld = (scene, renderer) => {
         // (the wood is some 40 m wide on each side of its channel)
         const f = Math.max(1 - smoothstep(32, 50, d), 1 - smoothstep(50, 70, inRing));
         forestAmt += (f - forestAmt) * (1 - Math.exp(-dt * 1.5));
+        forest.here = forestAmt;
         // the tower's zone: its dais and the stepping stones toward the plain
         const sx = 0 - SPIRE.x, sz = 34 - SPIRE.z;
         const sl = Math.hypot(sx, sz);
@@ -642,14 +741,16 @@ export const buildWorld = (scene, renderer) => {
         const inLotus = lotusIn.contains(camera.position);
         const inAve = inLotus ? 1 : (1 - smoothstep(30, 60, Math.abs(lx))) * smoothstep(-70, -100, lz) * (1 - smoothstep(-200, -215, lz));
         lotusAmt += (inAve - lotusAmt) * (1 - Math.exp(-dt * 1.5));
-        lotusInAmt += ((inLotus ? 1 : 0) - lotusInAmt) * (1 - Math.exp(-dt * 2));
+        lotusInAmt = inLotus ? 1 : 0; // (one only ever comes there out of a white-out: its own night is there at once)
         // only the place you are in is drawn (and each mirror costs a whole second drawing)
         const inHall = interior.contains(camera.position);
         lotusIn.group.visible = inLotus;
         interior.group.visible = inHall;
         outdoor.visible = !inLotus && !inHall && !cutscene.active;
         water.visible = !inLotus;
-        scene.fog.color.copy(FOG).lerp(SPIRE_FOG, spireAmt).lerp(FOREST_FOG, forestAmt).lerp(LOTUS_FOG, lotusAmt);
+        // (the plain's bright air is left behind at the first trees: the forest was made with a darker night round it)
+        const underTrees = smoothstep(0.03, 0.5, forestAmt);
+        scene.fog.color.copy(FOG).lerp(OLD_FOG, underTrees).lerp(SPIRE_FOG, spireAmt).lerp(FOREST_FOG, forestAmt).lerp(LOTUS_FOG, lotusAmt);
         scene.fog.color.lerp(LOTUS_IN_FOG, lotusInAmt);
         skyMat.uniforms.warm.value = lotusAmt * (1 - 0.75 * lotusInAmt);
         skyMat.uniforms.stars.value = 1 + 3 * lotusInAmt;
@@ -657,7 +758,6 @@ export const buildWorld = (scene, renderer) => {
         moonMat.uniforms.tint.value = lotusAmt;
         // over the lake the pillar is the only great light: no moon
         moon.visible = halo.visible = !inLotus;
-        hemi.color.lerp(LOTUS_HEMI, lotusAmt * 0.8);
         mistFill.color.copy(MIST_FILL).lerp(LOTUS_HEMI, lotusAmt).lerp(FOREST_LIGHT, forestAmt);
         mistFill.position.lerpVectors(MIST_FROM, FOREST_FROM, forestAmt);
         skyMat.uniforms.dusk.value = spireAmt;
@@ -665,18 +765,28 @@ export const buildWorld = (scene, renderer) => {
         scene.background.copy(scene.fog.color);
         skyMat.uniforms.horizon.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b);
         skyMat.uniforms.teal.value = forestAmt;
+        skyMat.uniforms.air.value = 1 - underTrees;
         farDim.value = 1 - smoothstep(0.1, 0.65, forestAmt);
+        terrain.visible = forestAmt < 0.98; // (from inside the wood the mist hides the plain's shores altogether)
         skyMat.uniforms.treeDir.value.copy(_treeAt.copy(forest.doorPos).setY(4)).sub(camera.position).normalize();
         // the forest's water is not the plain's mirror: it moves a little, and breaks what it reflects
         waterObj.uniforms.calm.value = 0.016 + 0.12 * forestAmt;
-        hemi.color.copy(HEMI).lerp(HEMI_FOREST, forestAmt * 0.8);
+        // (the wind and the grey depth are the plain's; the forest and the ending keep their black glass)
+        const plainness = (1 - smoothstep(0.05, 0.6, forestAmt)) * (1 - vigil);
+        waterObj.uniforms.wind.value = Math.max(plainness, 0.2 * vigil * (1 - lotusInAmt)); // (a light breath in the ending: the pillar's path on the water breaks into glitter, as in the film)
+        waterObj.uniforms.reflectBase.value = 0.24 + 0.1 * plainness;
+        waterObj.uniforms.deepColor.value.lerpColors(DEEP_OLD, DEEP, plainness);
+        // points of light are sized for the screen's height: in the plain's mirror, for the mirror's
+        waterObj.points = 1 - 0.4 * plainness;
+        // (over the lake and its avenue the air is warm: so is the light in it, on the arm and the crowd too)
+        hemi.color.copy(HEMI).lerp(HEMI_FOREST, forestAmt * 0.8).lerp(LOTUS_HEMI, (lotusAmt * 0.35 + lotusInAmt * 0.1) * (1 - vigil));
         // inside the tower: a warm, dusty dark; no open sky
         const inside = interior.contains(camera.position) ? 1 : 0;
         scene.fog.color.lerp(INSIDE_FOG, inside);
         scene.fog.density = inside ? 0.011 : 0.0046 + (FOREST_DENSITY - 0.0046) * forestAmt * forestAmt - 0.0024 * lotusInAmt;
         hemi.intensity = inside ? 0.28 : 1.5;
         mistFill.intensity = inside ? 0 : 0.8 + 0.25 * forestAmt;
-        if (inside) interior.update(t, dt, camera.position);
+        if (inside) interior.update(t, dt, camera.position, world.noRender ? null : renderer);
         if (inLotus) {
           lotusIn.update(t, dt, camera.position);
           if (!world.noRender) lotusIn.waterObj.update(renderer, t, dt, camera.position.x, camera.position.z);
@@ -697,26 +807,47 @@ export const buildWorld = (scene, renderer) => {
           scene.background.copy(scene.fog.color);
           skyMat.uniforms.horizon.value.set(scene.fog.color.r, scene.fog.color.g, scene.fog.color.b);
           hemi.color.lerp(VIGIL_HEMI, vigil * 0.85);
-          hemi.intensity *= 1 - 0.45 * vigil;
-          mistFill.intensity *= 1 - 0.7 * vigil;
+          hemi.intensity *= 1 - 0.5 * vigil;
+          mistFill.intensity *= 1 - 0.72 * vigil;
+          mistFill.color.lerp(VIGIL_HEMI, vigil);
         }
         skyMat.uniforms.vigil.value = vigil;
         hush.value = 1 - 0.97 * vigil;
+        ruins.show(1 - Math.min(1, vigil * 2));
         lotus.setLit(vigil);
         avenue.setLow(vigil);
         // the moon is gone at dawn and in the ending's night, and hidden by the mist in the forest
         const noMoon = Math.max(Math.min(1, dawn / 0.6), smoothstep(0.15, 0.75, forestAmt), vigil);
         moonMat.uniforms.fade.value = noMoon;
+        if (noMoon > 0.995) moon.visible = halo.visible = false;
         halo.material.opacity *= 1 - noMoon;
         // the thread scene: only its own lights; no sky, moon or mist reach it
         const cin = cutscene.active;
-        hemi.intensity = cin ? 0.03 : hemi.intensity;
+        hemi.intensity = cin ? cutscene.fill : hemi.intensity;
         mistFill.intensity = cin ? 0 : mistFill.intensity;
-        moonLight.intensity = cin ? 0 : 2.5 * (1 - 0.9 * forestAmt) * (1 - 0.8 * vigil);
+        moonLight.intensity = cin ? cutscene.moonlight : 2.5 * (1 - 0.9 * forestAmt) * (1 - 0.8 * lotusInAmt) * (1 + (vigilLight - 1) * vigil); // (no moon over the lake)
+        // (in the ending's night its lamp stands for the star over the lotus, which is in the same quarter of the sky)
+        moonLight.color.copy(MOON_LIGHT).lerp(STAR_LIGHT, vigil);
         scene.environmentIntensity = cin ? 0.04 : 0.7;
-        if (cin) scene.fog.density = 0.0005;
+        if (cin) {
+          scene.fog.density = 0.0005;
+          if (!world.noRender) cutscene.waterObj.update(renderer, t, dt, cutscene.centre.x, cutscene.centre.z);
+        }
+      }
+      {
+        const L = world.lens;
+        L.forest = forestAmt;
+        L.lake = lotusInAmt;
+        L.vigil = vigil;
+        L.avenue = lotusAmt;
+        L.hall = interior.group.visible;
+        L.scene = cutscene.active;
+        // the banks of mist lie on the open plain; the forest has its own air, and the ending is clear
+        L.mist = outdoor.visible ? (1 - smoothstep(0.05, 0.6, forestAmt)) * (1 - vigil) * (1 - dawn) * (1 - 0.35 * spireAmt) : 0;
+        L.air.copy(scene.fog.color).multiplyScalar(2.4);
       }
       world.crowdLight.copy(hemi.color).multiplyScalar(((2.3 * hemi.intensity) / 1.5) * (1 - 0.4 * vigil));
+      if (interior.group.visible) world.crowdLight.add(interior.air); // (in the hall: the fire's, by how near you are)
       sky.position.copy(camera.position);
       if (!world.noRender && outdoor.visible) waterObj.update(renderer, t, dt, camera.position.x, camera.position.z);
       for (const u of updaters) u(t, dt, camera);

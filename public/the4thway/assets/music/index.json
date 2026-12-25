@@ -1,0 +1,59 @@
+{
+ "pre": 0.25,
+ "songs": {
+  "sounding-plain": {
+   "title": "Sounding Plain",
+   "loop": 64,
+   "step": 0.5,
+   "parts": [
+    "ground",
+    "voice",
+    "beat"
+   ],
+   "fits": "2d33666635565636272b273535565666272b2774747435352d66667474353535"
+  },
+  "the-tide": {
+   "title": "The Tide",
+   "loop": 64,
+   "step": 0.5,
+   "parts": [
+    "ground",
+    "voice",
+    "beat"
+   ],
+   "fits": "2b363535353656722b2735353556723a2b27353672662b272735353656722e2b"
+  },
+  "the-watch-that-stops": {
+   "title": "The Watch That Stops",
+   "loop": 64,
+   "step": 0.666667,
+   "parts": [
+    "ground",
+    "voice",
+    "beat"
+   ],
+   "fits": "275674352756353566276666273535353536353535563535"
+  },
+  "the-still-pond": {
+   "title": "The Still Pond",
+   "loop": 73.6,
+   "step": 0.575,
+   "parts": [
+    "ground",
+    "voice"
+   ],
+   "fits": "6666393935746666353535333556662766276574353556567266747435357272"
+  },
+  "the-ladder": {
+   "title": "The Ladder",
+   "loop": 64,
+   "step": 0.5,
+   "parts": [
+    "ground",
+    "voice",
+    "beat"
+   ],
+   "fits": "393535363633392b2b3535337274353533333672567465352b33367272333339"
+  }
+ }
+}

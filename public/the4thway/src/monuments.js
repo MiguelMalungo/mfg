@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { fbm, noise2, rng, painted, drawScale } from './textures.js';
-import { applyStone } from './stone.js';
+import { greatPetals } from './great-petals.js';
+import { buildGreatHeart } from './great-heart.js';
+import { Masonry, brokenWall, needleTower as gothicTower, needleMaterial } from './needles.js';
 
 /*
  * The three monuments, modelled on the key art and the trailer frames:
- *  - the spire (mind): a carved octagonal obelisk, thin rings of light, floating glyph tablets
+ *  - the spire (mind) is in spire.js
  *  - the lotus (heart): thick stone petals around a glowing heart, on a stepped dais
  *  - the root tree (body) and its forest are in forest.js
  * Everything is generated in code.
@@ -196,9 +198,6 @@ const taperedTube = (pts, radius, taper, mat, seg = 36, radial = 10) => {
 
 /* ───────────────────────── the spire ───────────────────────── */
 
-// where the player comes from: monuments turn their face toward it
-const PLAIN = new THREE.Vector3(0, 0, 34);
-
 /** Joins geometries (each with position, normal, uv) into one, so a whole grove is one draw call. */
 export const mergeGeos = (geos) => {
   let nv = 0, ni = 0;
@@ -241,422 +240,403 @@ export const mergeMeshes = (meshes, material = meshes[0].material) => {
   return out;
 };
 
-/** A carved wall as a height map: rows of framed cells, each with a glyph, between bands of ornament. */
-const glyphWallCanvas = (seed) => {
-  const S = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d');
-  const r = rng(seed);
-  g.fillStyle = '#7a7a7a';
-  g.fillRect(0, 0, S, S);
-  g.lineCap = 'round';
-  g.lineJoin = 'round';
-  const cols = 3, rows = 5;
-  const cw = S / cols, rh = (S - 40) / rows;
-  // a band of ornament across the top
-  g.fillStyle = '#5c5c5c';
-  g.fillRect(0, 0, S, 40);
-  g.strokeStyle = '#a4a4a4';
-  g.lineWidth = 5;
-  g.beginPath();
-  for (let x = -10; x < S + 30; x += 34) {
-    g.moveTo(x, 30);
-    g.lineTo(x + 10, 10);
-    g.lineTo(x + 20, 30);
-  }
-  g.stroke();
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      const x = i * cw, y = 40 + j * rh;
-      // recessed cell with a raised rim
-      g.fillStyle = '#4c4c4c';
-      g.fillRect(x + 6, y + 6, cw - 12, rh - 12);
-      g.fillStyle = '#8e8e8e';
-      g.fillRect(x + 12, y + 12, cw - 24, rh - 24);
-      g.strokeStyle = '#3a3a3a';
-      g.fillStyle = '#3a3a3a';
-      g.lineWidth = 7;
-      drawGlyph(g, r, x + cw / 2, y + rh / 2, Math.min(cw, rh) * 0.62);
-      if (r() > 0.5) drawGlyph(g, r, x + cw / 2 + (r() - 0.5) * 20, y + rh / 2 + 18, Math.min(cw, rh) * 0.3);
-    }
-  // weathering
-  for (let i = 0; i < 3800; i++) {
-    const v = r() > 0.5 ? 255 : 0;
-    g.fillStyle = `rgba(${v},${v},${v},${0.03 + r() * 0.08})`;
-    g.beginPath();
-    g.arc(r() * S, r() * S, 1 + r() * r() * 8, 0, Math.PI * 2);
-    g.fill();
-  }
-  const out = document.createElement('canvas');
-  out.width = out.height = S;
-  const o = out.getContext('2d');
-  o.filter = 'blur(1.3px)';
-  o.drawImage(c, 0, 0);
-  return out;
-};
-
-/** A rough, eroded standing block: tapering square section, chipped edges, a broken top. */
-const monolithGeometry = (w0, w1, H, seed, seg = 40) => {
-  const geo = new THREE.BoxGeometry(1, 1, 1, 6, seg, 6);
-  const pp = geo.attributes.position;
-  for (let i = 0; i < pp.count; i++) {
-    let x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i);
-    const h = y + 0.5;
-    const w = w0 + (w1 - w0) * h;
-    // chipped corners and a gently uneven surface
-    const corner = Math.abs(x) * Math.abs(z) * 4; // 1 at the edges' corners
-    const n = fbm(x * 3 + seed, h * 18 + z * 3, 4) - 0.5;
-    x *= w * (1 + n * 0.05 - corner * 0.04);
-    z *= w * (1 + n * 0.05 - corner * 0.04);
-    let yy = h * H;
-    if (h > 0.98) yy -= (fbm(x * 0.5 + seed, z * 0.5, 3)) * 3.5; // the top is broken off
-    pp.setXYZ(i, x, yy, z);
-  }
-  geo.computeVertexNormals();
-  return geo;
-};
-
-/**
- * The spire (mind), after the owner's reference: a square monolith covered in carving, split from top
- * to bottom by a crack of golden light that bursts out at its foot; thin rings of blue light around its
- * lower half; a vast white halo standing behind it; two lesser stones beside it; stepping stones
- * across the water to its dais.
- */
-export const buildSpire = ({ scene, pos, glowTex, stoneMaterial, normalMap, updaters, colliders, farDim = { value: 1 }, hush = { value: 1 } }) => {
-  const g = new THREE.Group();
-  g.name = 'spire';
-  g.position.copy(pos);
-  g.rotation.y = Math.atan2(PLAIN.x - pos.x, PLAIN.z - pos.z); // local +z faces the plain
-  const wall = glyphWallCanvas(5);
-  const carved = new THREE.MeshStandardMaterial({ color: 0xa79a86, map: canvasTex(wall, 1.6, 14, true), bumpMap: canvasTex(wall, 1.6, 14, false), bumpScale: 5, roughness: 0.9, metalness: 0.02 });
-  carved.onBeforeCompile = (sh) => applyStone(sh, { scale: 0.22, bump: 0.05, contrast: 0.75 });
-  const H = 84, W0 = 11.5, W1 = 9;
-  g.add(new THREE.Mesh(monolithGeometry(W0, W1, H, 3), carved));
-
-  // the crack of light, a little off centre on the face toward the plain
-  const crackGeo = new THREE.PlaneGeometry(1, 1, 1, 60);
-  {
-    const cp = crackGeo.attributes.position;
-    for (let i = 0; i < cp.count; i++) {
-      const h = cp.getY(i) + 0.5;
-      const w = W0 + (W1 - W0) * h;
-      cp.setXYZ(i, cp.getX(i) * 2.4 - w * 0.06, h * H, w / 2 + 0.12);
-    }
-  }
-  const crackMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, dim: farDim },
-    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `
-      varying vec2 vUv; uniform float time; uniform float dim;
-      ${NOISE3}
-      void main() {
-        // a jagged line: it wanders and steps sideways as it runs down the stone
-        float y = vUv.y;
-        float cx = 0.5 + (mn(vec3(y * 22.0, 1.0, 0.0)) - 0.5) * 0.06 + (mn(vec3(y * 4.0, 5.0, 0.0)) - 0.5) * 0.08;
-        float d = abs(vUv.x - cx);
-        float core = exp(-pow(d / 0.012, 2.0));
-        float glow = exp(-d / 0.07) * 0.45;
-        float flicker = 0.85 + 0.15 * mn(vec3(y * 30.0, time * 2.0, 3.0));
-        float foot = 1.0 + 2.5 * exp(-y * 14.0); // it burns brightest where it meets the ground
-        vec3 col = vec3(1.0, 0.68, 0.3) * (core * 4.0 + glow) * flicker * foot;
-        gl_FragColor = vec4(col * dim, 1.0);
-      }`,
-  });
-  const crack = new THREE.Mesh(crackGeo, crackMat);
-  g.add(crack);
-  // light bursting out at the foot
-  const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.2, 1.3, 0.5), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-  burst.position.set(-W0 * 0.06, 1.2, W0 / 2 + 1);
-  burst.scale.set(16, 7, 1);
-  g.add(burst);
-  const gold = new THREE.PointLight(0xffb060, 260, 70, 1.6);
-  gold.position.set(0, 3, W0 / 2 + 4);
-  g.add(gold);
-
-  // thin rings of blue light around its lower half: three pairs
-  const RING_COL = hdr(0.45, 0.72, 1, 2.0);
-  const ringMat = new THREE.MeshBasicMaterial({ color: RING_COL.clone(), fog: false });
-  const rings = [];
-  for (let i = 0; i < 3; i++) {
-    const ry = 18 + i * 8;
-    const pair = new THREE.Group();
-    const rad = W0 * 0.75 + 5.5;
-    pair.add(new THREE.Mesh(new THREE.TorusGeometry(rad, 0.07, 6, 160), ringMat));
-    const t2 = new THREE.Mesh(new THREE.TorusGeometry(rad * 0.93, 0.05, 6, 160), ringMat);
-    t2.position.z = 0.6;
-    pair.add(t2);
-    pair.position.y = ry;
-    // each pair also rides slowly up and down the stone, at its own pace, passing the others
-    pair.userData = { phase: i * 1.9, speed: (i % 2 ? -1 : 1) * 0.15, y0: 20 + i * 11, travel: 13 + i * 3, pace: 0.21 - i * 0.045 };
-    g.add(pair);
-    rings.push(pair);
-  }
-  // the halo: a vast thin ring of white light standing behind the stone
-  const haloY = H * 0.66;
-  const haloMat = new THREE.MeshBasicMaterial({ color: hdr(0.85, 0.95, 1, 3.2), fog: false });
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(40, 0.32, 8, 256), haloMat);
-  halo.position.set(0, haloY, -14);
-  g.add(halo);
-  const haloGlow = new THREE.Mesh(
-    new THREE.RingGeometry(37.5, 42.5, 256),
-    new THREE.MeshBasicMaterial({ color: hdr(0.6, 0.8, 1, 1), transparent: true, opacity: 0.035, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
-  );
-  haloGlow.position.copy(halo.position);
-  g.add(haloGlow);
-
-  // two lesser stones beside it, and a low dais
-  const plain = stoneMaterial(normalMap, 0x6a625a, 3, { scale: 0.45, bump: 0.05 });
-  for (const [x, z, h, w, s] of [[-30, 2, 28, 4.2, 11], [31, -4, 22, 3.8, 17]]) {
-    const m = new THREE.Mesh(monolithGeometry(w, w * 0.82, h, s, 20), carved);
-    m.position.set(x, -0.6, z);
-    m.rotation.y = s * 0.3;
-    g.add(m);
-    const wp = new THREE.Vector3(x, 0, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(pos);
-    colliders.push({ x: wp.x, z: wp.z, r: w * 0.75 });
-  }
-  const r = rng(91);
-  const slabs = [];
-  const slab = (x, z, sx, sz, y = 0.08, rot = 0) => {
-    const m = new THREE.Mesh(flat(new THREE.BoxGeometry(sx, 0.45, sz, 2, 1, 2)), plain);
-    m.position.set(x, y - 0.2, z);
-    m.rotation.set((r() - 0.5) * 0.04, rot, (r() - 0.5) * 0.04);
-    slabs.push(m);
-  };
-  // the dais: broken flagstones around the foot
-  for (let i = 0; i < 26; i++) {
-    const a = r() * Math.PI * 2, d = 6 + r() * 11;
-    slab(Math.sin(a) * d, Math.cos(a) * d, 2.5 + r() * 3, 2 + r() * 3, 0.18 + r() * 0.1, r());
-  }
-  // stepping stones toward the plain
-  for (let i = 0; i < 16; i++) {
-    const z = 16 + i * 3.1;
-    slab((r() - 0.5) * 1.6 + Math.sin(i * 0.5) * 1.5, z, 2.6 + r() * 1.4, 1.8 + r() * 0.7, 0.12, (r() - 0.5) * 0.4);
-  }
-  // (the forty-two flagstones as one mesh)
-  const flags = mergeMeshes(slabs);
-  flags.name = 'flagstones';
-  g.add(flags);
-
-  const blue = new THREE.PointLight(0x7aa6ff, 160, 120, 1.6);
-  blue.position.set(0, 26, 14);
-  g.add(blue);
-  scene.add(g);
-  colliders.push({ x: pos.x, z: pos.z, r: W0 * 0.72 });
-  let spireOpen = 0, spireOpenTarget = 0;
-  updaters.push((t, dt = 0.016) => {
-    spireOpen += (spireOpenTarget - spireOpen) * (1 - Math.exp(-dt));
-    crackMat.uniforms.time.value = t;
-    for (const p of rings) {
-      const u = p.userData;
-      p.rotation.set(Math.PI / 2 + Math.sin(t * 0.3 + u.phase) * 0.025, Math.cos(t * 0.27 + u.phase) * 0.025, t * u.speed);
-      p.position.y = u.y0 + u.travel * Math.sin(t * u.pace + u.phase * 1.7);
-    }
-    // the blue light rides with the middle pair, so the carving is lit as the rings pass
-    blue.position.y = rings[1].position.y;
-    const b = 0.85 + 0.15 * Math.sin(t * 0.7);
-    burst.material.opacity = 0.45 * b;
-    gold.intensity = 220 * b * (1 + spireOpen * 1.5);
-    burst.scale.set(16 + spireOpen * 10, 7 + spireOpen * 5, 1);
-    // (these are not touched by the fog, so where the air is thick, in the forest, they are dimmed by hand)
-    // (and in the ending its cold lights are hushed: `hush`. The gold at its foot stays.)
-    const cold = farDim.value * hush.value;
-    haloMat.color.copy(hdr(0.85, 0.95, 1, 1.9 + 0.3 * Math.sin(t * 0.25))).multiplyScalar(cold);
-    ringMat.color.copy(RING_COL).multiplyScalar(cold);
-    haloGlow.material.opacity = 0.035 * cold;
-    blue.intensity = 160 * hush.value;
-  });
-  // the way in: the crack of light at the stone's foot
-  const facing = new THREE.Vector3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y));
-  const doorPos = new THREE.Vector3(-W0 * 0.06, 0, W0 / 2 + 1.5).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(pos);
-  return { top: H, open: () => (spireOpenTarget = 1), doorPos, facing };
-};
+// (the tower is in a file of its own)
+export { buildSpire } from './spire.js';
 
 /* ───────────────────────── the lotus ───────────────────────── */
 
-/** A thick stone petal, 1 unit long: narrow foot, broad middle, pointed tip; cupped toward the heart, tip curling out. */
-export const petalGeometry = (curlOut = 0.3) => {
-  const geo = new THREE.SphereGeometry(1, 22, 30);
-  const pp = geo.attributes.position;
-  for (let i = 0; i < pp.count; i++) {
-    const x = pp.getX(i);
-    const y = pp.getY(i);
-    const z = pp.getZ(i);
-    const t = (y + 1) / 2;
-    const rho = Math.sqrt(Math.max(0, 1 - y * y));
-    const xn = rho > 1e-4 ? x / rho : 0;
-    const zn = rho > 1e-4 ? z / rho : 0;
-    const w = 0.4 * (0.34 + 0.66 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.06)), 0.7)) * Math.pow(1 - t, 0.3);
-    const th = 0.014 + 0.05 * Math.pow(1 - t, 0.8);
-    const X = xn * w;
-    const cup = -(X * X) * 1.5; // the edges fold in toward the heart
-    const belly = Math.sin(Math.PI * Math.min(1, t * 1.15)) * 0.1; // the back swells outward
-    const curl = Math.pow(t, 2.6) * curlOut;
-    pp.setXYZ(i, X, t, zn * th + cup + belly + curl);
+/** Where the flower stands on its dais, and where its heart burns above it. */
+const LOTUS_BASE = 3.5, LOTUS_HEART = 9;
+/*
+ * Seen from the plain the flower stands under the moon half as wide as it, as in the owner's picture; its true size, two
+ * hundred metres off, was a spark between the towers. So it stands larger from afar and comes down to its own size
+ * before the first tower of the avenue is reached. (On the way it still grows to the eye with every step.)
+ */
+const AFAR = { size: 1.5, from: 90, to: 230 };
+/** The stair up to it: half its width, where it starts (metres from the middle), where it arrives. */
+const STAIR = { half: 3.3, foot: 31.4, head: 19.3 };
+/* The fires beside the stair: a dish of oil on each of its twelve blocks. Where the i-th stands (from the flower), and
+ * the light all of them give: `stairFires` draws them, the dais's own shader lets them light the steps. */
+const FIRE = { x: STAIR.half + 0.62, z: STAIR.foot - 0.2, run: (STAIR.foot - STAIR.head) / 5.6, rise: 3.65 / 5.6, rim: 1.158 };
+const fireLight = { fireTime: { value: 0 }, firePower: { value: 1 } };
+const fireAt = (q, i) => [q * FIRE.x, Math.min(3.65, i * FIRE.rise), FIRE.z - i * FIRE.run];
+const stairFires = (pos) => {
+  const geo = new THREE.InstancedBufferGeometry(), at = [];
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  for (const q of [-1, 1]) for (let i = 0; i < 6; i++) at.push(...fireAt(q, i), i + (q > 0 ? 0 : 6));
+  geo.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, 25), 11);
+  const mat = new THREE.ShaderMaterial({
+    name: 'StairFires',
+    transparent: true,
+    depthWrite: false,
+    // (the brighter counts, as with the candles: before the lit petals a flame must not add up to white)
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.MaxEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    uniforms: fireLight,
+    vertexShader: /* glsl */ `
+      attribute vec4 at; uniform float fireTime; uniform float firePower; varying vec2 vQ; varying vec3 vT; varying float vA;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(at.x, at.y + ${(FIRE.rim - 0.03).toFixed(3)}, at.z, 1.0);
+        vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), side = normalize(cross(up, -mv.xyz));
+        vQ = position.xy;
+        vT = vec3(fireTime + at.w * 7.3, 0.88 + 0.12 * sin(fireTime * 3.1 + at.w * 5.0) * sin(fireTime * 1.7 + at.w * 2.0), at.w);
+        vA = firePower * (1.0 - smoothstep(45.0, 62.0, -mv.z));
+        mv.xyz += side * vQ.x * 0.5 + up * (vQ.y * 0.5 + 0.2);
+        gl_Position = projectionMatrix * mv;
+        if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 vQ; varying vec3 vT; varying float vA;
+      void main() {
+        // the flame stands on the oil (vQ.y -0.4) and is some 0.36 m high: narrow at the foot, where it hardly shines,
+        // widest a third of the way up, its rim deep orange, its tip torn
+        float t = vT.x, h = (vQ.y + 0.4) / (0.74 * vT.y), up = clamp(h, 0.0, 1.0);
+        float sway = (0.07 * sin(t * 1.9) + 0.05 * sin(t * 4.7 - up * 5.0)) * up * up;
+        float x = vQ.x - sway - 0.024 * sin(up * 10.0 - t * 9.0) * up;
+        float w = 0.2 * sqrt(smoothstep(-0.16, 0.34, h)) * pow(1.0 - up, 0.78) * (1.0 + 0.16 * sin(up * 17.0 - t * 12.0 + sign(x) * 1.3) * up);
+        float e = clamp(1.0 - abs(x) / max(w, 0.004), 0.0, 1.0);
+        // two more tongues beside it, lower, that come and go
+        for (int i = 0; i < 2; i++) {
+          float f = float(i), u = t * (2.3 + 0.9 * f) + vT.z * 1.7 + f * 2.6, tall = 0.36 + 0.24 * sin(u);
+          float h2 = clamp(h / tall, 0.0, 1.0), x2 = vQ.x - (f * 2.0 - 1.0) * (0.085 + 0.03 * sin(u * 0.7)) * (1.0 - 0.5 * h2) - sway * 0.5;
+          float w2 = 0.105 * sqrt(smoothstep(-0.16, 0.4, h2)) * pow(1.0 - h2, 0.8);
+          e = max(e, 0.72 * clamp(1.0 - abs(x2) / max(w2, 0.004), 0.0, 1.0) * (1.0 - smoothstep(0.8, 0.98, h2)));
+        }
+        e *= smoothstep(0.0, 0.05, h + 0.07 * (e - 0.6)) * (1.0 - smoothstep(0.93, 1.0, h));
+        float foot = smoothstep(0.0, 0.3, h), body = smoothstep(0.0, 0.42, e), hot = smoothstep(0.2, 0.95, e) * (1.0 - 0.45 * up);
+        vec3 col = mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.68, 0.28), hot) * body * (0.5 + 2.7 * hot) * mix(0.07, 1.0, foot);
+        col += vec3(0.08, 0.13, 0.3) * body * (1.0 - foot);
+        // and the air round it
+        float r = length(vec2(vQ.x, vQ.y + 0.16));
+        col += vec3(1.0, 0.42, 0.12) * 0.2 * pow(max(1.0 - r / 0.84, 0.0), 2.2);
+        gl_FragColor = vec4(col * vA, 1.0);
+      }`,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(pos);
+  return m;
+};
+/** What the fires give the stone at vStoneP (the two nearest along the stair; a dish keeps its light off what lies right below it). */
+const fireOnStone = (pos) => `
+      if (abs(vStoneP.x) < 7.5 && vStoneP.z > ${(pos.z + 17).toFixed(1)}) {
+        float at = clamp((${(pos.z + FIRE.z).toFixed(3)} - vStoneP.z) / ${FIRE.run.toFixed(4)}, -1.0, 6.0), from = floor(at), got = 0.0;
+        for (int i = 0; i < 2; i++) {
+          float k = from + float(i);
+          if (k < 0.0 || k > 5.0) continue;
+          vec3 l = vec3((vStoneP.x < 0.0 ? -1.0 : 1.0) * ${FIRE.x.toFixed(2)}, min(3.65, k * ${FIRE.rise.toFixed(4)}) + ${(FIRE.rim + 0.17).toFixed(3)}, ${(pos.z + FIRE.z).toFixed(3)} - k * ${FIRE.run.toFixed(4)}) - vStoneP;
+          float d2 = dot(l, l), side = 1.0 - (at - k) * (at - k), below = l.y - 0.19;
+          float seen = below < 0.0 ? 1.0 : smoothstep(0.75, 1.3, length(l.xz) / (0.245 * l.y / 0.17));
+          float own = k + (vStoneP.x < 0.0 ? 6.0 : 0.0);
+          got += seen * side * side * (0.2 * smoothstep(0.1, 0.7, d2) + 0.8 * max(dot(normal, normalize((viewMatrix * vec4(l, 0.0)).xyz)), 0.0)) / (0.2 + d2) * (0.88 + 0.12 * sin(fireTime * 3.1 + own * 5.0) * sin(fireTime * 1.7 + own * 2.0));
+        }
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.47, 0.16) * got * 2.6 * firePower;
+      }`;
+
+/**
+ * The heart of a lotus: an ember that churns, white-hot in the middle, standing in a crown of golden stamens.
+ * R: the ember's radius. Used by the great flower and by the one on the lake.
+ */
+export const buildHeart = (R, glowTex, stamens = 90, seed = 5) => {
+  const g = new THREE.Group();
+  const uniforms = { time: { value: 0 }, power: { value: 2.5 }, open: { value: 0 } };
+  const emberMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      void main() { vP = position; vec4 mv = modelViewMatrix * vec4(position * ${R.toFixed(3)}, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */ `varying vec3 vN; varying vec3 vV; varying vec3 vP; uniform float time; uniform float power;
+      ${NOISE3}
+      void main() {
+        float facing = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
+        // slow heat that wells up in it, as in a coal: never lines, only brighter and deeper places
+        vec3 q = vP * 2.1 + vec3(0.0, -time * 0.22, 0.0);
+        float a = mn(q + 1.3 * mn(q * 1.6 + time * 0.1)) * 0.6 + mn(q * 2.9 - time * 0.16) * 0.28 + mn(q * 8.0 + time * 0.3) * 0.12;
+        float heat = clamp(facing * 0.75 + (a - 0.5) * 1.1, 0.0, 1.0);
+        vec3 col = mix(vec3(0.75, 0.1, 0.015), vec3(1.0, 0.42, 0.11), smoothstep(0.0, 0.45, heat));
+        col = mix(col, vec3(1.0, 0.8, 0.5), smoothstep(0.4, 0.95, heat));
+        gl_FragColor = vec4(col * power * (0.45 + 0.75 * facing), 1.0);
+      }`,
+    fog: false,
+  });
+  const ember = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 26), emberMat);
+  g.add(ember);
+  // the seed-head it sits in
+  const pod = new THREE.Mesh(
+    new THREE.LatheGeometry([[0.3, -1.6], [0.42, -1.25], [0.55, -1.0], [0.68, -0.82], [0.74, -0.7], [0.72, -0.62], [0.6, -0.6]].map(([x, y]) => new THREE.Vector2(x * R, y * R)), 36),
+    new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vN; varying vec3 vV; void main() { vP = position / ${R.toFixed(3)}; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: /* glsl */ `varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform float power;
+        void main() { float up = smoothstep(-1.6, -0.35, vP.y), a = atan(vP.x, vP.z), f = abs(dot(normalize(vN), normalize(vV)));
+          vec3 col = mix(vec3(0.5, 0.09, 0.02), vec3(1.0, 0.45, 0.13), up * up) * (0.8 + 0.2 * cos(a * 26.0)) * (0.55 + 0.45 * f);
+          gl_FragColor = vec4(col * power * 0.42, 1.0); }`,
+      fog: false,
+    }),
+  );
+  g.add(pod);
+  // the stamens: fine threads that rise round it and lean out like grass, each with a grain of gold at its end
+  const r = rng(seed);
+  const pos = [], along = [], idx = [];
+  for (let i = 0; i < stamens; i++) {
+    const a = i * 2.39996, tier = r(), tall = 0.75 + 0.5 * r() - 0.25 * tier, lean = 0.6 + 0.95 * tier, w = 0.0042 + 0.003 * r();
+    const s = Math.sin(a), c = Math.cos(a), id = r(), n = 9, b = pos.length / 3;
+    for (let j = 0; j <= n; j++) {
+      const k = j / n, rad = 0.52 + 0.5 * Math.sin(Math.min(1, k * 1.5) * 1.57) + lean * k * k, y = -1.0 + tall * Math.sin(k * 1.35) * 1.05 - 0.12 * lean * k * k * k;
+      // (the grain: four times the thread, and pointed)
+      const wide = [1.3, 1.1, 1, 0.9, 0.85, 0.8, 0.8, 2.6, 2.9, 0.5][j] * w;
+      for (const q of [-1, 1]) {
+        pos.push((s * rad + c * wide * q) * R, y * R, (c * rad - s * wide * q) * R);
+        along.push(k, id);
+      }
+      if (j < n) idx.push(b + j * 2, b + j * 2 + 1, b + j * 2 + 2, b + j * 2 + 2, b + j * 2 + 1, b + j * 2 + 3);
+    }
   }
-  geo.computeVertexNormals();
-  return geo;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('along', new THREE.Float32BufferAttribute(along, 2));
+  geo.setIndex(idx);
+  const threads = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms,
+    vertexShader: /* glsl */ `attribute vec2 along; uniform float time; varying vec2 vA;
+      void main() { vA = along; vec3 p = position; float k = along.x * along.x * ${(R * 0.05).toFixed(4)};
+        p.x += sin(time * 0.9 + along.y * 40.0) * k; p.z += cos(time * 0.7 + along.y * 57.0) * k;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float power; varying vec2 vA;
+      void main() {
+        vec3 col = mix(vec3(1.0, 0.24, 0.03) * 0.5, vec3(1.0, 0.44, 0.1) * 0.9, vA.x);
+        col = mix(col, vec3(1.0, 0.6, 0.18) * 1.7, smoothstep(0.7, 0.76, vA.x)) * (0.45 + 0.8 * vA.y);
+        gl_FragColor = vec4(col * power * 0.55, 1.0);
+      }`,
+    fog: false,
+  }));
+  g.add(threads);
+  // and the air it lights
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.0, 0.5, 0.2), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  halo.scale.setScalar(R * 6.4);
+  g.add(halo);
+  return { group: g, ember, threads, halo, uniforms };
 };
 
 export const buildLotus = ({ scene, pos, glowTex, stoneMaterial, normalMap, updaters, colliders, farDim = { value: 1 } }) => {
-  const state = { pulse: 0, open: 0, openTarget: 0, lit: 0 };
+  const state = { pulse: 0, open: 0, openTarget: 0, lit: 0, door: 0, doorWanted: false };
   state.doOpen = () => (state.openTarget = 1);
   /** The ending: the whole flower alight, 0..1 (gold within, ember without). */
   state.setLit = (k) => (state.lit = k);
-  const lit = { value: 0 };
   const g = new THREE.Group();
   g.name = 'lotus';
   g.position.copy(pos);
-  const stone = stoneMaterial(normalMap, 0x77726e, 6, { scale: 0.26, bump: 0.06 });
-  // the dais: three worn steps
-  [
-    [27, 28.5, 1.3, 0.25],
-    [22.5, 23.5, 1.3, 1.5],
-    [17.5, 18.5, 1.5, 2.9],
-  ].forEach(([rt, rb, h, y]) => {
-    const m = new THREE.Mesh(flat(new THREE.CylinderGeometry(rt, rb, h, 24)), stone);
-    m.position.y = y;
-    g.add(m);
-  });
-  const BASE = 3.5;
-  const HEART_Y = BASE + 5.5;
 
-  // petals: pale stone outside; inside, lit by the heart and beating with it
-  const petalMat = stoneMaterial(normalMap, 0x8d8782, 3);
-  petalMat.roughness = 0.74;
-  const pulse = { value: 0 };
-  petalMat.onBeforeCompile = (sh) => {
-    applyStone(sh, { scale: 0.2, bump: 0.07, contrast: 0.85 });
-    sh.uniforms.pulse = pulse;
-    sh.uniforms.lotusLit = lit;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vT; varying float vIn; varying vec3 vOP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = position.y; vIn = -normal.z; vOP = position;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vT; varying float vIn; varying vec3 vOP; uniform float pulse; uniform float lotusLit;${NOISE3}`)
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        // marble: faint dark veins running up the petal
-        float vein = mn(vOP * vec3(9.0, 2.2, 9.0)) * 0.6 + mn(vOP * vec3(21.0, 5.0, 21.0)) * 0.4;
-        diffuseColor.rgb *= 0.8 + 0.3 * smoothstep(0.02, 0.12, abs(vein - 0.5));
-        // carved: a midrib and shallow flutes fanning from the foot, as on a stone lotus
-        float fan = vOP.x / max(0.06, 0.4 * (0.3 + 0.7 * sin(3.14159 * min(1.0, vT * 1.06))));
-        float flute = abs(fract(fan * 4.5 + 0.5) - 0.5) * 2.0;
-        diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.82, 1.0, flute) * smoothstep(0.02, 0.2, vT) * (1.0 - smoothstep(0.75, 0.98, vT));
-        // rain-dark streaks down from the tip, and a darker foot
-        diffuseColor.rgb *= 0.78 + 0.22 * smoothstep(0.0, 0.3, vT);`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        float inner = smoothstep(0.05, 0.55, vIn);
-        float low = pow(1.0 - vT, 1.8);
-        // the heart's light on the inner faces, and a little passing through the thin stone
-        totalEmissiveRadiance += vec3(1.0, 0.3, 0.2) * (inner * (0.1 + 1.5 * low) + (1.0 - inner) * 0.14 * low * low) * (0.55 + pulse * 0.9);
-        // the ending: the whole flower alight, as thin petals are with a great light inside them
-        float lotusRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.5);
-        totalEmissiveRadiance += lotusLit * (mix(vec3(0.9, 0.27, 0.08) * 0.3, vec3(1.0, 0.5, 0.2) * 0.8, inner) * (0.5 + 0.5 * (1.0 - vT)) + vec3(1.0, 0.58, 0.3) * lotusRim * 0.28);`,
-      );
+  /* ── the dais: three broad steps with worn mouldings, and a stair cut into them toward the plain ── */
+  const stone = stoneMaterial(normalMap, 0x4c4846, 6, { scale: 0.3, bump: 0.045, contrast: 0.8, course: 0 });
+  // (the floor the petals stand on is worn smooth and dark: the heart lies on it as on still water)
+  const laid = stone.onBeforeCompile;
+  stone.onBeforeCompile = (sh) => {
+    laid(sh);
+    Object.assign(sh.uniforms, fireLight);
+    for (const [from, to] of [
+      ['// STONE_COLOUR', 'float worn = smoothstep(3.5, 3.63, vStoneP.y) * smoothstep(0.8, 0.98, vStoneN.y);\n diffuseColor.rgb *= 1.0 - 0.5 * worn;'],
+      ['// STONE_NORMAL', 'normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.72 * worn));'],
+      ['roughnessFactor = mix(roughnessFactor, 0.34 + 0.3 * stoneS.g, stoneWet * 0.85);', 'roughnessFactor = mix(roughnessFactor, 0.34 + 0.3 * stoneS.g, stoneWet * 0.85);\n roughnessFactor = mix(roughnessFactor, 0.27 + 0.32 * stoneS.g, worn);'],
+      ['#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.directSpecular *= 1.0 - 0.6 * smoothstep(3.5, 3.63, vStoneP.y);'],
+      ['#include <common>', '#include <common>\nuniform float fireTime; uniform float firePower;'],
+      ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + fireOnStone(pos)],
+    ]) {
+      if (!sh.fragmentShader.includes(from)) throw new Error('lotus: not in the shader: ' + from);
+      sh.fragmentShader = sh.fragmentShader.replace(from, to);
+    }
   };
-  petalMat.customProgramCacheKey = () => 'lotus-petal-v5';
+  stone.customProgramCacheKey = () => 'lotus-dais-2';
+  {
+    const pts = [];
+    for (const [rad, y0, y1] of [[27.6, -0.8, 0.9], [23.2, 0.9, 2.15], [18.4, 2.15, 3.65]])
+      pts.push([rad + 0.7, y0], [rad + 0.55, y0 + 0.28], [rad + 0.12, y0 + 0.36], [rad, y0 + 0.5], [rad, y1 - 0.46], [rad + 0.16, y1 - 0.36], [rad + 0.36, y1 - 0.3], [rad + 0.42, y1 - 0.14], [rad + 0.34, y1 - 0.03], [rad + 0.16, y1]);
+    pts.push([0, 3.65]);
+    const lathe = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 120);
+    const steps = [];
+    const n = 20, rise = 3.65 / n, run = (STAIR.foot - STAIR.head) / n;
+    {
+      // each step hollowed under its lip, and the lip's edge worn round: that is what shows them from below
+      const line = [];
+      for (let i = 0; i < n; i++) {
+        const z = STAIR.foot - run * i, y = rise * i;
+        line.push([z - 0.07, i ? y : -0.6], [z - 0.07, y + rise - 0.085], [z + 0.02, y + rise - 0.06], [z + 0.02, y + rise - 0.03], [z - 0.03, y + rise]);
+      }
+      line.push([STAIR.head - 1.2, 3.65]);
+      const p = [], X = STAIR.half + 0.3;
+      for (let i = 0; i + 1 < line.length; i++) {
+        const [za, ya] = line[i], [zb, yb] = line[i + 1];
+        p.push(-X, ya, za, X, ya, za, X, yb, zb, -X, ya, za, X, yb, zb, -X, yb, zb);
+      }
+      const b = new THREE.BufferGeometry();
+      b.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      b.computeVertexNormals();
+      steps.push(b);
+    }
+    // a low wall down each side of it, with a block for a lamp at every fourth step
+    for (const q of [-1, 1]) {
+      for (let i = 0; i < 6; i++) {
+        const z = STAIR.foot - 0.2 - i * ((STAIR.foot - STAIR.head) / 5.6), y = Math.max(0, ((STAIR.foot - z) / (STAIR.foot - STAIR.head)) * 3.65);
+        const b = new THREE.CylinderGeometry(0.46, 0.66, 3.4, 8);
+        b.translate(q * (STAIR.half + 0.62), y - 0.85, z);
+        steps.push(flat(b));
+        const cap = new THREE.CylinderGeometry(0.62, 0.48, 0.22, 8);
+        cap.translate(q * (STAIR.half + 0.62), y + 0.92, z);
+        steps.push(flat(cap));
+        // the flame (buildLotusAvenue) burns in a dish on it: it hung over the bare stone
+        const dish = new THREE.LatheGeometry([[0.14, 0], [0.155, 0.02], [0.1, 0.045], [0.19, 0.075], [0.245, 0.115], [0.235, 0.128], [0.2, 0.112], [0, 0.09]].map(([x, h]) => new THREE.Vector2(x, h)), 26);
+        dish.translate(q * (STAIR.half + 0.62), y + 1.03, z);
+        steps.push(flat(dish));
+      }
+    }
+    const dais = new THREE.Mesh(mergeGeos([flat(lathe), ...steps]), stone);
+    g.add(dais);
+  }
+
+  /* ── the petals (great-petals.js) ── */
   const layers = [
     { n: 5, s: 23, tilt: 0.2, r: 3.6, curl: 0.12, off: Math.PI / 5 },
     { n: 7, s: 25, tilt: 0.42, r: 5.8, curl: 0.2, off: 0 },
     { n: 9, s: 24, tilt: 0.74, r: 8.2, curl: 0.3, off: 0 },
     { n: 11, s: 21, tilt: 1.12, r: 11, curl: 0.4, off: Math.PI / 11 },
   ];
+  const U = {
+    pHeart: { value: new THREE.Vector3(pos.x, pos.y + LOTUS_HEART, pos.z) },
+    pAge: { value: 0 },
+    pBeat: { value: 1 },
+    pPower: { value: 1 },
+    pLit: { value: 0 },
+    pDoor: { value: 0 },
+    pMoon: { value: new THREE.Color(1, 1, 1) },
+    pSize: { value: 1 },
+  };
+  // (the first dice decide the size and the lean of each petal, as the owner knows the flower; the second its twist)
+  const r = rng(177), r2 = rng(5501);
+  const parting = []; // the six in front that turn aside: { shut, wide, wait }
+  const places = [];
   layers.forEach((L, li) => {
-    const geo = petalGeometry(L.curl);
     for (let i = 0; i < L.n; i++) {
       const a = (i / L.n) * Math.PI * 2 + L.off;
       // the flower stands open toward the plain: a doorway to the heart
       if ((li === 1 || li === 2) && i === 0) continue;
       if (li === 3 && (i === 0 || i === L.n - 1)) continue;
-      const p = new THREE.Mesh(geo, petalMat);
-      p.rotation.order = 'YXZ';
-      p.rotation.set(L.tilt, a, 0);
-      p.position.set(Math.sin(a) * L.r, BASE, Math.cos(a) * L.r);
-      p.scale.setScalar(L.s * (0.96 + 0.08 * ((i * 7) % 3) * 0.5));
-      g.add(p);
+      const at = Math.atan2(Math.sin(a), Math.cos(a));
+      // (each its own size, lean and turn, a little: no two petals of a flower are one petal)
+      const p = { s: L.s * (0.96 + 0.08 * ((i * 7) % 3) * 0.5), tilt: L.tilt + (r() - 0.5) * 0.07, turn: a + (r() - 0.5) * 0.06, r: L.r, y: LOTUS_BASE, seed: r(), ring: li, wide: 0.97 + 0.09 * r(), roll: (r() - 0.5) * 0.05 };
+      // every petal lays one edge over its neighbour and the other under the next: none cuts through another
+      p.curl = L.curl;
+      p.twist = 0.2 + 0.1 * r2();
+      if (li < 3 && Math.abs(at) < 1) {
+        const s = Math.sign(at);
+        // (where it comes to rest, west and east: leaning on those behind it and going through none of them)
+        const [turn, tilt, away] = [[[1.3, 0.46, 5.5], [1.31, 0.49, 5.5]], [[1.44, 0.8, 8.6], [1.36, 0.87, 8.6]], [[1.38, 0.86, 9.8], [1.38, 0.99, 10.4]]][li][s > 0 ? 1 : 0];
+        p.turn = at;
+        p.open = { ...p, turn: s * turn, tilt, r: away };
+        parting.push({ shut: p, wide: p.open, wait: 2 - li });
+      }
+      places.push(p);
     }
   });
+  // From the plain the doorway is only a gap: seen through it the flower was a fish's tail on a stem. One petal more
+  // stands in it for whoever is far off, and lies down as you come.
+  const lid = { s: 20.5, tilt: 0.3, turn: 0, r: 7.4, y: LOTUS_BASE, seed: 0.37, ring: 1, wide: 1.1, roll: 0, curl: 0.16, twist: 0 };
+  lid.open = { ...lid, tilt: 1.2, r: 8.6 };
+  places.push(lid);
+  let lidLies = -1;
+  const petals = greatPetals({ places, uniforms: U, heart: [[0, 7, 0], [-2.4, 10, 1], [2.4, 9.5, -1]].map((p) => new THREE.Vector3(...p)) });
+  g.add(petals.group);
 
-  // the heart: a slowly churning ember, white-hot at its centre, darker red toward the rim
-  const coreMat = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, power: { value: 2.5 } },
-    vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vV; varying vec3 vP;
-      void main() { vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: /* glsl */ `varying vec3 vN; varying vec3 vV; varying vec3 vP; uniform float time; uniform float power;
-      ${NOISE3}
-      void main() {
-        float facing = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
-        vec3 q = vP * 0.9 + vec3(0.0, time * 0.25, 0.0);
-        float fl = mn(q) * 0.6 + mn(q * 2.3 - time * 0.2) * 0.4;
-        vec3 deep = vec3(0.6, 0.06, 0.03); vec3 hot = vec3(1.0, 0.42, 0.24); vec3 white = vec3(1.0, 0.84, 0.7);
-        vec3 col = mix(deep, hot, smoothstep(0.1, 0.7, facing + fl * 0.35));
-        col = mix(col, white, smoothstep(0.75, 1.0, facing) * (0.5 + fl * 0.5));
-        gl_FragColor = vec4(col * power, 1.0);
-      }`,
-    fog: false,
-  });
-  const core = new THREE.Mesh(new THREE.SphereGeometry(3.8, 48, 32), coreMat);
-  core.position.y = HEART_Y;
-  g.add(core);
-  const light = new THREE.PointLight(0xff5a3c, 500, 190, 1.6);
-  light.position.set(0, HEART_Y, 3); // a little toward the doorway, so it spills onto the steps
+  /* ── the heart ── */
+  const heart = buildGreatHeart(glowTex);
+  heart.group.position.y = LOTUS_HEART + 0.9;
+  g.add(heart.group);
+  // the lamps in it: one in the middle, one low in front, that lies on the stair and the water when the petals part
+  const GOLD = [1, 0.4, 0.15], LIT = [1, 0.36, 0.105];
+  const light = new THREE.PointLight(0xff8a50, 500, 190, 1.6);
+  light.position.set(0, LOTUS_HEART, 3);
   g.add(light);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a4c, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  glow.position.set(0, HEART_Y + 1, 6);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff8a50, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  glow.position.set(0, LOTUS_HEART + 1, 6);
   glow.scale.set(60, 50, 1);
   g.add(glow);
-
-
-  // the heart's light spilling out of the doorway: it washes the front petals, the steps and the water in rose
-  const spill = new THREE.PointLight(0xff5a3c, 300, 130, 1.7);
-  spill.position.set(0, 9, 26);
+  const spill = new THREE.PointLight(0xff8a50, 300, 80, 1.7);
+  spill.position.set(0, 6.5, 21);
   g.add(spill);
-  // rings of light spreading over the water with each beat
-  const ripples = [];
-  for (let i = 0; i < 5; i++) {
-    const m = new THREE.Mesh(
-      new THREE.RingGeometry(0.992, 1, 160),
-      new THREE.MeshBasicMaterial({ color: hdr(1, 0.34, 0.24, 2.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = 0.06;
-    // (the water itself now carries each beat's ring: see water.js; these stay only as a faint tint)
-    m.visible = false;
-    g.add(m);
-    ripples.push(m);
-  }
   scene.add(g);
-  colliders.push({ x: pos.x, z: pos.z, r: 29.5 });
+
+  /* ── standing on it ── */
+  const wall = { x: pos.x, z: pos.z, r: 29.5 };
+  colliders.push(wall);
+  // (the sides of the stair: met only by one who walks up it)
+  for (const q of [-1, 1]) for (let i = 0; i < 9; i++) colliders.push({ x: pos.x + q * (STAIR.half + 1.35), z: pos.z + 14 + i * 2, r: 1 });
+  const climb = (z) => Math.max(0, Math.min(1, (STAIR.foot - (z - pos.z)) / (STAIR.foot - STAIR.head)));
+  const onStair = (x, z) => Math.abs(x - pos.x) < STAIR.half + 0.4 && z - pos.z > 4;
+  /** The height of its stair under (x, z). */
+  state.groundAt = (x, z) => (onStair(x, z) ? 3.65 * climb(z) : 0);
+  /** Has the player come up the stair and in between the petals? */
+  state.entered = (p) => state.door > 0.6 && onStair(p.x, p.z) && p.z - pos.z < STAIR.head - 2.6;
+
   const BEAT = 1.15;
-  updaters.push((t) => {
-    const ph = (t % BEAT) / BEAT;
+  const ease = (x) => smooth01(x);
+  const mixPlace = (a, b, k) => ({ ...a, turn: a.turn + (b.turn - a.turn) * k, tilt: a.tilt + (b.tilt - a.tilt) * k, r: a.r + (b.r - a.r) * k });
+  let doorShown = -1, doorT = 0;
+  updaters.push((t, dt = 0.016, camera = null) => {
+    const age = t % BEAT, ph = age / BEAT;
     const beat = Math.exp(-ph * 7) + 0.55 * Math.exp(-Math.abs(ph - 0.27) * 22);
     state.pulse = beat;
     state.open += (state.openTarget - state.open) * 0.02;
-    pulse.value = beat;
-    lit.value = state.lit;
-    // (alight, its heart burns gold rather than red)
-    light.color.setRGB(1, 0.1 + 0.26 * state.lit, 0.045 + 0.06 * state.lit);
-    coreMat.uniforms.power.value = (1.4 + beat * 1.8) * farDim.value;
-    coreMat.uniforms.time.value = t;
-    core.scale.setScalar(1 + beat * 0.06);
-    light.intensity = 360 + beat * 520;
-    spill.intensity = (240 + beat * 340) * (1 + state.open * 1.4) * (1 - 0.45 * state.lit);
+    const lit = state.lit;
+    // the front petals part as you come near, one pair a little after the other (5 seconds), and close behind you
+    doorT = Math.max(0, Math.min(1.12, doorT + (state.doorWanted ? dt : -dt) / 5));
+    if (doorT !== doorShown) {
+      doorShown = doorT;
+      state.door = ease(doorT);
+      parting.forEach((d, i) => petals.swing(i, mixPlace(d.shut, d.wide, ease((doorT - d.wait * 0.13) / 0.84))));
+    }
+    wall.r = camera && state.door > 0.6 && onStair(camera.position.x, camera.position.z) ? 0 : 29.5;
+    U.pDoor.value = state.door;
+    U.pAge.value = age;
+    U.pLit.value = lit;
+    U.pPower.value = 2.1 + 0.5 * state.open;
+    U.pBeat.value = 1.6 * (1 - 0.6 * lit);
+    // (no moon in the ending)
+    U.pMoon.value.setRGB(0.68, 0.74, 0.86).multiplyScalar(1 - lit);
+    // (alight, its heart burns gold)
+    light.color.setRGB(...GOLD.map((v, i) => v + (LIT[i] - v) * lit));
+    spill.color.copy(light.color);
+    heart.uniforms.power.value = 1.7 * farDim.value * (1 + 0.5 * lit);
+    heart.uniforms.beat.value = 1.2 * farDim.value;
+    heart.uniforms.age.value = age;
+    heart.uniforms.time.value = t;
+    heart.uniforms.near.value = state.door;
+    heart.halo.material.opacity = (0.34 + 0.2 * beat) * farDim.value;
+    // (from the plain it is a shape with a lamp in it: fewer faces, and no crown behind the shut doors)
+    const off = camera ? Math.hypot(camera.position.x - pos.x, camera.position.z - pos.z) : 0;
+    petals.far(off > 95);
+    const lies = lit > 0 ? 1 : 1 - smooth01((off - 100) / 50);
+    if (lies !== lidLies) {
+      lidLies = lies;
+      petals.swing(parting.length, { ...mixPlace(lid, lid.open, Math.min(1, lies / 0.6)), y: lid.y - 11 * smooth01((lies - 0.35) / 0.65) }, lies < 1);
+    }
+    // (never in the ending: its light, its rings and its band of silk are measured on the flower itself)
+    const size = 1 + (AFAR.size - 1) * smooth01((off - AFAR.from) / (AFAR.to - AFAR.from)) * (lit > 0 ? 0 : 1);
+    if (size !== U.pSize.value) {
+      U.pSize.value = size;
+      U.pHeart.value.y = pos.y + LOTUS_HEART * size;
+      g.scale.setScalar(size);
+    }
+    heart.crown.visible = state.door > 0.02 || lit > 0 || off < 40;
+    heart.dust.visible = state.door > 0.02;
+    // (in the ending the star lights the crowd: the flower's own lamps burn lower)
+    light.intensity = (300 + beat * 300) * (1 - 0.66 * lit);
+    // (it sinks as one climbs under it, or the last steps go flat and pale)
+    const up = camera && onStair(camera.position.x, camera.position.z) ? climb(camera.position.z) : 0;
+    spill.intensity = (40 + beat * 70) * (1 + state.door * 1.6) * (1 + 0.5 * lit) * (1 - 0.8 * up);
     // (alight, the flower is its own light: the soft glow in front of it would only hide it)
-    glow.material.opacity = (0.14 + beat * 0.14) * (1 + state.open) * farDim.value * (1 - 0.75 * state.lit);
-    ripples.forEach((m, i) => {
-      const k = ((t / (BEAT * 5) + i / 5) % 1 + 1) % 1;
-      m.scale.setScalar(30 + k * 42);
-      m.material.opacity = (1 - k) ** 2.4 * 0.5;
-    });
+    glow.material.opacity = (0.08 + beat * 0.07) * (1 + state.open) * farDim.value * (1 - 0.75 * lit);
   });
   return state;
 };
@@ -671,181 +651,157 @@ export const buildLotus = ({ scene, pos, glowTex, stoneMaterial, normalMap, upda
  * floating candles. Everything here is merged or instanced: one draw for the stone, one for the
  * lights, one for the candles.
  */
-/**
- * A needle tower: stacked tapering tiers with balconies, then a long spire; lights on every tier.
- * Pushes its pieces into `geos` (to be merged) and its lamps into `lightPts` as [x, y, z, seed].
- * `keep` thins the lamps (1 keeps all).
+/*
+ * Where they stand: [x, z, height, the foot's radius, style, what is left of it]. (Measured from the first avenue,
+ * which the ending was approved with: the skyline is the same; the towers themselves are new.)
  */
-export const needleTower = (r, geos, lightPts, x, z, h, w, keep = 1, detail = false) => {
-  const push = (p) => { if (keep >= 1 || r() < keep) lightPts.push(p); };
-    let y = 0;
-    let ww = w;
-    const turn = r() * Math.PI;
-    const tiers = 3 + Math.floor(r() * 3);
-    if (detail) {
-      // a stepped plinth standing in the water
-      const pl = flat(new THREE.CylinderGeometry(w * 1.18, w * 1.3, 1.5, 8, 1));
-      pl.rotateY(turn);
-      pl.translate(x, 0.2, z);
-      geos.push(pl);
-    }
-    for (let k = 0; k < tiers; k++) {
-      const th = (h * 0.55) / tiers;
-      // cut stone: eight flat faces, not a round pipe
-      const b = flat(new THREE.CylinderGeometry(ww * 0.86, ww, th, 8, 1));
-      b.rotateY(turn);
-      b.translate(x, y + th / 2, z);
-      geos.push(b);
-      const ledge = flat(new THREE.CylinderGeometry(ww * 1.1, ww * 1.02, 0.5, 8, 1));
-      ledge.rotateY(turn);
-      ledge.translate(x, y + th, z);
-      geos.push(ledge);
-      if (detail) {
-        // a string course under the ledge, and a slender buttress up each corner
-        const band = flat(new THREE.CylinderGeometry(ww * 0.93, ww * 0.95, 0.3, 8, 1));
-        band.rotateY(turn);
-        band.translate(x, y + th * 0.62, z);
-        geos.push(band);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2 + turn;
-          const bt = new THREE.BoxGeometry(ww * 0.16, th, ww * 0.16);
-          bt.rotateY(-a);
-          bt.translate(x + Math.sin(a) * ww * 0.95, y + th / 2, z + Math.cos(a) * ww * 0.95);
-          geos.push(bt);
-        }
-      }
-      // windows and lamps round the tier
-      const n = 8 + Math.floor(ww * 2);
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        for (let j = 0; j < 4; j++) if (r() > 0.25) push([x + Math.cos(a) * ww * 0.95, y + th * (0.25 + j * 0.25), z + Math.sin(a) * ww * 0.95, r()]);
-        if (r() > 0.4) push([x + Math.cos(a) * ww * 1.1, y + th + 0.4, z + Math.sin(a) * ww * 1.1, r()]);
-      }
-      // little pinnacles at the corners of the ledge
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        const p = new THREE.ConeGeometry(0.35, 2.6 + r() * 2, 6);
-        p.translate(x + Math.cos(a) * ww, y + th + 1.4, z + Math.sin(a) * ww);
-        geos.push(p);
-        push([x + Math.cos(a) * ww, y + th + 2.9, z + Math.sin(a) * ww, r()]);
-      }
-      y += th;
-      ww *= 0.78;
-    }
-    const sh = h - y;
-    const spire = flat(new THREE.ConeGeometry(ww * 0.9, sh, 8, 6));
-    spire.rotateY(turn);
-    spire.translate(x, y + sh / 2, z);
-    geos.push(spire);
-    for (let k = 0; k < 10; k++) push([x + (r() - 0.5) * ww * 0.6, y + (k / 10) * sh * 0.8, z + (r() - 0.5) * ww * 0.6, r()]);
-};
+const NEEDLES = [
+  // the front row, west and east
+  [-20.6, -92, 45.3, 3.5, 1], [-21.5, -101.5, 39.2, 2.9, 0], [-17.2, -112.4, 43.4, 2.6, 0], [-17.6, -120, 31.7, 2.7, 2], [-18.2, -130.6, 23.6, 2.3, 0, 1], [-18.3, -139.2, 26, 2.4, 0], [-19.1, -151.2, 43.1, 3.1, 1], [-17.2, -158.3, 33.5, 3.1, 0],
+  [17.8, -92, 30.9, 2.7, 2], [21.7, -102.9, 33.5, 2.2, 0], [19.6, -113.1, 32.2, 2.4, 0], [21.2, -121, 25, 2.5, 0, 1], [18.1, -132.8, 24.2, 3.6, 2], [18.1, -140.7, 45.6, 3.5, 1], [20.8, -150, 25.6, 3.7, 0], [21.4, -160.9, 39.1, 3.6, 0],
+  // the tall ones behind
+  [-31.8, -96, 78.5, 5.2, 1], [-35.3, -105.7, 65.4, 5.3, 0], [-40.5, -118.8, 82.7, 4.1, 1], [-41.6, -131, 72.5, 3.8, 0], [-39, -145.2, 72.4, 4.1, 0], [-40.4, -156.1, 46.7, 3.3, 0], [-41.5, -166.9, 71.2, 5.2, 0],
+  [37.9, -96, 65.5, 5.5, 0], [31.6, -106.2, 76.6, 5.4, 1], [33.7, -120.5, 63.4, 3.3, 0], [30.7, -132, 76.8, 4.5, 1], [41.3, -145.6, 51.8, 4.4, 0], [40.7, -156.3, 54.6, 5.2, 0], [36.8, -166.9, 67.7, 3.2, 0],
+];
 
 export const buildLotusAvenue = ({ scene, glowTex, stoneMaterial, normalMap, updaters, colliders, lotusPos, farDim = { value: 1 } }) => {
   const g = new THREE.Group();
   g.name = 'avenue';
   const r = rng(808);
-  const stone = stoneMaterial(normalMap, 0x3a332e, 4, { scale: 0.3, bump: 0.05 });
-  stone.roughness = 0.85;
-  const geos = [];
   const lightPts = [];
-  const Z_NEAR = -92, Z_FAR = lotusPos.z + 12;
-  const tower = (x, z, h, w) => {
-    needleTower(r, geos, lightPts, x, z, h, w, 1, true);
-    colliders.push({ x, z, r: w + 0.6 });
-  };
-  for (const side of [-1, 1]) {
-    // a dense front row along the water, then taller towers behind
-    for (let z = Z_NEAR; z > Z_FAR; z -= 7 + r() * 5) tower(side * (17 + r() * 5), z, 22 + r() * 26, 2.2 + r() * 1.6);
-    for (let z = Z_NEAR - 4; z > Z_FAR - 10; z -= 9 + r() * 7) tower(side * (30 + r() * 12), z, 40 + r() * 45, 3 + r() * 2.5);
+  const Z_NEAR = -92;
+  const low = { value: 0 }, clock = { value: 0 };
+  const stone = needleMaterial(0x4b4845, { low, dim: farDim, time: clock });
+  {
+    // (four towers to a mesh: what is out of sight is left out, and the near ones are drawn before those they hide)
+    let M = new Masonry();
+    NEEDLES.forEach(([x, z, h, w, style, broken], i) => {
+      // (a face toward the water, not quite square to it)
+      gothicTower(M, r, lightPts, { x, z, h, w, turn: (x > 0 ? -1 : 1) * Math.PI * 0.5 + (r() - 0.5) * 0.5, detail: Math.abs(x) < 25 ? 2 : 1, style, broken: !!broken });
+      colliders.push({ x, z, r: w * 1.3 + 0.5 }); // (round, about a square: its corners too, or the eye went through the stone there)
+      if (i % 4 < 3 && i < NEEDLES.length - 1) return;
+      const block = new THREE.Mesh(M.geometry(), stone);
+      block.castShadow = block.receiveShadow = true;
+      g.add(block);
+      M = new Masonry();
+    });
   }
-  const city = new THREE.Mesh(mergeGeos(geos), stone);
-  city.castShadow = city.receiveShadow = true;
-  g.add(city);
-
-  // the lights of the towers: warm points that flicker, each its own rhythm
-  const lightMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, tex: { value: glowTex }, scale: { value: 600 }, dim: farDim, low: { value: 0 }, quiet: { value: 0 }, drawScale },
-    vertexShader: /* glsl */ `
-      attribute float seed; uniform float time; uniform float scale; uniform float dim; uniform float low; uniform float quiet; uniform float drawScale; varying float vA;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        // (low: in the ending only the lamps near the water burn, as in the owner's film)
-        vA = (0.65 + 0.35 * sin(time * (1.5 + seed * 3.0) + seed * 40.0)) * dim * mix(1.0, 0.02 + 0.98 * smoothstep(16.0, 3.0, position.y), low) * (1.0 - quiet);
-        gl_PointSize = clamp(scale * (0.9 + seed * 0.6) / -mv.z, 2.0, 30.0) * drawScale;
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D tex; varying float vA;
-      void main() {
-        float a = texture2D(tex, gl_PointCoord).a;
-        gl_FragColor = vec4(vec3(1.0, 0.66, 0.32) * 2.2 * vA * a, a);
-      }`,
-  });
-  const lp = new Float32Array(lightPts.length * 3);
-  const ls = new Float32Array(lightPts.length);
-  lightPts.forEach(([x, y, z, s], i) => {
-    lp.set([x, y, z], i * 3);
-    ls[i] = s;
-  });
-  const lightGeo = new THREE.BufferGeometry();
-  lightGeo.setAttribute('position', new THREE.BufferAttribute(lp, 3));
-  lightGeo.setAttribute('seed', new THREE.BufferAttribute(ls, 1));
-  const lights = new THREE.Points(lightGeo, lightMat);
-  lights.frustumCulled = false;
-  g.add(lights);
-
-  // candles floating on the water, thickest down the middle of the avenue
-  const NC = 2600;
-  const cp = new Float32Array(NC * 3);
-  const cs = new Float32Array(NC);
-  for (let i = 0; i < NC; i++) {
-    const z = Z_NEAR + 8 - r() * (Z_NEAR + 8 - lotusPos.z - 30);
-    const spread = 14 + Math.max(0, (Z_NEAR - z) * 0.05);
-    const x = (r() - 0.5) * 2 * spread * Math.pow(r(), 0.6);
-    cp.set([x, 0.07, z], i * 3);
-    cs[i] = r();
+  {
+    // what is left of a wall round the back of the flower: the pale sky showed under its petals like a tear in them
+    const M = new Masonry();
+    brokenWall(M, rng(9107), { x: lotusPos.x, z: lotusPos.z, rad: 28.4, thick: 1, from: 1.72, to: 4.56, tall: 5.6 });
+    // (a stump of it stands on the dais too, under the low petal east of the stair, where the gap showed from nearer)
+    brokenWall(M, rng(213), { x: lotusPos.x, z: lotusPos.z, rad: 21.9, thick: 1.1, from: 0.58, to: 0.94, tall: 4.2, foot: 2 });
+    const wall = new THREE.Mesh(M.geometry(), stone);
+    wall.receiveShadow = true;
+    g.add(wall);
   }
+  // and a flame on every block beside the flower's stair
+  for (const q of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const k = i / 5.6;
+    lightPts.push([lotusPos.x + q * (STAIR.half + 0.62), Math.min(3.65, k * 3.65 * 1.02) + 1.17, lotusPos.z + STAIR.foot - 0.2 - k * (STAIR.foot - STAIR.head), 2.5 + 0.5 * r()]); // (2: far off only, see stairFires)
+  }
+  g.add(stairFires(lotusPos));
+
+  // candles floating on the water: they drift together in flotillas, with dark water between, and leave a
+  // way open down the middle
+  const NC = 1800;
+  const flames = [];
+  for (let n = 0; flames.length < NC && n < 90000; n++) {
+    const z = Z_NEAR + 8 - r() * (Z_NEAR + 8 - lotusPos.z - 31);
+    const spread = 15 + Math.max(0, (Z_NEAR - z) * 0.05);
+    const x = (r() - 0.5) * 2 * spread;
+    const crowd = fbm(x * 0.11 + 7, z * 0.085, 3) + 0.1 * Math.exp(-(((Math.abs(x) - 4.5) / 3) ** 2));
+    if (r() > smooth01((crowd - 0.44) / 0.2) + 0.035 || (Math.abs(x) < 1.5 && r() > 0.12)) continue;
+    flames.push([x, 0.07, z, r()]);
+  }
+  // (and the lamps that stand on the towers' ledges: the same flame, on stone)
+  flames.push(...lightPts);
+  const cp = new Float32Array(flames.length * 3);
+  const cs = new Float32Array(flames.length);
+  flames.forEach(([x, y, z, k], i) => {
+    cp.set([x, y, z], i * 3);
+    cs[i] = k;
+  });
   const candleGeo = new THREE.BufferGeometry();
   candleGeo.setAttribute('position', new THREE.BufferAttribute(cp, 3));
   candleGeo.setAttribute('seed', new THREE.BufferAttribute(cs, 1));
-  const candleMat = lightMat.clone();
-  candleMat.uniforms.tex.value = glowTex;
-  candleMat.uniforms.dim = farDim;
-  candleMat.uniforms.drawScale = drawScale; // (clone() copies it)
-  candleMat.vertexShader = candleMat.vertexShader.replace('gl_PointSize = clamp(scale * (0.55 + seed * 0.35) / -mv.z, 1.5, 22.0);', 'gl_PointSize = clamp(scale * (0.45 + seed * 0.3) / -mv.z, 1.6, 20.0);');
-  candleMat.vertexShader = candleMat.vertexShader.replace('vec4 mv = modelViewMatrix * vec4(position, 1.0);', 'vec3 p = position; p.y += sin(time * 0.8 + seed * 30.0) * 0.03; p.x += sin(time * 0.1 + seed * 9.0) * 0.4;\n        vec4 mv = modelViewMatrix * vec4(p, 1.0);');
+  // Each a small flame over its own warm halo. Where they crowd together at the far end the brightest one
+  // counts and they are not added up (2,600 of them in one line were a white bar), and a few burn
+  // bright among many embers.
+  const candleMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.MaxEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    uniforms: { time: clock, scale: { value: 600 }, dim: farDim, quiet: { value: 0 }, low, drawScale },
+    vertexShader: /* glsl */ `
+      attribute float seed; uniform float time; uniform float scale; uniform float dim; uniform float quiet; uniform float low; uniform float drawScale; varying float vA; varying float vNear;
+      void main() {
+        float stair = step(1.5, seed), one = seed - 2.0 * stair;
+        vec3 p = position;
+        float afloat = step(p.y, 0.1);
+        p.y += (0.05 + sin(time * 0.8 + seed * 30.0) * 0.03) * afloat;
+        p.x += sin(time * 0.1 + seed * 9.0) * 0.4 * afloat;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float want = scale * (0.42 + one * 0.22) / -mv.z;
+        // (smaller than a pixel or two it fades instead of shrinking)
+        float size = clamp(want, 2.2, 46.0);
+        vA = (0.75 + 0.25 * sin(time * (1.5 + seed * 3.0) + seed * 40.0)) * dim * mix(mix(1.0, 0.01 + 0.54 * smoothstep(16.0, 3.0, position.y), low), 1.0 - quiet, afloat) * (0.3 + 1.1 * one * one) * min(1.0, want * want / (size * size)) * mix(1.0, 0.5, smoothstep(30.0, 95.0, -mv.z)) * mix(1.0, smoothstep(42.0, 60.0, -mv.z), stair);
+        vNear = smoothstep(9.0, 26.0, size);
+        gl_PointSize = size * drawScale;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying float vA; varying float vNear;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0; // y down
+        float y = -q.y;
+        float r = length(q - vec2(0.0, -0.08 * vNear));
+        float halo = pow(max(1.0 - r, 0.0), 2.6);
+        // the flame: a drop, wide at the foot, drawn to a point; far away only a spark
+        float w = 0.115 * smoothstep(-0.13, 0.02, y) * (1.0 - smoothstep(0.03, 0.44, y));
+        // and under it the wax it stands in, lit from within
+        float wax = vNear * smoothstep(1.0, 0.72, length(vec2(q.x / 0.21, (y + 0.17) / 0.062)));
+        float flame = mix(exp(-r * r * 26.0), smoothstep(w, w * 0.35, abs(q.x) + 0.012) * step(0.001, w), vNear);
+        gl_FragColor = vec4((vec3(1.0, 0.42, 0.12) * halo * mix(0.75, 0.34, vNear) + vec3(0.62, 0.25, 0.07) * wax + mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.78, 0.44), smoothstep(-0.06, 0.12, y)) * flame * 3.4) * vA, 1.0);
+      }`,
+  });
   const candles = new THREE.Points(candleGeo, candleMat);
   candles.frustumCulled = false;
   g.add(candles);
-  // a few real lights so the stone and water catch the glow
-  for (const [x, z] of [[-14, -105], [14, -120], [-14, -140], [14, -155]]) {
-    const l = new THREE.PointLight(0xffa860, 260, 55, 1.7);
-    l.position.set(x, 6, z);
+  // a few real lights so the stone and water catch the glow (none near the lotus: one stood inside its
+  // outer petals and burnt a white ball on them)
+  const lamps = [];
+  for (const [x, z] of [[-11, -103], [11, -116], [-11, -130], [11, -141]]) {
+    const l = new THREE.PointLight(0xffa864, 70, 42, 1.6);
+    l.position.set(x, 3, z);
     g.add(l);
+    lamps.push(l);
   }
   scene.add(g);
   const resize = () => {
-    const k = innerHeight * Math.min(devicePixelRatio, 1.5) * 0.9;
-    lightMat.uniforms.scale.value = k;
+    // (on a phone drawScale already counts the finer drawing: once is enough)
+    const k = (innerHeight * Math.min(devicePixelRatio, 1.5) * 0.9) / Math.max(1, drawScale.value);
     candleMat.uniforms.scale.value = k;
   };
-  resize();
-  addEventListener('resize', resize);
   updaters.push((t) => {
-    lightMat.uniforms.time.value = t;
-    candleMat.uniforms.time.value = t;
+    resize();
+    clock.value = t;
+    fireLight.fireTime.value = t;
+    fireLight.firePower.value = farDim.value * (1 - 0.5 * low.value);
   });
   return {
     zNear: Z_NEAR,
     zFar: lotusPos.z,
     /** 0: every ledge and window lit; 1: only the lamps near the water. */
     setLow(k) {
-      lightMat.uniforms.low.value = k;
+      low.value = k;
       // (and the candles on the water burn lower: seen from the plain, thousands of them in one line were a white bar)
       candleMat.uniforms.quiet.value = 0.93 * k;
+      for (const l of lamps) l.intensity = 70 * (1 - 0.65 * k);
     },
   };
 };
