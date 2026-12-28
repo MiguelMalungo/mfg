@@ -1,1 +1,0 @@
-export{t as Game,n as isHandheld}from"./game-DFys00Aw.js";

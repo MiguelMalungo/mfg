@@ -1,0 +1,1 @@
+var e=[.5,1,2,4,8,15,30,60],t=class extends Error{};async function n(n,i=e){for(let e of i)try{return await n()}catch(n){if(n instanceof t)throw n;await r(e)}return n()}function r(e){return new Promise(t=>{let n=()=>{clearTimeout(r),globalThis.removeEventListener?.(`online`,n),t()},r=setTimeout(n,e*1e3);globalThis.addEventListener?.(`online`,n)})}export{n,t};
