@@ -1,0 +1,1 @@
+var e=[.5,1,2,4,8,15,30,60];async function t(t,r=e){for(let e of r)try{return await t()}catch{await n(e)}return t()}function n(e){return new Promise(t=>{let n=()=>{clearTimeout(r),globalThis.removeEventListener?.(`online`,n),t()},r=setTimeout(n,e*1e3);globalThis.addEventListener?.(`online`,n)})}export{t};
