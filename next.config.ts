@@ -80,6 +80,10 @@ const nextConfig: NextConfig = {
       // The Pearl, the fourth browser game, published the same way by its own
       // publish.sh with NAME=the_pearl (public/the_pearl, base href pinned in the page).
       { source: "/the_pearl", destination: "/the_pearl/index.html" },
+      // Reefbreak, the surf and windsurf game: the release build of its own
+      // project, copied in by publish-reefbreak.sh (public/reefbreak, base href
+      // pinned in the page).
+      { source: "/reefbreak", destination: "/reefbreak/index.html" },
       // Soul Spiral Studio, the studio's own page, published the same way by
       // its publish.sh (public/soulspiralstudio, base href pinned in the page).
       { source: "/soulspiralstudio", destination: "/soulspiralstudio/index.html" },
