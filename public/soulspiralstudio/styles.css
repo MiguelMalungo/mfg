@@ -11,6 +11,7 @@
   --bone: #f2e6cc; --ink: #0b0b0c; --chalk: #fbf6ea; --ash: #dcd8d2; --ember: #ff4d17;
   --red: #c01f2e; --hedge: #41552b; --sky: #7fb0d6; --gold: #e2a516; --seal: #c2371f; --teal: #0e5a58; --sea: #4fb7a0;
   --amber: #f0a03a; --night: #0b2a33; --wheat: #dcb15a; --umber: #6a3f1e; --flame: #f07a1c; --blood: #9f1420; --yellow: #ffd400;
+  --deep: #0b2a4a; --ocean: #107a8c; --reef: #37bcae; --coral: #f0553a; --sand: #e3c088;
 
   --f-display: 'Anybody', 'Archivo', 'Arial Narrow', sans-serif;
   --f-text: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -49,17 +50,8 @@ video { display: block; }
 .bar > b { display: block; width: max-content; white-space: nowrap; font-family: var(--f-display); font-weight: 850; font-size: var(--size); line-height: 0.76; text-transform: uppercase; letter-spacing: -0.01em; font-stretch: 50%; }
 .js:not(.is-fit) .bar > b { visibility: hidden; }
 
-/* a die's face */
-.pips { display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 1.5em; height: 1.5em; padding: 0.2em; flex: none; background: var(--ink); }
-.pips b { width: 0.3em; height: 0.3em; border-radius: 50%; background: var(--chalk); place-self: center; grid-area: 2 / 2; }
-.pips[data-n='2'] b:nth-child(1), .pips[data-n='3'] b:nth-child(1) { grid-area: 1 / 1; }
-.pips[data-n='2'] b:nth-child(2), .pips[data-n='3'] b:nth-child(2) { grid-area: 3 / 3; }
-.pips:is([data-n='4'], [data-n='5'], [data-n='6']) b:nth-child(1) { grid-area: 1 / 1; }
-.pips:is([data-n='4'], [data-n='5'], [data-n='6']) b:nth-child(2) { grid-area: 3 / 3; }
-.pips:is([data-n='4'], [data-n='5'], [data-n='6']) b:nth-child(3) { grid-area: 1 / 3; }
-.pips:is([data-n='4'], [data-n='5'], [data-n='6']) b:nth-child(4) { grid-area: 3 / 1; }
-.pips[data-n='6'] b:nth-child(5) { grid-area: 2 / 1; }
-.pips[data-n='6'] b:nth-child(6) { grid-area: 2 / 3; }
+/* a game's sign: the shape of its door, on a small tile */
+.shape { width: 1.6em; height: 1.6em; padding: 0.19em; flex: none; background: var(--dot-bg, var(--ink)); fill: var(--dot, var(--chalk)); }
 
 /* ---------- the frame: one band of paper along the top; everything passes under it ---------- */
 .frame { position: fixed; inset: 0 0 auto 0; z-index: 5; height: var(--frame-h); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-inline: var(--gutter); background: var(--bone); color: var(--ink); }
@@ -72,9 +64,9 @@ video { display: block; }
 .signs { display: flex; gap: 4px; margin-left: auto; }
 .sign { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
 .sign svg { width: 26px; height: 26px; overflow: visible; }
-.sign path { fill: transparent; stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; transition: fill 0.25s; }
-.sign:hover path, .sign:focus-visible path { fill: var(--ash); }
-.sign[aria-current] path { fill: var(--ember); stroke: var(--ink); }
+.sign svg { fill: transparent; stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; transition: fill 0.25s; }
+.sign:hover svg, .sign:focus-visible svg { fill: var(--ash); }
+.sign[aria-current] svg { fill: var(--ember); }
 .sign span { position: absolute; top: calc(100% + 2px); left: 50%; translate: -50% -6px; padding: 5px 9px; background: var(--ink); color: var(--bone); font-size: var(--t-s); font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s, translate 0.3s var(--ease); }
 .sign:hover span, .sign:focus-visible span { opacity: 1; translate: -50% 0; }
 
@@ -84,6 +76,10 @@ video { display: block; }
 .is-live.sees-world #world { visibility: visible; }
 .js:not(.plain) .film { position: fixed; left: 0; top: var(--frame-h); width: 100%; height: var(--stage); object-fit: cover; z-index: 0; visibility: hidden; transform-origin: 0 0; background: var(--ink); }
 .js:not(.plain) .film.is-on { visibility: visible; }
+@media (max-aspect-ratio: 1/1) {      /* The Pearl's upright film: the picture above, still water below (tools/pearltall.py) */
+  .film[data-k='0'] { object-position: 50% 0; }
+  .no-js .film[data-k='0'], .plain .film[data-k='0'] { object-position: 50% 26%; }
+}
 .js:not(.plain) .film.is-front { z-index: 4; visibility: visible; will-change: clip-path; }
 .rim { position: fixed; left: 0; top: var(--frame-h); width: 100%; height: var(--stage); z-index: 4; visibility: hidden; background: var(--ink); }
 
@@ -95,8 +91,7 @@ video { display: block; }
 .leaf { position: sticky; z-index: 2; top: min(calc(var(--frame-h) + var(--gutter)), calc(100svh - var(--leaf-h, 0px) - var(--gutter))); width: var(--leaf); display: grid; gap: var(--gap); }
 .game--first .leaf { top: min(calc(100svh - var(--leaf-h, 0px) - var(--gutter)), calc(100svh - var(--leaf-h, 0px) - var(--gutter))); margin-top: calc(100svh - var(--frame-h) - var(--leaf-h, 0px) - 2 * var(--gutter)); }
 .slab--state { display: flex; align-items: center; gap: 0.7em; padding: 0.5rem 0.7rem; font-weight: 600; }
-.slab--state .pips { font-size: 1.05rem; background: var(--dot-bg, var(--ink)); }
-.slab--state .pips b { background: var(--dot, var(--chalk)); }
+.slab--state .shape { font-size: 1.05rem; }
 .name { display: block; }
 .name > span, .name__row { display: grid; gap: var(--gap); }
 .name__row { grid-auto-flow: column; grid-template-columns: 1fr; grid-auto-columns: auto; }
@@ -123,12 +118,13 @@ video { display: block; }
 .facts dt { font-weight: 700; }
 
 /* the colours each game's stretch of road is painted in */
-.leaf--1 { --n1: var(--chalk); --n1i: var(--ink); --n2: var(--ink); --n2i: var(--chalk); --dot: var(--yellow); }
-.leaf--2 { --n1: var(--red); --n1i: var(--chalk); --n2: var(--chalk); --n2i: var(--red); --dot-bg: var(--red); }
-.leaf--3 { --n1: var(--chalk); --n1i: var(--ink); --n2: var(--ink); --n2i: var(--chalk); --dot: var(--gold); }
-.leaf--4 { --n1: var(--teal); --n1i: var(--amber); --n2: var(--amber); --n2i: var(--night); --dot-bg: var(--night); --dot: var(--amber); }
-.leaf--5 { --n1: var(--wheat); --n1i: var(--ink); --n2: var(--umber); --n2i: var(--wheat); --dot-bg: var(--umber); --dot: var(--wheat); }
-.leaf--6 { --n1: var(--ink); --n1i: var(--gold); --n2: var(--gold); --n2i: var(--ink); --dot-bg: var(--blood); --dot: var(--gold); }
+.leaf--pl { --n1: var(--chalk); --n1i: var(--ink); --n2: var(--ink); --n2i: var(--chalk); --dot: var(--gold); }
+.leaf--rb { --n1: var(--reef); --n1i: var(--deep); --n2: var(--deep); --n2i: var(--chalk); --dot-bg: var(--deep); --dot: var(--reef); }
+.leaf--ad { --n1: var(--chalk); --n1i: var(--ink); --n2: var(--ink); --n2i: var(--chalk); --dot: var(--yellow); }
+.leaf--lr { --n1: var(--red); --n1i: var(--chalk); --n2: var(--chalk); --n2i: var(--red); --dot-bg: var(--red); }
+.leaf--wp { --n1: var(--teal); --n1i: var(--amber); --n2: var(--amber); --n2i: var(--night); --dot-bg: var(--night); --dot: var(--amber); }
+.leaf--fw { --n1: var(--wheat); --n1i: var(--ink); --n2: var(--umber); --n2i: var(--wheat); --dot-bg: var(--umber); --dot: var(--wheat); }
+.leaf--stg { --n1: var(--ink); --n1i: var(--gold); --n2: var(--gold); --n2i: var(--ink); --dot-bg: var(--blood); --dot: var(--gold); }
 
 /* the slabs are laid one after the other as the leaf comes in */
 .js:not(.plain) .leaf > * { transition: translate 0.8s var(--ease); }
@@ -160,36 +156,34 @@ video { display: block; }
 .row { display: flex; align-items: center; gap: 0.7em; min-height: 46px; padding: 0.4rem 0.7rem; background: var(--chalk); font-weight: 650; transition: translate 0.35s var(--ease); }
 .row__name, .row__state { white-space: nowrap; }
 .row__state { margin-left: auto; font-size: var(--t-s); font-weight: 500; }
-.row .pips { font-size: 1.05rem; background: var(--rb); }
-.row .pips b { background: var(--rd); }
+.row .shape { font-size: 1.05rem; background: var(--rb); fill: var(--rd); }
 .row:hover, .row:focus-visible, .row.is-hot { background: var(--rb); color: var(--rd); translate: 14px 0; }
-.row:is(:hover, :focus-visible, .is-hot) .pips { background: var(--rd); }
-.row:is(:hover, :focus-visible, .is-hot) .pips b { background: var(--rb); }
-.row--1 { --rb: var(--ink); --rd: var(--yellow); }
-.row--2 { --rb: var(--red); --rd: var(--chalk); }
-.row--3 { --rb: var(--ink); --rd: var(--chalk); }
-.row--4 { --rb: var(--teal); --rd: var(--amber); }
-.row--5 { --rb: var(--umber); --rd: var(--wheat); }
-.row--6 { --rb: var(--blood); --rd: var(--gold); }
-.roll { display: flex; align-items: center; gap: 18px; min-height: 84px; padding: 0.8rem 1.1rem; background: var(--ember); font-weight: 750; font-size: 1.08rem; line-height: 1.15; }
+.row:is(:hover, :focus-visible, .is-hot) .shape { background: var(--rd); fill: var(--rb); }
+.row--pl { --rb: var(--ink); --rd: var(--chalk); }
+.row--rb { --rb: var(--deep); --rd: var(--reef); }
+.row--ad { --rb: var(--ink); --rd: var(--yellow); }
+.row--lr { --rb: var(--red); --rd: var(--chalk); }
+.row--wp { --rb: var(--teal); --rd: var(--amber); }
+.row--fw { --rb: var(--umber); --rd: var(--wheat); }
+.row--stg { --rb: var(--blood); --rd: var(--gold); }
+.roll { display: flex; align-items: center; gap: 18px; min-height: 84px; overflow: hidden; padding: 0.8rem 1.1rem; background: var(--ember); font-weight: 750; font-size: 1.08rem; line-height: 1.15; }
+.roll { text-wrap: balance; }
 .roll:hover { background: var(--ink); color: var(--bone); }
-.die { position: relative; width: 46px; height: 46px; flex: none; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(32deg); }
-.die__f { position: absolute; inset: 0; backface-visibility: hidden; }
-.die__f .pips { width: 100%; height: 100%; padding: 13%; background: var(--chalk); }
-.die__f .pips b { width: 9px; height: 9px; background: var(--ink); }
-.die__f:nth-child(even) .pips { background: #eadfc6; }
-.die__f--1 { transform: translateZ(23px); }
-.die__f--6 { transform: rotateY(180deg) translateZ(23px); }
-.die__f--2 { transform: rotateY(90deg) translateZ(23px); }
-.die__f--5 { transform: rotateY(-90deg) translateZ(23px); }
-.die__f--3 { transform: rotateX(90deg) translateZ(23px); }
-.die__f--4 { transform: rotateX(-90deg) translateZ(23px); }
+/* the pearl lies at one end of its slab; pressed, it rolls off it and out over the map */
+.pearl { position: relative; width: 48px; height: 48px; flex: none; border-radius: 50%; background: radial-gradient(circle at 33% 27%, #fff 0 5%, #fff6ee 13%, #efdcdc 34%, #cfd0e4 54%, #b3a3ab 76%, #6d6067 100%); box-shadow: 0 0 0 2px var(--ink); transition: translate 0.6s var(--ease), rotate 0.6s var(--ease); }
+.pearl::after { content: ''; position: absolute; inset: 14%; border-radius: 50%; border: 3px solid transparent; border-top-color: rgb(255 255 255 / 0.85); border-right-color: rgb(226 178 196 / 0.55); }
+.roll:hover .pearl { translate: 10px 0; rotate: 50deg; }
+.roll.is-away .pearl { translate: 520px 0; rotate: 1200deg; transition: translate 0.55s cubic-bezier(0.5, 0, 1, 0.8), rotate 0.55s linear; }
+.pearl.is-rolling { animation: along 1.3s cubic-bezier(0.3, 0.5, 0.3, 1); }
+@keyframes along { from { translate: 0 0; rotate: 0deg; } 70% { translate: calc(min(760px, 100vw) - 130px) 0; rotate: 900deg; } to { translate: calc(min(760px, 100vw) - 150px) 0; rotate: 860deg; } }
 .pins { position: fixed; left: 0; top: var(--frame-h); width: 100%; height: var(--stage); z-index: 2; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.3s linear; }
 .sees-map .pins { opacity: 1; visibility: visible; }
 .pin { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 0.5em; padding: 0.22rem 0.6rem 0.22rem 0.24rem; background: var(--ink); color: var(--bone); font-size: var(--t-s); font-weight: 650; white-space: nowrap; pointer-events: auto; }
-.pin .pips { background: var(--bone); }
-.pin .pips b { background: var(--ink); }
+.pin .shape { background: var(--bone); fill: var(--ink); }
+.pin--pl { background: var(--ember); color: var(--ink); }
 .pin:hover, .pin.is-hot { background: var(--ember); color: var(--ink); }
+.pin--pl:hover, .pin--pl.is-hot { background: var(--chalk); }
+@media (max-height: 520px) { .pin span { display: none; } .pin { padding: 0.24rem; } }
 
 /* ---------- the studio, and the end: up into the air ---------- */
 .studio { position: relative; min-height: calc(2.5 * var(--stage)); padding: calc(0.95 * var(--stage)) var(--gutter) calc(0.4 * var(--stage)); }
@@ -223,6 +217,7 @@ video { display: block; }
 .stretch { display: flex; gap: var(--gap); height: clamp(26px, 3vw, 44px); padding-inline: var(--gap); }
 .stretch i { flex: var(--w, 1); background: var(--c, var(--ink)); }
 .stretch .check { background: conic-gradient(var(--red) 25%, var(--chalk) 0 50%, var(--red) 0 75%, var(--chalk) 0) 0 0 / 22px 22px; }
+.stretch .swell { background: repeating-radial-gradient(ellipse 26px 20px at 50% 118%, var(--deep) 0 5px, var(--reef) 5px 9px, var(--chalk) 9px 11px) 0 0 / 52px 100%; }
 .stretch .rings { background: repeating-radial-gradient(circle at 50% 50%, var(--night) 0 4px, var(--sea) 4px 9px); }
 .stretch .bars { background: repeating-linear-gradient(90deg, var(--umber) 0 12px, var(--wheat) 12px 22px); }
 .sheet { padding: clamp(28px, 5vw, 80px) var(--gutter) clamp(40px, 6vw, 96px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 72px); align-items: end; }
@@ -279,8 +274,9 @@ video { display: block; }
   .reelbar { top: calc(var(--frame-h) + 12px); bottom: auto; }
   .menu { height: auto; padding: calc(0.62 * var(--stage)) var(--gutter) calc(1.15 * var(--stage)); }
   .menu__side { position: relative; top: auto; width: 100%; margin: 0; }
-  .menu .bar { --size: clamp(44px, 14vw, 96px); }
-  .menu__title > span { grid-template-columns: 1fr 1fr; }
+  .menu .bar { --size: clamp(34px, 10.4vw, 96px); }
+  .menu__title > span { grid-template-columns: 1.36fr 1fr; }      /* eleven letters and eight: so both lines are of one height */
+  .menu__title .bar { padding-block: 0.72rem 0.42rem; }
   .row { min-height: 50px; }
   .pin span { display: none; } .pin { padding: 0.24rem; }
   .studio { padding-top: calc(0.9 * var(--stage)); padding-bottom: calc(0.3 * var(--stage)); }
@@ -332,6 +328,7 @@ video { display: block; }
 @media (max-width: 820px) {
   :is(.no-js, .plain) .game__hold { grid-template-columns: 1fr; }
   :is(.no-js, .plain) .leaf { order: 0; }
+  :is(.no-js, .plain) .menu__side { margin-inline: var(--gutter); }
   :is(.no-js, .plain) .still { width: min(100%, 460px); margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01s !important; transition-delay: 0s !important; animation: none !important; } }

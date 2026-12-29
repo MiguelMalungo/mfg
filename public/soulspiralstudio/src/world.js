@@ -1,4 +1,4 @@
-// The live place: a sheet of paper in the sun, the road, six doors with film moving in them, and the shadow of whoever walks here.
+// The live place: a sheet of paper in the sun, the road, seven doors with film moving in them, and the shadow of whoever walks here.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -49,9 +49,9 @@ export async function createWorld({ canvas, atlas, data, models, files, phone = 
   // ---------------------------------------------------------------- paint: paper, road and letters share one flat, sunlit material
   const film = atlas ? new THREE.VideoTexture(atlas) : null;
   if (film) { film.colorSpace = THREE.NoColorSpace; film.minFilter = THREE.LinearFilter; film.generateMipmaps = false; }
-  const tiles = [0, 1, 2, 3, 4, 5].map((k) => new THREE.Vector4((k % 3) / 3, k < 3 ? 0.5 : 0, 1 / 3, 1 / 2));
+  const N = PLACES.length, tiles = PLACES.map((_, k) => new THREE.Vector4((k % 4) / 4, k < 4 ? 0.5 : 0, 1 / 4, 1 / 2));      // the doors' film: four pictures above, three below (tools/sheetfilm.py)
   const shared = {
-    uShade: { value: new THREE.Color(0.50, 0.475, 0.555) }, uFilm: { value: film }, uTiles: { value: tiles }, uGlow: { value: new Float32Array(6).fill(1) },
+    uShade: { value: new THREE.Color(0.50, 0.475, 0.555) }, uFilm: { value: film }, uTiles: { value: tiles }, uGlow: { value: new Float32Array(N).fill(1) },
     uDoor: { value: PLACES.map(() => new THREE.Vector4()) }, uFoot: { value: PLACES.map(() => new THREE.Vector4(5, 1, 0, 0)) }, uTime: { value: 0 },
   };
   const paint = (opt = {}) => {
@@ -61,7 +61,7 @@ export async function createWorld({ canvas, atlas, data, models, files, phone = 
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog, { uColor: { value: lin(opt.color || '#ffffff') }, uSun: { value: 1 } }]),
       vertexShader: base.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN; varying vec3 vC;')
         .replace('#include <fog_vertex>', '#include <fog_vertex>\n vW = worldPosition.xyz; vN = normalize(mat3(modelMatrix) * objectNormal);\n #ifdef USE_COLOR\n vC = color;\n #else\n vC = vec3(1.0);\n #endif'),
-      fragmentShader: `uniform vec3 uColor; uniform vec3 uShade; uniform sampler2D uFilm; uniform vec4 uTiles[6]; uniform float uGlow[6]; uniform vec4 uDoor[6]; uniform vec4 uFoot[6];
+      fragmentShader: `uniform vec3 uColor; uniform vec3 uShade; uniform sampler2D uFilm; uniform vec4 uTiles[${N}]; uniform float uGlow[${N}]; uniform vec4 uDoor[${N}]; uniform vec4 uFoot[${N}];
         varying vec3 vW; varying vec3 vN; varying vec3 vC;
         #include <common>
         #include <fog_pars_fragment>
@@ -83,7 +83,7 @@ export async function createWorld({ canvas, atlas, data, models, files, phone = 
           float face = clamp(dot(n, L) / flatSun, 0., 1.35);          // the ground in full sun is exactly the colour it was given
           float lit = getShadowMask() * mix(face, 1., step(.98, n.y));
           vec3 glow = vec3(0.); float ao = 1.;
-          for (int i = 0; i < 6; i++) {
+          for (int i = 0; i < ${N}; i++) {
             vec2 q = vW.xz - uDoor[i].xy;
             if (dot(q,q) > 1600.) continue;
             vec2 r = vec2(dot(q, vec2(uDoor[i].w, -uDoor[i].z)), dot(q, vec2(uDoor[i].z, uDoor[i].w)));   // across, and out in front
@@ -121,11 +121,13 @@ export async function createWorld({ canvas, atlas, data, models, files, phone = 
 
   // ---------------------------------------------------------------- the doors
   const doors = PLACES.map((p, k) => {
-    const arm = arms[p.arm], c = arm.pos(p.door), d = arm.dir(p.door), g = new THREE.Group();
+    const arm = arms[p.arm], c = p.at || arm.pos(p.door), d = p.at ? [-Math.sin(p.yaw), -Math.cos(p.yaw)] : arm.dir(p.door), g = new THREE.Group();
     g.position.set(c[0], 0.0, c[1]); g.rotation.y = Math.atan2(-d[0], -d[1]);
     shared.uDoor.value[k].set(c[0], c[1], -d[0], -d[1]);
     scene.add(g);
-    return { k, g, arm, s: p.door, mid: SH.middle(k), dir: d, yaw: g.rotation.y };
+    // the way up to it: along its arm, or straight out from the middle; m metres before the door
+    const way = p.at ? { pos: (m) => [c[0] - d[0] * m, c[1] - d[1] * m], dir: () => d } : { pos: (m) => arm.pos(p.door + m), dir: (m) => arm.dir(p.door + m) };
+    return { k, g, arm, way, pin: p.pin, side: p.side || 0, tag: (p.side || 0) + (p.tag || 0), box: p.box, high0: p.high || 1.8, far: p.at ? 60 : arm.L - p.door - 0.5, s: p.door, mid: SH.middle(k), dir: d, yaw: g.rotation.y };
   });
   const holeMat = (k) => {
     const m = SH.middle(k), t = tiles[k];
@@ -171,15 +173,15 @@ export async function createWorld({ canvas, atlas, data, models, files, phone = 
     return { g, rim, inn, out };
   });
 
-  let W = 1, H = 1;
+  let W = 1, H = 1, off = [0, 0];
   const api = {
     renderer, scene, camera, arms, doors, board, sun, shared, parts, walker, THREE,
     size(w, h, dpr) { W = w; H = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); flatCam.left = -w / h; flatCam.right = w / h; flatCam.updateProjectionMatrix(); },
-    /** v: { eye, at, fov, sun: [azimuth, height] in degrees, span, walk: {k, m, side, phase}|null, holes: [6], exit: {k, open}|null, iris: {k, open, rim}|null, tall, fog: [near, far], t } */
+    /** v: { eye, at, fov, off: [x, y] the picture moved in the window by these shares of it, sun: [azimuth, height] in degrees, span, walk: {k, m, side, phase}|null, holes: [one for each door], exit: {k, open}|null, iris: {k, open, rim}|null, tall, fog: [near, far], t } */
     draw(v) {
       camera.position.copy(v.eye); camera.up.set(0, 1, 0); if (v.up) camera.up.copy(v.up); camera.lookAt(v.at);
       if (v.roll) camera.rotateZ(v.roll);
-      const near = clamp(v.eye.y * 0.09, 0.3, 30); if (camera.fov !== v.fov || Math.abs(camera.near - near) > 0.02) { camera.fov = v.fov; camera.near = near; camera.updateProjectionMatrix(); }      // from high up the near things are far, and the paint must not flicker
+      const near = clamp(v.eye.y * 0.09, 0.3, 30); const o = v.off || [0, 0]; if (camera.fov !== v.fov || Math.abs(camera.near - near) > 0.02 || o[0] !== off[0] || o[1] !== off[1]) { off = [...o]; camera.fov = v.fov; camera.near = near; if (o[0] || o[1]) camera.setViewOffset(W, H, -o[0] * W, -o[1] * H, W, H); else { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); } }      // from high up the near things are far, and the paint must not flicker
       scene.fog.near = v.fog[0]; scene.fog.far = v.fog[1];
       const az = v.sun[0] * Math.PI / 180, el = v.sun[1] * Math.PI / 180, dir = new V3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
       const c = v.focus || v.at, span = v.span || 60, cam = sun.shadow.camera;

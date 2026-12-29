@@ -1,5 +1,6 @@
-// The plain and its road: the studio's mark laid out at walking size, three arms of painted slabs, two games to an arm.
+// The plain and its road: the studio's mark laid out at walking size, three arms of painted slabs with two games to an arm, and the round slab in the middle with the seventh.
 import * as THREE from 'three';
+import { outline, middle } from './shapes.js';
 
 export const S = 2.4;              // metres for one unit of the mark
 export const HALF = 6;             // half the road's width: the mark's own stroke
@@ -28,11 +29,20 @@ const wrap = (pts) => {            // an arm as a curve measured in metres from 
 
 export function makeArms(mark) { return mark.map(wrap); }
 
-// where each game stands: its arm, and the metres from the middle to its door
+/*
+ * Where each game stands: its arm, the metres from the middle to its door, and the stretch of the arm painted in its colours (from `inn` to `out`).
+ * The Pearl stands apart, on the round slab in the middle that is the dot of the mark; its name lies on the arm that leaves toward the reader.
+ * In the map: `pin`, how far before the door its name stands (and the rolling pearl stops), `side`, how far to its right, `tag`, how much further aside only the name; `high`, how many times larger than in the walk the door is drawn (1.8 where nothing is said);
+ * `box`: the door as modelled, left, right, height, back, front, in its own metres (tools and the map's camera measure with it).
+ */
+export const DOT = 4.5 * S;        // the round slab's radius, as in the mark
+export const PHI = 11.5 * Math.PI / 180;       // the ring looks where the map is seen from
+const CAP = 9;                     // up to here the three arms are cut round, to fit the round slab
 export const PLACES = [
-  { arm: 0, door: 163 }, { arm: 0, door: 60 },
-  { arm: 1, door: 163 }, { arm: 1, door: 60 },
-  { arm: 2, door: 163 }, { arm: 2, door: 60 },
+  { arm: 1, door: 0, inn: CAP, out: 31, at: [0, 0], yaw: PHI, pin: 14, side: -13, high: 2.6, box: [-5, 4.8, 9.9, -0.5, 3.1] },
+  { arm: 0, door: 163, inn: 163, out: 1e9, pin: 13, side: 4, box: [-15.3, 12.2, 12.9, -3.7, 6.2] }, { arm: 1, door: 163, inn: 163, out: 1e9, pin: 8, box: [-14.6, 12.9, 18.3, -2.9, 2.7] },
+  { arm: 0, door: 76, inn: CAP, out: 161.8, pin: 8, box: [-8, 8, 12.2, -1.6, 2.1] }, { arm: 1, door: 76, inn: 31.3, out: 161.8, pin: 8, box: [-6.7, 6.7, 16.3, -2.9, 2.9] },
+  { arm: 2, door: 163, inn: 163, out: 1e9, pin: 9, side: 6, box: [-17.5, 2.8, 12, -2, 3.1] }, { arm: 2, door: 76, inn: CAP, out: 161.8, pin: 14, side: -6, tag: -12, box: [-9.5, 9.6, 12.6, -5.9, 5.9] },
 ];
 
 /* a slab: { from, to: metres before the door (from is the nearer to the walker), c: colour, art: [name, ...] } */
@@ -42,37 +52,43 @@ export const PAINT = {
   red: '#c01f2e', rose: '#e2596a', hedge: '#41552b', sky: '#7fb0d6',
   gold: '#e2a516', seal: '#c2371f', teal: '#0e5a58', sea: '#4fb7a0', amber: '#f0a03a', night: '#0b2a33',
   wheat: '#dcb15a', umber: '#6a3f1e', flame: '#f07a1c', blood: '#9f1420', yellow: '#ffd400',
+  deep: '#0b2a4a', ocean: '#107a8c', reef: '#37bcae', coral: '#f0553a', sand: '#e3c088', sun: '#ffc21a',
 };
 const C = PAINT;
 // from the door outward; the first entries lie at the door's foot, the words follow, then the road runs on in the game's colours
 export const ROADS = [
+  { // The Pearl: the round slab carries its waves
+    foot: [],
+    words: [line('the1', 5.6, C.chalk, C.ink), line('pearl', 8.6, C.ink, C.chalk)],
+    run: [[C.gold, 1.6], [C.chalk, 5], [C.ink, 2]], cap: C.seal,
+  },
+  { // Reefbreak
+    foot: [{ depth: 4.2, c: C.deep, art: ['sign', C.reef] }, { depth: 11, c: C.reef, art: ['swell', C.deep, C.chalk] }],
+    words: [line('reef', 6.8, C.chalk, C.deep), line('break', 7.4, C.coral, C.chalk)],
+    run: [[C.ocean, 10, ['swell', C.deep, C.chalk]], [C.sand, 4], [C.sun, 1.8], [C.coral, 1.8], [C.deep, 7], [C.reef, 9, ['swell', C.ocean, C.chalk]], [C.sand, 5]],
+  },
   { // Angels & Demons
-    foot: [{ depth: 4.2, c: C.ink, art: ['pips', 1, C.yellow] }, { depth: 2.4, c: C.ash }, { depth: 7.4, c: C.ash, art: ['finder', C.ink] }],
+    foot: [{ depth: 4.2, c: C.ink, art: ['sign', C.yellow] }, { depth: 2.4, c: C.ash }, { depth: 7.4, c: C.ash, art: ['finder', C.ink] }],
     words: [line('angels', 6.6, C.chalk, C.ink), line('and', 3.4, C.yellow, C.ink), line('demons', 6.6, C.ink, C.chalk)],
     run: [[C.ink, 5], [C.chalk, 5], [C.ink, 3], [C.ash, 8], [C.yellow, 1.6], [C.ink, 6]],
   },
   { // O Labirinto da Rainha
-    foot: [{ depth: 4.2, c: C.red, art: ['pips', 2, C.chalk] }, { depth: 11, c: C.chalk, art: ['check', C.red, 6, 5] }],
+    foot: [{ depth: 4.2, c: C.red, art: ['sign', C.chalk] }, { depth: 11, c: C.chalk, art: ['check', C.red, 6, 5] }],
     words: [line('labirinto', 7.4, C.red, C.chalk), line('rainha', 7.4, C.chalk, C.red)],
     run: [[C.hedge, 4], [C.chalk, 9, ['check', C.red, 6, 4]], [C.sky, 5], [C.red, 6], [C.chalk, 6, ['check', C.ink, 6, 3]]],
   },
-  { // The Pearl
-    foot: [{ depth: 4.2, c: C.ink, art: ['pips', 3, C.chalk] }, { depth: 10, c: C.chalk, art: ['waves', C.ink] }],
-    words: [line('the1', 5.6, C.chalk, C.ink), line('pearl', 8.6, C.ink, C.chalk)],
-    run: [[C.chalk, 8, ['waves', C.ink]], [C.gold, 3], [C.ink, 7], [C.seal, 2.4], [C.chalk, 10, ['waves', C.ink]]],
-  },
   { // The Wild Pendulum
-    foot: [{ depth: 4.2, c: C.night, art: ['pips', 4, C.amber] }, { depth: 11, c: C.sea, art: ['rings', C.teal] }],
+    foot: [{ depth: 4.2, c: C.night, art: ['sign', C.amber] }, { depth: 11, c: C.sea, art: ['rings', C.teal] }],
     words: [line('wild', 6.8, C.teal, C.amber), line('pendulum', 7.6, C.amber, C.night)],
     run: [[C.teal, 6], [C.sea, 9, ['rings', C.night]], [C.amber, 3], [C.night, 8]],
   },
   { // The Fourth Way
-    foot: [{ depth: 4.2, c: C.umber, art: ['pips', 5, C.wheat] }, { depth: 10, c: C.wheat, art: ['ways', C.umber, C.flame] }],
+    foot: [{ depth: 4.2, c: C.umber, art: ['sign', C.wheat] }, { depth: 10, c: C.wheat, art: ['ways', C.umber, C.flame] }],
     words: [line('fourth', 7.0, C.wheat, C.ink), line('way', 8.4, C.umber, C.wheat)],
     run: [[C.wheat, 7], [C.umber, 4], [C.flame, 2], [C.ink, 7], [C.wheat, 12, ['ways', C.umber, C.flame]]],
   },
   { // Shadow to Gold
-    foot: [{ depth: 4.2, c: C.blood, art: ['pips', 6, C.gold] }, { depth: 4, c: C.gold }, { depth: 3, c: C.blood }],
+    foot: [{ depth: 4.2, c: C.blood, art: ['sign', C.gold] }, { depth: 4, c: C.gold }, { depth: 3, c: C.blood }],
     words: [line('shadow', 6.2, C.ink, C.chalk), line('to', 3.8, C.chalk, C.ink), line('gold', 7.0, C.gold, C.ink)],
     run: [[C.ink, 9], [C.chalk, 7], [C.blood, 6], [C.gold, 9]],
   },
@@ -139,10 +155,17 @@ export function buildBoard(arms, letters) {
         for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if ((i + j) % 2 === 0)
           flatShape(rect(-w + 2 * w * i / nx, -w + 2 * w * (i + 1) / nx, depth * j / ny + (j ? 0 : BEVEL), depth * (j + 1) / ny - (j === ny - 1 ? BEVEL : 0)), [], m0, Y, k3);
       }
-      if (name === 'pips') {
-        const [n, hex] = a, k3 = lin(hex), g = 2.7, h = depth / 2, dy = depth * 0.27, r = 0.62, r2 = 0.62;
-        const spots = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [0, -1], [1, -1], [-1, 1], [0, 1], [1, 1]] }[n];
-        for (const [x, y] of spots) flatShape(disc(x * g, h + y * dy, r, r2), [], m0, Y, k3);
+      if (name === 'sign') {                              // the shape of the door that stands here, three times across its first slab
+        const k3 = lin(a[0]), g = middle(k), tall = depth * 0.72, f = Math.min(tall / g.h, 2.7 / g.w);
+        for (const x of [-3.7, 0, 3.7]) flatShape(outline(k).map(([u, v]) => [x + (u - g.x) * f, depth / 2 + (v - g.y) * tall / g.h]), [], m0, Y, k3);
+      }
+      if (name === 'swell') {                             // rows of sea with pointed crests, and a line of foam riding on each
+        const [k3, k4] = a.map(lin), n = 72, L = 2 * w / 3, rows = Math.max(1, Math.round((depth - 1.9) / 1.75)), step = (depth - 1.9) / rows;
+        for (let j = 0; j < rows; j++) {
+          const peak = (x) => 1 - Math.abs(Math.cos(Math.PI * (x / L + (j % 2) / 2))) ** 0.7, y0 = 0.3 + step * j;
+          const band = (lo, hi, kk) => { const o = []; for (let i = 0; i <= n; i++) { const x = -w + 2 * w * i / n, q = peak(x); o.push([x, y0 + q * 1.05 + lo(q)]); } for (let i = n; i >= 0; i--) { const x = -w + 2 * w * i / n, q = peak(x); o.push([x, y0 + q * 1.05 + hi(q)]); } flatShape(o, [], m0, Y, kk); };
+          band(() => 0, (q) => 0.5 + 0.22 * q, k3); band((q) => 0.62 + 0.22 * q, (q) => 0.74 + 0.34 * q, k4);
+        }
       }
       if (name === 'waves') {                             // the sea as the ink painters drew it
         const k3 = lin(a[0]), R = 2 * w / 5 / 2, rows = Math.floor(depth / (R * 0.9)) - 1;
@@ -176,7 +199,7 @@ export function buildBoard(arms, letters) {
     };
 
     // from the door outward
-    let m = 1.4;
+    let m = place.at ? CAP : 1.4;
     const put = (d) => {
       const near = m + d.depth;
       slab(near, m, d.c);
@@ -190,15 +213,42 @@ export function buildBoard(arms, letters) {
     };
     road.foot.forEach(put); const words0 = m; road.words.forEach(put); const words1 = m;
     // the rest of this half of the arm, to its outer end
-    const end = (k % 2 === 0 ? arm.L : (PLACES[k - 1].door - 1.2)) - place.door;
+    const end = Math.min(arm.L, place.out) - place.door;
     for (let i = 0; m < end - 1.2; i++) { const [c, d, art0] = road.run[i % road.run.length]; put({ depth: Math.min(d, end - m), c, art: Math.min(d, end - m) === d ? art0 : null }); }
-    // behind the door, toward the middle (the inner games) or to the next game's road
-    const back = k % 2 === 1 ? place.door - 9 : 0;
+    // behind the door, toward the middle (the inner games)
+    const back = place.door - place.inn;
     let b = -1.4;
     for (let i = 0; -b < back - 1; i++) { const [c, d, art0] = road.run[(i + 1) % road.run.length]; const dd = Math.min(d, back + b); slab(b, b - dd, c); if (art0 && dd === d) art(art0, b, dd); b -= dd + GAP; }
     return { words0, words1 };
   };
-  const spans = [0, 1, 2, 3, 4, 5].map(game);
+  const spans = PLACES.map((_, k) => game(k));
+
+  // ---- the middle: a round slab in ink with the sea drawn on it, and the first slab of each arm cut to its curve
+  const face = (a, b, c, d, n, k3) => {                  // four corners in either order, turned so that they look along n
+    const u = [0, 1, 2].map((i) => b[i] - a[i]), v = [0, 1, 2].map((i) => c[i] - a[i]), x = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2];
+    x > 0 ? quad(a, b, c, d, n, k3) : quad(d, c, b, a, n, k3);
+  };
+  const plate = (pts, hex) => {                          // a flat slab of any outline; pts are places on the plain
+    const k3 = lin(hex), side = k3.clone().multiplyScalar(0.72), v = pts.map(([x, z]) => new THREE.Vector2(x, z)), turn = THREE.ShapeUtils.area(v) > 0 ? 1 : -1;
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(v, [])) { const q = [a, b, c].map((i) => [pts[i][0], THICK, pts[i][1]]), up = (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]); up > 0 ? tri(q[0], q[1], q[2], [0, 1, 0], k3) : tri(q[0], q[2], q[1], [0, 1, 0], k3); }
+    pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = [(q[1] - p[1]) / l * turn, 0, -(q[0] - p[0]) / l * turn], e = [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], THICK, q[1]], [p[0], THICK, p[1]]]; if (l > 1e-4) face(...e, n, side); });
+  };
+  const round = (r, a0 = 0, a1 = Math.PI * 2, n = 120) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  plate(round(DOT), C.ink);
+  { // the ink painters' sea, for whoever looks from where the map is seen
+    const k3 = lin(C.chalk), f = [-Math.sin(PHI), -Math.cos(PHI)], r = [Math.cos(PHI), -Math.sin(PHI)], R = 1.72, lim = DOT - 0.55, th = 0.17, put = (x, y) => [r[0] * x + f[0] * y, THICK + 0.012, r[1] * x + f[1] * y];
+    for (let j = -8; j <= 7; j++) for (let i = -5; i <= 5; i++) for (const q of [1, 0.7, 0.4]) {
+      const cx = R * 2 * i + (j & 1 ? R : 0), cy = R * 0.9 * j, n = 22, P = (t, w) => { const g = Math.PI * t / n; return [cx + Math.cos(g) * (R * q - w), cy + Math.sin(g) * (R * q - w)]; };
+      for (let t = 0; t < n; t++) { const e = [P(t, 0), P(t + 1, 0), P(t + 1, th), P(t, th)]; if (e.every(([x, y]) => x * x + y * y < lim * lim)) face(...e.map((c) => put(...c)), [0, 1, 0], k3); }
+    }
+  }
+  arms.forEach((arm, i) => {
+    const k = PLACES.findIndex((p) => p.arm === i && p.inn === CAP), X = HALF - 0.12, r0 = DOT + GAP, S1 = CAP - GAP;
+    const at = (x, s) => { const p = arm.pos(Math.max(s, 0)), d = arm.dir(Math.max(s, 0.5)), e = Math.min(s, 0); return [p[0] - d[1] * x - d[0] * e, p[1] + d[0] * x - d[1] * e]; };      // x across, s out from the middle; before the arm begins it runs on straight
+    const edge = (x) => { let s = S1; while (s > -14 && Math.hypot(...at(x, s)) > r0) s -= 0.05; const o = []; for (let j = 0; j <= 10; j++) o.push(at(x, s + (S1 - s) * j / 10)); return o; };
+    const l = edge(-X), q = edge(X), a0 = Math.atan2(q[0][1], q[0][0]); let a1 = Math.atan2(l[0][1], l[0][0]); while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI; while (a1 - a0 < -Math.PI) a1 += 2 * Math.PI;
+    plate([...l, ...q.reverse(), ...round(r0, a0, a1, 24).slice(1)], ROADS[k].cap || ROADS[k].run[0][0]);
+  });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));

@@ -1,5 +1,5 @@
 /*
- * The page. Scrolling walks a road: out of the newest game's footage, up over the whole road (the menu), down to each
+ * The page. Scrolling walks a road: out of The Pearl's footage, up over the whole road (the menu), down to each
  * door and through it into that game's footage, and at the end up again until the road is the studio's mark.
  * The footage are ordinary videos lying behind the live place; the place has holes in it. See ../../DESIGN.md.
  */
@@ -15,9 +15,10 @@ const hasGL = () => { try { return !!document.createElement('canvas').getContext
 const plain = calm || Q.has('plain') || !hasGL();
 if (plain) html.classList.add('plain');
 // the live place's own files are asked for at once, side by side, so that the road is there when somebody scrolls straight away
-else for (const u of ['vendor/three/build/three.core.min.js', 'vendor/three/build/three.module.min.js', 'vendor/three/min/loaders/GLTFLoader.js', 'src/world.js', 'src/flight.js', 'src/doors.js', 'src/board.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: u }));
+else for (const u of ['vendor/three/build/three.core.min.js', 'vendor/three/build/three.module.min.js', 'vendor/three/min/loaders/GLTFLoader.js', 'src/world.js', 'src/flight.js', 'src/doors.js', 'src/board.js', 'src/roll.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: u }));
 
-let W = 1, H = 1, vh = 1, aspect = 1, L = null, world = null, flight = null, cover = [], cur = scrollY, busy = false, hot = -1, inFilm = -1;
+const N = GAMES.length, kOf = (id) => GAMES.findIndex((g) => g.id === id);
+let W = 1, H = 1, vh = 1, aspect = 1, area = [0, 0, 1, 1], L = null, world = null, flight = null, cover = [], cur = scrollY, busy = false, hot = -1, inFilm = -1;
 const small = () => innerWidth <= 820;
 
 /* ------------------------------------------------------------------ the lie of the page, measured */
@@ -30,6 +31,7 @@ function measure() {
   L = { hold, sec, out: end0 - 0.62 * vh, map0: m0 - (small() ? 0.35 : 0.25) * vh, map1: m1 - 1.2 * vh, menu: m0, studio: st, end: document.documentElement.scrollHeight - vh,
     from: sec.map((y, k) => (k < 1 ? 0 : k === 1 ? m1 - 0.05 * vh : y - 0.8 * vh)), door: hold.map((y) => y - 0.3 * vh), play: leaves.map((l) => top(l) + $('.words', l).offsetTop) };
   L.from.push(st - 0.8 * vh);
+  const side = $('.menu__side'), g = side.offsetLeft; area = small() ? [10, 14, W - 10, top(side) - m0 - (vh - H) - 18] : [g + side.offsetWidth + g, 26, W - g, H - 26];      // what the list leaves free for the map
   // the mark stands above the last words; where the window is too short for both, it is whole a little earlier and the words then slide over it
   const said = top($('.end__say')) - (vh - H); L.free = (said - L.end) / H; L.done = L.end; if (small() && L.free < 0.36) { L.free = 0.46; L.done = Math.min(L.end, said - L.free * H); }
 }
@@ -95,26 +97,35 @@ async function sheet(name) {
 }
 const go = (y) => { scrollTo({ top: y, behavior: 'instant' }); cur = scrollY; if (!plain) frame(performance.now(), true); };
 
-/* ------------------------------------------------------------------ the die */
-const die = $('#die'), roll = $('#roll'), say = $('#roll-say'), FACE = { 1: [0, 0], 6: [0, 180], 2: [0, -90], 5: [0, 90], 3: [-90, 0], 4: [90, 0] }; let turns = 0, last = 1;
+/* ------------------------------------------------------------------ the pearl: it rolls out over the map and stops at a game that can be played */
+const roll = $('#roll'), say = $('#roll-say'), pearl = $('#pearl'), SAY = say.textContent, open = GAMES.map((g, k) => ($('a.play', leaves[k]) ? k : -1)).filter((k) => k >= 0);
+let last = 0, rolling = null, throwing = null, heat = () => {};
 roll.addEventListener('click', async () => {
-  if (busy) return; let n; do n = 1 + Math.floor(Math.random() * 6); while (n === last); last = n; turns += 2;
-  const [x, y] = FACE[n]; prime(n - 1); die.style.transition = calm ? 'none' : 'transform 1.15s cubic-bezier(.2,.75,.25,1)'; die.style.transform = `rotateX(${x + turns * 360}deg) rotateY(${y + turns * 360}deg)`;
-  await wait(calm ? 0 : 1150); say.textContent = `${n}: ${name(n - 1)}`; await wait(520); if (plain) sections[n - 1].scrollIntoView(); else await enter(n - 1);
-  say.textContent = 'Roll the die, play that one';
+  if (busy) return; let k; do k = open[Math.floor(Math.random() * open.length)]; while (k === last || k === 0); last = k; prime(k);
+  if (calm) { say.textContent = name(k); await wait(700); sections[k].scrollIntoView(); say.textContent = SAY; return; }
+  if (plain || !throwing) {                         // no map to roll over: it rolls along its own slab
+    pearl.classList.add('is-rolling'); await wait(1300); say.textContent = name(k); await wait(600); sections[k].scrollIntoView(); pearl.classList.remove('is-rolling'); say.textContent = SAY; return;
+  }
+  busy = true; heat(-1); roll.classList.add('is-away');
+  if (small()) { scrollTo({ top: L.menu, behavior: 'smooth' }); await wait(520); }      // on a phone the map stands above the list
+  say.textContent = 'Rolling'; await wait(120);
+  if (throwing.start(k)) {
+    rolling = { u: 0, k }; await each(throwing.seconds * 1000, (u) => { rolling.u = u; }); say.textContent = name(k); heat(k); await wait(720);
+  }
+  busy = false; await enter(k); throwing.stop(); rolling = null; heat(-1); roll.classList.remove('is-away'); say.textContent = SAY;
 });
 
 /* ------------------------------------------------------------------ links that move about the page */
-const OLD = { 'the-one-pearl': 2, 'the-ember': 3, 'the-lantern': 4, 'the-vessel': 5 }, placeNamed = { games: () => L.menu + (small() ? 0 : 2), studio: () => L.studio + 0.75 * vh, contact: () => L.end, top: () => 0 };
+const OLD = { 'the-one-pearl': 'the-pearl', 'the-ember': 'the-wild-pendulum', 'the-lantern': 'the-fourth-way', 'the-vessel': 'shadow-to-gold' }, placeNamed = { games: () => L.menu + (small() ? 0 : 2), studio: () => L.studio + 0.75 * vh, contact: () => L.end, top: () => 0 };
 if (!plain) {
   addEventListener('click', (e) => {
     const a = e.target.closest?.('a[data-go], a[data-to], a.skip'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault();
     if (a.dataset.go) enter(+a.dataset.go); else sheet(a.dataset.to || 'games');
   });
-  const heat = (k) => { hot = k; $$('.row').forEach((r, i) => r.classList.toggle('is-hot', i === k)); $$('.pin').forEach((r, i) => r.classList.toggle('is-hot', i === k)); if (k >= 0) prime(k); };
-  for (const el of $$('.row, .pin')) { const k = +el.dataset.go; el.addEventListener('pointerenter', () => heat(k)); el.addEventListener('pointerleave', () => heat(-1)); el.addEventListener('focus', () => heat(k)); el.addEventListener('blur', () => heat(-1)); }
-  canvas.addEventListener('pointermove', (e) => { const k = onMap ? doorAt(e.clientX, e.clientY - canvas.offsetTop) : -1; if (k !== hot) heat(k); canvas.style.cursor = k >= 0 ? 'pointer' : ''; });
-  canvas.addEventListener('pointerleave', () => heat(-1));
+  heat = (k) => { hot = k; $$('.row').forEach((r, i) => r.classList.toggle('is-hot', i === k)); $$('.pin').forEach((r, i) => r.classList.toggle('is-hot', i === k)); if (k >= 0) prime(k); };
+  for (const el of $$('.row, .pin')) { const k = +el.dataset.go, on = () => { if (!busy) heat(k); }, off = () => { if (!busy) heat(-1); }; el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off); el.addEventListener('focus', on); el.addEventListener('blur', off); }
+  canvas.addEventListener('pointermove', (e) => { if (busy) return; const k = onMap ? doorAt(e.clientX, e.clientY - canvas.offsetTop) : -1; if (k !== hot) heat(k); canvas.style.cursor = k >= 0 ? 'pointer' : ''; });
+  canvas.addEventListener('pointerleave', () => { if (!busy) heat(-1); });
   canvas.addEventListener('click', (e) => { const k = onMap ? doorAt(e.clientX, e.clientY - canvas.offsetTop) : -1; if (k >= 0) enter(k); });
 }
 
@@ -132,26 +143,28 @@ function boxOf(k) {
 /** The film lies behind the opening and keeps its size with it, until both fill the window. */
 function rectOf(k) {
   const b = boxOf(k), s = Math.min(1, Math.max((b.x1 - b.x0) / W, (b.y1 - b.y0) / H) * 1.03), put = (mid, full) => clamp(mid - (full * s) / 2, Math.min(0, full - full * s), Math.max(0, full - full * s));
+  // The Pearl's upright film has its picture in the upper half, over still water: the ring takes the film along by its upper edge, so that the picture stays in it
+  if (!k && films[0].videoHeight > films[0].videoWidth) { const y = Math.max(0, b.y0 - (b.y1 - b.y0) * 0.015); return s >= 1 && !y ? null : { s, x: put((b.x0 + b.x1) / 2, W), y }; }
   return s >= 1 ? null : { s, x: put((b.x0 + b.x1) / 2, W), y: put((b.y0 + b.y1) / 2, H) };
 }
 
-let stir = [0, 0, 0, 0, 0, 0], sway = 0, wantSway = 0, t0 = performance.now(), before = t0, slow = 0, was = 0, settled = false, dpr = 1, full = 1, sheetFilm = null;
+let stir = GAMES.map(() => 0), sway = 0, wantSway = 0, t0 = performance.now(), before = t0, slow = 0, was = 0, settled = false, dpr = 1, full = 1, sheetFilm = null;
 addEventListener('pointermove', (e) => { wantSway = (e.clientX / innerWidth) * 2 - 1; }, { passive: true });
 
 /** What there is to see at y: a view of the place, the film behind it, and whether we are inside a game. */
 function sight(y, t) {
   const F = flight;
-  for (let k = 0; k < 6; k++) if (y >= (k ? L.door[k] : -1e9) && y < (k ? L.from[k + 1] : L.out)) return { inside: k };
+  for (let k = 0; k < N; k++) if (y >= (k ? L.door[k] : -1e9) && y < (k ? L.from[k + 1] : L.out)) return { inside: k };
   if (y < L.map0) { const u = (y - L.out) / (L.map0 - L.out), v = F.between(F.walk(0, 1 - smooth(u, 0, 0.6) * 0.86, t, 44, 2.4), F.map(sway, stir, t), clamp((u - 0.44) / 0.56)); v.open = 0.3 + 0.7 * smooth(u, 0.12, 0.6); return { v, film: v.holes[0] > 0 ? 0 : -1, map: u > 0.97 }; }
   if (y < L.map1) return { v: F.map(sway + (y - (L.map0 + L.map1) / 2) / (L.map1 - L.map0) * 0.5, stir, t), film: -1, map: true };
   if (y < L.from[1]) { const u = (y - L.map1) / (L.from[1] - L.map1); return { v: F.between(F.walk(1, 0, t), F.map(sway + 0.25, stir, t), 1 - u), film: -1, map: u < 0.1 }; }
-  for (let k = 1; k < 6; k++) if (y < L.door[k]) {
+  for (let k = 1; k < N; k++) if (y < L.door[k]) {
     const a = L.from[k], hold = k > 1 ? 0.4 * vh : 0, v = F.walk(k, clamp((y - a - hold) / (L.door[k] - a - hold)), t); let film = v.holes[k] > 0 ? k : -1;
     if (k > 1) { const e = clamp((y - a) / (0.55 * vh)); if (e < 1) { v.exit = opening(k, e); film = k - 1; } }
     return { v, film, rect: film === k };
   }
-  const a = L.from[6], v = F.rise(clamp((y - a) / (L.done - a)), t, L.free), e = clamp((y - a) / (0.55 * vh)); if (e < 1) v.exit = opening(2, e);
-  return { v, film: e < 1 ? 5 : -1, end: y > L.done - 0.35 * vh };
+  const a = L.from[N], v = F.rise(clamp((y - a) / (L.done - a)), t, L.free), e = clamp((y - a) / (0.55 * vh)); if (e < 1) v.exit = opening(0, e);
+  return { v, film: e < 1 ? N - 1 : -1, end: y > L.done - 0.35 * vh };
 }
 const opening = (k, e) => { const c = cover[k], g = Math.pow(0.03, 1 - smooth(e) * 0.6 - e * 0.4); return { k, open: c.s * 1.05 * g, x: c.x * e, y: c.y * e }; };
 
@@ -166,16 +179,17 @@ function frame(now, once) {
   const s = world ? sight(cur, t) : { inside: cur < L.out ? 0 : near(cur) };
   inFilm = s.inside ?? -1; onMap = !!s.map;
   html.classList.toggle('sees-world', !!s.v); html.classList.toggle('sees-map', onMap); html.classList.toggle('sees-end', !!s.end);
-  const here = s.inside ?? (cur > L.from[1] && cur < L.from[6] ? L.from.findIndex((a, k) => cur < (L.from[k + 1] ?? 1e9)) : -1);
+  const here = s.inside ?? (cur > L.from[1] && cur < L.from[N] ? L.from.findIndex((a, k) => cur < (L.from[k + 1] ?? 1e9)) : -1);
   if (here !== sign) { sign = here; signs.forEach((a, i) => { if (i === here) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); }
   reelbar(busy ? -1 : inFilm);
-  if (!s.v) { show(s.inside); if (sheetFilm && !sheetFilm.paused) sheetFilm.pause(); if (world && s.inside < 5 && films[s.inside].currentTime > 1.5) prime(s.inside + 1); return; }
+  if (!s.v) { show(s.inside); if (sheetFilm && !sheetFilm.paused) sheetFilm.pause(); if (world && s.inside < N - 1 && films[s.inside].currentTime > 1.5) prime(s.inside + 1); return; }
   if (cinema.open || document.hidden) return;
   if (sheetFilm && sheetFilm.paused && !calm) sheetFilm.play().catch(() => {});
-  const c0 = performance.now(); world.draw(s.v);
+  if (rolling && throwing) { const [x, z] = throwing.step(rolling.u); s.v.rolling = true; stir.forEach((_, i) => { const p = world.doors[i].g.position, d = Math.hypot(p.x - x, p.z - z); if (i && d < 26) stir[i] = Math.max(stir[i], 1 - d / 26); }); }      // the doors it passes feel it
+  world.draw(s.v);
   show(s.film, s.rect || (s.film === 0 && s.v.holes[0] > 0) ? rectOf(s.film) : null);
   if (onMap) {
-    spots = world.doors.map((d) => { const b = boxOf(d.k), p = d.g.position; const [px, py] = spot(P.clone().set(p.x + Math.sin(d.g.rotation.y) * 3, 0, p.z + Math.cos(d.g.rotation.y) * 3)); return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, rx: Math.max(46, (b.x1 - b.x0) * 1.1), ry: Math.max(46, (b.y1 - b.y0) * 0.95), px, py }; });
+    spots = world.doors.map((d) => { const b = boxOf(d.k), p = d.g.position; const [px, py] = spot(P.clone().set(p.x + Math.sin(d.g.rotation.y) * d.pin + Math.cos(d.g.rotation.y) * d.tag, 0, p.z + Math.cos(d.g.rotation.y) * d.pin - Math.sin(d.g.rotation.y) * d.tag)); return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, rx: Math.max(46, (b.x1 - b.x0) * 1.1), ry: Math.max(46, (b.y1 - b.y0) * 0.95), px, py }; });
     $$('.pin').forEach((el, k) => { el.style.transform = `translate(${spots[k].px.toFixed(1)}px,${spots[k].py.toFixed(1)}px) translate(-50%,10px)`; });
   }
   if (s.end) { const [x, y2] = spot(s.v.here); $('#here').style.transform = `translate(${x.toFixed(1)}px,${y2.toFixed(1)}px) translate(-12px,-38px)`; }
@@ -185,19 +199,20 @@ function frame(now, once) {
     if (slow > 27 && now - sized > 1500) { if (was && slow > was * 0.88) { dpr = full; settled = true; resize(); } else if (dpr > 0.8) { was = slow; dpr *= 0.82; resize(); } else settled = true; }
   }
 }
-const near = (y) => { let k = 0; for (let i = 0; i < 6; i++) if (y > L.sec[i] - vh * 0.5) k = i; return k; };
+const near = (y) => { let k = 0; for (let i = 0; i < N; i++) if (y > L.sec[i] - vh * 0.5) k = i; return k; };
 let sized = 0;
-function resize() { if (!world) return; sized = performance.now(); slow = 16; world.size(W, H, dpr); flight.size(aspect); cover = GAMES.map((_, k) => { const f = flight.fits[k], m = middle(k), big = Math.max(m.w, m.h), s = big / (2 * f.h); return { s, x: -((f.x - m.x) * 2 / big) * s, y: -((f.y - m.y) * 2 / big) * s }; }); }
+function resize() { if (!world) return; sized = performance.now(); slow = 16; world.size(W, H, dpr); flight.size(W, H, area); cover = GAMES.map((_, k) => { const f = flight.fits[k], m = middle(k), big = Math.max(m.w, m.h), s = big / (2 * f.h); return { s, x: -((f.x - m.x) * 2 / big) * s, y: -((f.y - m.y) * 2 / big) * s }; }); }
 
 async function raise() {
-  const files = [1, 2, 3, 4, 5, 6].map((k) => fetch(`assets/models/d${k}${small() ? 's' : ''}.glb`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
-  const [THREE, { GLTFLoader }, { createWorld }, { makeFlight }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'), import('./world.js'), import('./flight.js')]);
+  const files = GAMES.map((g) => fetch(`assets/models/d${g.door}${small() ? 's' : ''}.glb`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  const [THREE, { GLTFLoader }, { createWorld }, { makeFlight }, R] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'), import('./world.js'), import('./flight.js'), import('./roll.js')]);
   const j = (u) => fetch(u).then((r) => r.json()), [mark, letters, walker] = await Promise.all([j('assets/data/mark.json'), j('assets/data/letters.json'), new GLTFLoader().loadAsync('assets/models/walker.glb')]);
   const v = sheetFilm = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto', src: small() ? 'assets/video/sheet-s.mp4' : 'assets/video/sheet.mp4' }); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1'; document.body.append(v);
   P = new THREE.Vector3(); const w = await createWorld({ canvas, atlas: v, data: { mark, letters }, models: { walker }, files, phone: small() });
   const area = W * H, top = small() ? 1.7e6 : 4.2e6; dpr = Q.get('dpr') ? +Q.get('dpr') : Math.min(devicePixelRatio || 1, small() ? 2 : 1.75, Math.sqrt(top / area));
   full = dpr; world = w; flight = makeFlight(w); resize(); await w.parts.put(0); w.draw(flight.walk(0, 0.4, 0)); html.classList.add('is-live'); window.__w = w;
-  for (let k = 1; k < 6; k++) { await wait(30); await w.parts.put(k); }
+  throwing = R.makeRoll(w);
+  for (let k = 1; k < N; k++) { await wait(30); await w.parts.put(k); }
   window.__ready = true;
 }
 
@@ -205,7 +220,7 @@ async function raise() {
 async function begin() {
   if (document.fonts) await Promise.race([wait(2500), Promise.all([document.fonts.load('850 40px Anybody'), document.fonts.load('500 16px Archivo')]).catch(() => {})]);
   html.classList.add('is-fit'); measure(); measure();
-  const hash = decodeURIComponent(location.hash.slice(1)), k = OLD[hash] ?? GAMES.findIndex((g) => g.id === hash);
+  const hash = decodeURIComponent(location.hash.slice(1)), k = kOf(OLD[hash] ?? hash);
   let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const w0 = W, rel = L ? inFilm : -1; measure(); resize(); if (!plain && rel > 0 && w0 !== W) go(placeOf(rel)); }); });
   if (plain) {
     const io = new IntersectionObserver((es) => { for (const e of es) { const f = e.target; if (e.isIntersecting && !calm && !by.hand) { prime(films.indexOf(f)); f.play().catch(() => {}); } else f.pause(); } }, { threshold: 0.25 });
@@ -224,5 +239,5 @@ async function begin() {
   await Promise.race([ready(films[Math.max(k, 0)], 1600), wait(1600)]);
   try { await raise(); } catch (e) { console.error(e); html.classList.add('plain'); html.classList.remove('sees-world'); measure(); location.replace(location.pathname + '?plain' + location.hash); }
 }
-window.__s = { enter, sheet, get L() { return L; }, get cur() { return cur; }, go, placeOf };
+window.__s = { enter, sheet, get rolling() { return rolling; }, get throwing() { return throwing; }, heat: (k) => heat(k), /* the pearl held still on its way to door k */ hold(k, u) { if (k < 0) { throwing.stop(); rolling = null; return; } if (!rolling || rolling.k !== k) throwing.start(k); for (let i = 0; i <= 60; i++) throwing.step(u * i / 60); rolling = { u, k }; go(L.menu + 4); }, get L() { return L; }, get cur() { return cur; }, go, placeOf };
 begin();
