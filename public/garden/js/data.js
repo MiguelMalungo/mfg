@@ -152,7 +152,7 @@ window.GARDEN = {
         <p>It's the first of the games where you see who you are. You guide the prince through paintings in ink and wash, from his father's palace down to the sea, where a serpent lies around the pearl. On the dark roads the sleepers come after him and take his strength; he runs, jumps, and drinks from bottles that say &ldquo;know yourself&rdquo;. Nobody fights, nobody dies, and the serpent is put to sleep with three names. Seven chapters, following the poem.</p>
         <div class="vids">
           <a class="play-card" href="/the_pearl" target="_blank" rel="noopener">
-            <img class="play-card__bg" src="/garden/assets/games-pearl-play.webp" alt="" loading="lazy" />
+            <video class="play-card__bg" src="/garden/assets/games-pearl.mp4" poster="/garden/assets/games-pearl-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
             <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
             <span class="play-card__title">The Pearl</span>
             <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
@@ -200,7 +200,7 @@ window.GARDEN = {
         <p>The game hangs that pendulum in a teal chamber. Nine pieces on its ledges each open a world — a plain where sound draws in sand, a pond where every shard holds the whole, a watch that stops. You do two things: tune a note, and rest. Each world closes on a field note that says what is physics and what is Bentov's leap.</p>
         <div class="vids">
           <a class="play-card" href="/thewildpendulum" target="_blank" rel="noopener">
-            <img class="play-card__bg" src="/garden/assets/games-wild-pendulum-play.webp" alt="" loading="lazy" />
+            <video class="play-card__bg" src="/garden/assets/games-wild-pendulum.mp4" poster="/garden/assets/games-wild-pendulum-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
             <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
             <span class="play-card__title">The Wild Pendulum</span>
             <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
@@ -218,7 +218,7 @@ window.GARDEN = {
             <span class="play-card__btn">Watch on Instagram ↗&#xFE0E;</span>
           </a>
           <a class="play-card" href="/the4thway" target="_blank" rel="noopener">
-            <img class="play-card__bg" src="/garden/assets/games-fourth-way-play.webp" alt="" loading="lazy" />
+            <video class="play-card__bg" src="/garden/assets/games-fourth-way.mp4" poster="/garden/assets/games-fourth-way-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
             <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
             <span class="play-card__title">The Fourth Way</span>
             <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
@@ -239,7 +239,7 @@ window.GARDEN = {
         <p>All three levels are playable now, in the browser: the house, the water under it, and the fire below that. You start in the corridor, at its wall of masks. Take the black ones, one at a time, and face what each becomes. Here is the way in; the trailer is on <a class="ext" href="https://www.instagram.com/reel/DfpUWdFI_yB/" target="_blank" rel="noopener noreferrer">Instagram ↗&#xFE0E;</a></p>
         <div class="vids">
           <a class="play-card" href="/shadow2gold" target="_blank" rel="noopener">
-            <img class="play-card__bg" src="/garden/assets/games-shadow-trailer.webp" alt="" loading="lazy" />
+            <video class="play-card__bg" src="/garden/assets/games-shadow-to-gold.mp4" poster="/garden/assets/games-shadow-to-gold-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
             <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
             <span class="play-card__title">Shadow to Gold</span>
             <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
