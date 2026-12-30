@@ -351,7 +351,7 @@
   if (reduced) {
     loader.remove();
     heroIntro();
-    openFromHash();
+    queueMicrotask(openFromHash); // once the rest of this script is set up: it needs overlayOpen
   } else {
     const counter = { v: 0 };
     gsap.set(".hero .ch", { yPercent: 115 });
