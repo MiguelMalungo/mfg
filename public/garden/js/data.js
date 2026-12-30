@@ -225,14 +225,6 @@ window.GARDEN = {
             <span class="play-card__note">In the browser · best with a mouse and sound</span>
           </a>
         </div>
-        <p>From it, the bonus episode on the Diamond Body — three foods, four bodies; fuel, light, fire.</p>
-        <div class="vids">
-          <video class="vid" src="/garden/assets/games-diamond-body.mp4" poster="/garden/assets/games-diamond-body-poster.webp" muted loop playsinline preload="none"></video>
-        </div>
-        <figure>
-          <a href="/garden/assets/games-fourth-way-map.webp" target="_blank" rel="noopener noreferrer" class="fig__zoom"><img src="/garden/assets/games-fourth-way-map.webp" alt="Infographic: The Fourth Way, Gurdjieff's alchemy of conscious evolution — the four bodies of man, the three forms of nourishment, and the three laws of transformation" loading="lazy" /></a>
-          <figcaption>The philosophy behind the game: Gurdjieff's four bodies, three foods and three laws, on one page. <a class="ext" href="/garden/assets/games-fourth-way-map.webp" target="_blank" rel="noopener noreferrer">Full size ↗&#xFE0E;</a></figcaption>
-        </figure>
         <h3>Shadow to Gold</h3>
         <p>The old alchemical idea that Jung read as psychology — that the darkest material in you is where the gold is. Dreams, the shadow, and soul alchemy. <a class="ext" href="https://www.instagram.com/reel/DfZT3HqIL7U/" target="_blank" rel="noopener noreferrer">The series on Instagram ↗&#xFE0E;</a></p>
         <p>In the game you wake at night in the house you've always lived in, and notice a door that was never there. Something follows you through the house, and it has your shape. You can't fight it and you can't outrun it: the only thing that works is to turn around and look. Your only light is a sealed glass vessel in your hand, and what moves inside it turns from black to white to red to gold. Each floor down is older than the one above it, the way Jung dreamed his own house, and going down is going in.</p>
@@ -246,20 +238,9 @@ window.GARDEN = {
             <span class="play-card__note">In the browser · best with a mouse and sound</span>
           </a>
         </div>
-        <p>And its last episode, the alchemy itself — nigredo, albedo, rubedo.</p>
-        <div class="vids">
-          <video class="vid" src="/garden/assets/games-alchemy.mp4" poster="/garden/assets/games-alchemy-poster.webp" muted loop playsinline preload="none"></video>
-        </div>
-        <figure>
-          <a href="/garden/assets/games-shadow-map.webp" target="_blank" rel="noopener noreferrer" class="fig__zoom"><img src="/garden/assets/games-shadow-map.webp" alt="Infographic: the mechanics of shadow integration — personal and archetypal shadow, three integration techniques, and the alchemical stages nigredo, albedo and rubedo" loading="lazy" /></a>
-          <figcaption>The philosophy behind the game: the shadow, projection, dreams, and the alchemy that turns them to gold. <a class="ext" href="/garden/assets/games-shadow-map.webp" target="_blank" rel="noopener noreferrer">Full size ↗&#xFE0E;</a></figcaption>
-        </figure>
         <h2>A museum to walk through</h2>
         <p>Before the studio, there was this. An interactive, gamified museum app for digital art and NFTs. The idea: collectors and artists should be able to walk through their own work, not scroll past it. I built it alongside <a class="wl" data-note="blend">Serenity</a> — both came out of the same period of playing with AI as a collaborator rather than as a tool. <a class="ext" href="https://influc.my.canva.site/mfg" target="_blank" rel="noopener noreferrer">Open the museum ↗&#xFE0E;</a></p>
         <p>The same instinct on a phone: a gallery you walk through in first person.</p>
-        <div class="vids">
-          <video class="vid vid--wide" style="--ar: 960 / 444" src="/garden/assets/games-walk.mp4" poster="/garden/assets/games-walk-poster.webp" muted loop playsinline preload="none"></video>
-        </div>
         <p>If you'd like your own version — your collection, your space — <a class="ext" href="/contact">get in touch</a>.</p>
         <h2>A game in the gallery</h2>
         <p>An art game, set in a gallery. Each round a clue describes an artist — the Spaniard who co-founded Cubism and painted <em>Guernica</em>; the Russian who wrote <em>Concerning the Spiritual in Art</em> — and you play against the clock to get it right. When you do, the screen shouts <em>Right on!!!</em></p>
