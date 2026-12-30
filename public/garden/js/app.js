@@ -507,13 +507,21 @@
   // Ambient clips: they play, muted and looping, only while they're on
   // screen — so a note that's scrolled past isn't quietly burning bandwidth.
   // With reduced motion the user gets controls and nothing moves on its own.
+  // The footage behind a play card never becomes a player: the card is a
+  // link, so where the footage can't move, its poster simply stays.
   let vidObserver = null;
   function setupAmbientVideo() {
-    const vids = [...article.querySelectorAll("video.vid")];
+    const vids = [...article.querySelectorAll("video.vid, video.play-card__bg")];
     if (!vids.length) return;
 
+    const asPlayer = (v) => {
+      if (v.matches(".play-card__bg")) return;
+      v.classList.add("vid--manual");
+      v.controls = true;
+    };
+
     if (reduced) {
-      vids.forEach((v) => { v.classList.add("vid--manual"); v.controls = true; v.preload = "metadata"; });
+      vids.forEach((v) => { asPlayer(v); if (v.controls) v.preload = "metadata"; });
       return;
     }
 
@@ -524,11 +532,7 @@
         if (!e.isIntersecting) { v.pause(); return; }
         // AbortError just means it scrolled back out mid-play — only a real
         // autoplay refusal should hand the clip back to the user as a player.
-        v.play().catch((err) => {
-          if (err.name !== "NotAllowedError") return;
-          v.classList.add("vid--manual");
-          v.controls = true;
-        });
+        v.play().catch((err) => { if (err.name === "NotAllowedError") asPlayer(v); });
       }),
       { root: noteScroll, threshold: 0.4 }
     );
@@ -589,7 +593,7 @@
     overlayOpen = false;
     if (push && location.hash) history.pushState({}, "", location.pathname);
     vidObserver?.disconnect();
-    article.querySelectorAll("video.vid").forEach((v) => v.pause());
+    article.querySelectorAll("video").forEach((v) => v.pause());
     const done = () => {
       note.classList.remove("note--open");
       note.setAttribute("aria-hidden", "true");

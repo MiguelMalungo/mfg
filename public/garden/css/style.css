@@ -628,6 +628,10 @@ main { position: relative; z-index: 1; }
   object-fit: cover; z-index: 0;
   transition: transform 1.2s var(--ease-out);
 }
+/* a card can hold moving footage of its game instead of a still. It is part
+   of the link: taps go through it, and iOS draws no play button of its own */
+video.play-card__bg { pointer-events: none; }
+video.play-card__bg::-webkit-media-controls-start-playback-button { display: none; }
 /* darken the foot of the image so the words read */
 .play-card::after {
   content: ""; position: absolute; inset: 0; z-index: 1;
@@ -651,6 +655,14 @@ main { position: relative; z-index: 1; }
   transition: background 0.2s, color 0.2s;
 }
 .play-card__note { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; opacity: 0.6; }
+/* moving footage gets bright now and then: the words carry their own shade,
+   so the picture doesn't have to be darkened for them */
+video.play-card__bg ~ span { text-shadow: 0 0 3px rgba(0, 0, 0, 0.7), 0 1px 16px rgba(0, 0, 0, 0.85); }
+video.play-card__bg ~ .play-card__studio,
+video.play-card__bg ~ .play-card__note { opacity: 1; }
+video.play-card__bg ~ .play-card__studio img { filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.8)); }
+.play-card:hover video.play-card__bg ~ .play-card__btn,
+.play-card:focus-visible video.play-card__bg ~ .play-card__btn { text-shadow: none; }
 /* the trailer: its reel uses licensed music, so Instagram won't play it
    embedded — a frame from it opens the reel instead */
 .play-card__play {
@@ -668,6 +680,11 @@ main { position: relative; z-index: 1; }
 .play-card:hover .play-card__bg { transform: scale(1.04); }
 .play-card:hover .play-card__btn,
 .play-card:focus-visible .play-card__btn { background: var(--lime); border-color: var(--lime); color: var(--ink-fixed); }
+/* a game that isn't open yet: the same card, but it leads nowhere, so
+   nothing on it answers the pointer */
+.play-card--soon .play-card__btn { border-style: dashed; }
+.play-card--soon:hover .play-card__bg { transform: none; }
+.play-card--soon:hover .play-card__btn { background: none; border-color: #f2e6cc; color: inherit; }
 
 /* portrait video pairs (Pieces of Eden) */
 .vids {

@@ -128,26 +128,27 @@ window.GARDEN = {
       title: "Games & Virtual Worlds",
       stage: "budding",
       topics: ["Games", "Art", "AI"],
-      desc: "Soul Spiral Studio: four games to play in the browser, about dreams, self-discovery and soul alchemy. Plus the museum that came first.",
+      desc: "Soul Spiral Studio: seven games for the browser, from dreams and soul alchemy to one good wave. Plus the museum that came first.",
       planted: "2024",
       tended: "2026",
       order: 2,
       href: "/soulspiralstudio",
       hrefLabel: "Visit Soul Spiral Studio",
-      media: ["/garden/assets/games-peek-1.webp", "/garden/assets/games-peek-2.webp"],
+      media: ["/garden/assets/games-peek-reefbreak.webp", "/garden/assets/games-peek-angels-demons.webp", "/garden/assets/games-peek-labirinto.webp", "/garden/assets/games-peek-1.webp", "/garden/assets/games-peek-2.webp"],
       body: `
         <p>Worlds you move through rather than scroll past — that's the thread here. I built a museum like that, and learned some game development on a course along the way. Then, like a lot of my projects, it went on the shelf. Not abandoned. Shelved. Everything has its timing, and some ideas are seeds that need their own season. The funny part is that the season nearly always comes.</p>
         <p>This one came, and it has a name now: Soul Spiral Studio.</p>
         <h2>Soul Spiral Studio</h2>
-        <p>The studio I make games under. First-person games about the first person: games about being one person, each handing you a light and a dark place to carry it through. Four so far, all playable now, in the browser.</p>
+        <p>The studio I make games under. It began with first-person games about the first person: games about being one person, each handing you a light and a dark place to carry it through. Then came a prince, a wave, a hunt in the dark and a maze. Seven so far: six playable now, in the browser, and one coming soon.</p>
         <figure>
-          <a class="fig__link" href="/soulspiralstudio" target="_blank" rel="noopener"><img src="/soulspiralstudio/assets/img/share.jpg" width="1200" height="630" alt="The Soul Spiral Studio website. Its headline reads: First-person games about the first person." loading="lazy" /></a>
+          <a class="fig__link" href="/soulspiralstudio" target="_blank" rel="noopener"><img src="/soulspiralstudio/assets/img/share.jpg" width="1200" height="630" alt="The Soul Spiral Studio website. Its headline reads: Seven games, one road. The games stand as small models along a painted road that winds into a spiral." loading="lazy" /></a>
           <figcaption>The studio has its own site, where each game has its trailer and its way in. <a class="ext" href="/soulspiralstudio" target="_blank" rel="noopener">Visit Soul Spiral Studio ↗&#xFE0E;</a></figcaption>
         </figure>
         <p>With the latest AI it's become wildly easier to make a game, and the season for these came. They're made for the browser first, so anyone can step inside with a click: the worlds are modelled in Blender and drawn with three.js. For bigger worlds there's still Unreal Engine. Real-time world generation is moving so fast that our weirdest dream visions are becoming things you can build, and play.</p>
-        <p>All four are about the same thing: recreating your own dreams and inner life, playing them, and learning about yourself on the way. Each follows a source I studied first — an old poem, Bentov, Gurdjieff, Jung. In every game the thing in your hand is a light, not a weapon, and what you do with it is look. And there's nothing to fail: hurry, and you lose time and distance, nothing else.</p>
+        <p>The first four are about the same thing: recreating your own dreams and inner life, playing them, and learning about yourself on the way. In each of them the thing in your hand is a light, not a weapon, and what you do with it is look. And there's nothing to fail: hurry, and you lose time and distance, nothing else.</p>
+        <p>The three new ones are less gentle. A wave can throw you, a demon can reach you, the Queen's guards can catch you. Still no weapons, though: the only thing you ever shoot is a picture. And all seven follow a source I studied first — an old poem, a breaking wave, the old books of angels and demons, Alice, Bentov, Gurdjieff, Jung.</p>
         <h3>The Pearl</h3>
-        <p>The newest, after an old poem, the Hymn of the Pearl. A king's son goes down into Egypt for one pearl. He eats their food, and forgets who he is. Then a letter comes.</p>
+        <p>The one to start with, after an old poem, the Hymn of the Pearl. A king's son goes down into Egypt for one pearl. He eats their food, and forgets who he is. Then a letter comes.</p>
         <p>It's the first of the games where you see who you are. You guide the prince through paintings in ink and wash, from his father's palace down to the sea, where a serpent lies around the pearl. On the dark roads the sleepers come after him and take his strength; he runs, jumps, and drinks from bottles that say &ldquo;know yourself&rdquo;. Nobody fights, nobody dies, and the serpent is put to sleep with three names. Seven chapters, following the poem.</p>
         <div class="vids">
           <a class="play-card" href="/the_pearl" target="_blank" rel="noopener">
@@ -157,6 +158,42 @@ window.GARDEN = {
             <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
             <span class="play-card__note">In the browser · on a computer or a phone</span>
           </a>
+        </div>
+        <h3>Reefbreak</h3>
+        <p>The newest, and the only one with no book behind it, just the sea. It comes from <a class="wl" data-note="surfing">surfing</a>: a practice in patience, and being humbled, often.</p>
+        <p>Surf, and the whole ride is one wave: drop in, carve its face, and hold on inside the tube. Windsurf, and the wind carries you from wave to wave, four metres into the air. Every wave, cloud and splash is computed while you ride. Nothing in it was filmed, painted or recorded.</p>
+        <div class="vids">
+          <a class="play-card" href="/reefbreak" target="_blank" rel="noopener">
+            <video class="play-card__bg" src="/garden/assets/games-reefbreak.mp4" poster="/garden/assets/games-reefbreak-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+            <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
+            <span class="play-card__title">Reefbreak</span>
+            <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
+            <span class="play-card__note">In the browser · on a computer or a phone</span>
+          </a>
+        </div>
+        <h3>Angels &amp; Demons</h3>
+        <p>After the old books of angels and demons, where every demon has an angel set above it. It's made for the phone, because the phone is the game: held up in the dark, it's your eye, your torch and your camera.</p>
+        <p>Ten demons wait in ten dark places. While your light is on one, it stands still. In the dark, it moves. Take a clear picture of it and it is bound. Between them are ten angels, too bright to look at for long. You never fight an angel. You ask it three questions.</p>
+        <div class="vids">
+          <a class="play-card" href="/angels_n_demons" target="_blank" rel="noopener">
+            <video class="play-card__bg" src="/garden/assets/games-angels-demons.mp4" poster="/garden/assets/games-angels-demons-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+            <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
+            <span class="play-card__title">Angels &amp; Demons</span>
+            <span class="play-card__btn">Play the game ↗&#xFE0E;</span>
+            <span class="play-card__note">In the browser · on a phone, held upright</span>
+          </a>
+        </div>
+        <h3>O Labirinto da Rainha</h3>
+        <p>The Queen's Maze, made for Alice in Brewland, a café in Porto. It isn't open yet.</p>
+        <p>Down the rabbit hole there is a maze. You run through the Queen's garden on your phone, with her card guards after you, and behind its doors are real treats. Open the right one, and what you win is waiting at the counter.</p>
+        <div class="vids">
+          <div class="play-card play-card--soon">
+            <video class="play-card__bg" src="/garden/assets/games-labirinto.mp4" poster="/garden/assets/games-labirinto-poster.webp" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+            <span class="play-card__studio"><img src="/garden/assets/soul-spiral-logo-light.svg" alt="" />Soul Spiral Studio</span>
+            <span class="play-card__title">O Labirinto da Rainha</span>
+            <span class="play-card__btn">Coming soon</span>
+            <span class="play-card__note">On a phone · for Alice in Brewland, Porto</span>
+          </div>
         </div>
         <h3>The Wild Pendulum</h3>
         <p>Inspired by the ideas of Itzhak Bentov: watch a pendulum at the end of its swing, and for one instant it stops. Bentov asked where it is in that instant.</p>
@@ -172,7 +209,7 @@ window.GARDEN = {
         </div>
         <h3>The 4th Way</h3>
         <p>After Gurdjieff's Fourth Way: the work of observing yourself while you live, rather than leaving life to do it. <a class="ext" href="https://www.instagram.com/reel/DfDi_2aIItg/" target="_blank" rel="noopener noreferrer">The series on Instagram ↗&#xFE0E;</a></p>
-        <p>The first prototype is playable now, in the browser. Here is its trailer, and the way in.</p>
+        <p>It's playable now, in the browser: the plain, the forest, the tower, the lotus and the ending, each with its own song. Here is its trailer, and the way in.</p>
         <div class="vids">
           <a class="play-card play-card--trailer" href="https://www.instagram.com/reel/DfnC9JfI8V9/" target="_blank" rel="noopener noreferrer">
             <img class="play-card__bg" src="/garden/assets/games-fourth-way-trailer.webp" alt="" loading="lazy" />
@@ -199,7 +236,7 @@ window.GARDEN = {
         <h3>Shadow to Gold</h3>
         <p>The old alchemical idea that Jung read as psychology — that the darkest material in you is where the gold is. Dreams, the shadow, and soul alchemy. <a class="ext" href="https://www.instagram.com/reel/DfZT3HqIL7U/" target="_blank" rel="noopener noreferrer">The series on Instagram ↗&#xFE0E;</a></p>
         <p>In the game you wake at night in the house you've always lived in, and notice a door that was never there. Something follows you through the house, and it has your shape. You can't fight it and you can't outrun it: the only thing that works is to turn around and look. Your only light is a sealed glass vessel in your hand, and what moves inside it turns from black to white to red to gold. Each floor down is older than the one above it, the way Jung dreamed his own house, and going down is going in.</p>
-        <p>The first scene is playable now, in the browser: the corridor of the house and its wall of masks. Take the black ones, one at a time, and face what each becomes. Here is the way in; the trailer is on <a class="ext" href="https://www.instagram.com/reel/DfpUWdFI_yB/" target="_blank" rel="noopener noreferrer">Instagram ↗&#xFE0E;</a></p>
+        <p>All three levels are playable now, in the browser: the house, the water under it, and the fire below that. You start in the corridor, at its wall of masks. Take the black ones, one at a time, and face what each becomes. Here is the way in; the trailer is on <a class="ext" href="https://www.instagram.com/reel/DfpUWdFI_yB/" target="_blank" rel="noopener noreferrer">Instagram ↗&#xFE0E;</a></p>
         <div class="vids">
           <a class="play-card" href="/shadow2gold" target="_blank" rel="noopener">
             <img class="play-card__bg" src="/garden/assets/games-shadow-trailer.webp" alt="" loading="lazy" />
@@ -231,7 +268,7 @@ window.GARDEN = {
         </div>
         <h2>Why games</h2>
         <p>Because I think life and reality already are one. We build the game engine in our first two years, and then we spend the rest of it playing this character — one that can feel things, through different levels. A museum you walk through and a dream you play are the same move: stepping inside worlds instead of just looking at. These games are that, played on purpose.</p>
-        <p>Four up out of the ground so far. Stay tuned.</p>`,
+        <p>Six up out of the ground so far, and a seventh on its way. Stay tuned.</p>`,
     },
     {
       slug: "digisol",
